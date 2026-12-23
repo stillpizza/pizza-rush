@@ -218,10 +218,10 @@ export class PlayScene extends Scene {
     const x = columnX(OVEN_COLUMN);
     const top = HEADER_HEIGHT;
     const height = slotY(0) + SLOT_HEIGHT / 2 - top;
-    this.add.rectangle(x, this.scale.height / 2, COLUMN_WIDTH - 4, this.scale.height, 0x3a2620);
-    this.add.rectangle(x, top + height / 2, COLUMN_WIDTH - 4, height, 0x1c1210);
+    this.add.rectangle(x, this.scale.height / 2, COLUMN_WIDTH - 4, this.scale.height, 0x4a3026);
+    this.add.rectangle(x, top + height / 2, COLUMN_WIDTH - 4, height, 0x77523e);
     for (let slot = 0; slot < OVEN_SLOTS; slot++) {
-      this.add.rectangle(x, slotY(slot) + 58, COLUMN_WIDTH - 12, 3, 0x7d5a4c);
+      this.add.rectangle(x, slotY(slot) + 58, COLUMN_WIDTH - 12, 3, 0xc29a80);
     }
     this.add
       .text(x, BASE_Y + 70, t('play.oven'), { ...FONT, fontSize: '20px', color: '#ffb36b' })
