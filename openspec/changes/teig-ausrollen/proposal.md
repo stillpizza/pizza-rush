@@ -26,7 +26,7 @@ Bisher erscheint jeder Pizzaboden von selbst. Künftig bereitet der Spieler ihn 
 
 ## Impact
 
-Spielregeln in `src/core/`, Spielszene und Texte. Spalten und Ofenplätze werden niedriger.
+Spielregeln in `src/core/`, Spielszene und Texte. Die Spalten werden niedriger.
 
 ## Annahmen
 

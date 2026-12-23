@@ -7,10 +7,10 @@
 
 ## 2. Spielszene
 
-- [x] 2.1 Arbeitsfläche mit Ausrollbereich und Teigballenbox zeichnen, Pizzaboden und Ofenplätze nach oben rücken; bestehende Browser-Tests angleichen
+- [x] 2.1 Arbeitsfläche mit Ausrollbereich und Teigballenbox zeichnen, Pizzaboden nach oben rücken; bestehende Browser-Tests angleichen
 - [x] 2.2 Teigballen ziehen und ablegen, Ausrollen mit sichtbaren Stufen; Browser-Tests für Ablegen, Danebenlegen und alle drei Stufen
 - [x] 2.3 Fertigen Boden auf die Spalten ziehen, Berührungen nach Startbereich trennen; Browser-Tests für jedes Scenario und für Ausrollen mit zweitem Finger beim Belegen
 
 ## 3. Gesamtprüfung
 
-- [ ] 3.1 In Handygröße und am Desktop selbst spielen; `npm run check` und `npm run test:e2e` sind grün
+- [x] 3.1 In Handygröße und am Desktop selbst spielen; `npm run check` und `npm run test:e2e` sind grün

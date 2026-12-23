@@ -16,7 +16,7 @@
 - **Der fertige Boden geht beim Verlassen der Arbeitsfläche direkt in die Pizza unter dem Finger über.** Alternative: erst beim Loslassen. Das kostet einen zusätzlichen Griff und bremst das Tempo.
 - **Eigene Regeln in `src/core/dough.ts`,** gespeichert wird die Zahl der Tipps. Die Stufe ergibt sich daraus, wie beim Ofen. Alternative wäre, `Round` zu erweitern, das dann drei Aufgaben hätte.
 - **Tippen zählt beim Aufsetzen des Fingers,** nicht beim Loslassen. So reagiert der Teig ohne Verzögerung.
-- **Die Arbeitsfläche bekommt etwa 130 Pixel am unteren Rand.** Der Pizzaboden rückt nach oben, die Ofenplätze werden niedriger. Die Fallzeit von 2,6 Sekunden bleibt. Alternative wäre eine niedrigere Kopfzeile, die braucht aber bald die Bestellung.
+- **Die Arbeitsfläche bekommt etwa 130 Pixel am unteren Rand.** Der Pizzaboden rückt etwas nach oben, die Ofenplätze bleiben unverändert. Die Fallzeit von 2,6 Sekunden bleibt. Alternative wäre eine niedrigere Kopfzeile, die braucht aber bald die Bestellung.
 
 ## Risks / Trade-offs
 

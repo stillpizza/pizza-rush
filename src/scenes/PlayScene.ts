@@ -315,17 +315,15 @@ export class PlayScene extends Scene {
   /** Einmal in ein Bild gezeichnet: Als Einzelteile kostet die Arbeitsfläche spürbar Bildrate. */
   private drawWorkSurface(): void {
     const { width, height } = this.scale;
-    const label = { ...FONT, fontSize: '15px', color: '#6b4526' };
+    const label = { ...FONT, fontSize: '15px', color: '#ffe9c7' };
     const y = WORK_Y - WORK_TOP;
     const parts: GameObjects.GameObject[] = [
       this.add
-        .rectangle(ROLL_AREA.x, y, ROLL_AREA.width, 104, 0xe2c193)
-        .setStrokeStyle(2, 0x9a6b3c),
-      this.add.rectangle(DOUGH_BOX.x, y, DOUGH_BOX.width, 104, 0x8f6236),
+        .rectangle(ROLL_AREA.x, y, ROLL_AREA.width, 104, 0xb07a48)
+        .setStrokeStyle(2, 0xd9a874),
+      this.add.rectangle(DOUGH_BOX.x, y, DOUGH_BOX.width, 104, 0x5f3b20),
       this.add.text(ROLL_AREA.x, y + 40, t('play.roll'), label).setOrigin(0.5),
-      this.add
-        .text(DOUGH_BOX.x, y + 40, t('play.doughBox'), { ...label, color: '#ffe9c7' })
-        .setOrigin(0.5),
+      this.add.text(DOUGH_BOX.x, y + 40, t('play.doughBox'), label).setOrigin(0.5),
     ];
     for (const [ballX, ballY] of [
       [-26, -24],
@@ -340,7 +338,7 @@ export class PlayScene extends Scene {
       .renderTexture(0, WORK_TOP, width, height - WORK_TOP)
       .setOrigin(0)
       .setDepth(3)
-      .fill(0xc79a68)
+      .fill(0x8a5a33)
       .draw(parts)
       .render();
     for (const part of parts) part.destroy();
