@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { giveBase } from './helpers';
+import { giveBase, rollOut, spreadSauce } from './helpers';
 import { FALL_MS, INGREDIENTS, OVERLOAD_MS, Round, type RoundEvent } from '../../src/core/round';
 
 /** Alle Zutaten fallen in der angegebenen Spalte, der Boden liegt in der Mitte. */
@@ -21,7 +21,7 @@ function runUntil(round: Round, type: RoundEvent['type'], step = 10): number {
 test('beginnt ohne Boden, Teig und Pizza im Ofen, und Zutaten fallen', () => {
   const round = new Round(Math.random);
   expect(round.hasBase).toBe(false);
-  expect(round.dough.taps).toBeNull();
+  expect(round.dough.present).toBe(false);
   expect(round.oven.pizzas).toEqual([]);
   expect(round.toppings).toEqual([]);
   round.advance(10);
@@ -173,7 +173,8 @@ describe('Überladen', () => {
     runUntil(round, 'overloaded');
     expect(round.hasBase).toBe(false);
     round.dough.place();
-    for (let i = 0; i < 6; i++) round.dough.tap();
+    rollOut(round.dough);
+    spreadSauce(round.dough);
     expect(round.placeBase(1)).toBe(false);
     expect(round.dough.ready).toBe(true);
     expect(run(round, OVERLOAD_MS - 10)).toEqual([]);
@@ -189,10 +190,11 @@ describe('Überladen', () => {
   test('der Teig im Ausrollbereich bleibt, wie er ist', () => {
     const round = inColumn(1);
     round.dough.place();
-    round.dough.tap();
+    rollOut(round.dough);
+    spreadSauce(round.dough, 1);
     runUntil(round, 'overloaded');
-    expect(round.dough.taps).toBe(1);
-    round.dough.tap();
-    expect(round.dough.taps).toBe(2);
+    expect(round.dough.sauce).toBeCloseTo(1, 6);
+    spreadSauce(round.dough, 2.01);
+    expect(round.dough.ready).toBe(true);
   });
 });

@@ -13,10 +13,11 @@ Es gibt kein Tippen im Takt. Die Ähnlichkeit zu Guitar Hero liegt nur in den Sp
 
 ## Arbeitsfläche
 
-- Ganz unten liegt waagerecht die Arbeitsfläche, mit einer Teigballenbox und daneben einem Bereich zum Ausrollen.
-- Der Spieler zieht einen Teigballen aus der Box in diesen Bereich und tippt ihn mehrfach an. Mit jedem Antippen wird der Teig weiter ausgerollt.
+- Ganz unten liegt waagerecht die Arbeitsfläche, von links nach rechts: eine geöffnete Dose Tomatensauce mit Kelle, ein Bereich zum Ausrollen und eine Teigballenbox.
+- Der Spieler zieht einen Teigballen aus der Box in diesen Bereich und rollt ihn mit kreisenden Bewegungen aus.
 - Stufe 1: noch ein Ballen. Stufe 2: flach und rund, aber nur halb so groß und ohne Rand. Stufe 3: vollständig ausgerollt, mit Rand.
-- Erst auf Stufe 3 kann der Spieler den Boden auf die Spalten mit den Zutaten ziehen. Von selbst kommt kein neuer Boden.
+- Dann zieht er die gefüllte Kelle aus der Dose über den Teig und verteilt die Sauce mit drei Kreisbewegungen. Mit jeder kommt mehr Sauce auf den Teig.
+- Erst mit genug Sauce kann der Spieler den Boden auf die Spalten mit den Zutaten ziehen. Von selbst kommt kein neuer Boden.
 
 ## Ofen
 
@@ -24,7 +25,7 @@ Es gibt kein Tippen im Takt. Die Ähnlichkeit zu Guitar Hero liegt nur in den Sp
 - Sie backt, solange er sie liegen lässt, und durchläuft fünf Stufen: roh, halbfertig, fertig, gut gebräunt, verkohlt.
 - Währenddessen belegt er schon die nächste Pizza. Im Ofen können mehrere Pizzen gleichzeitig backen.
 - Die Pizza verändert ihr Aussehen, und ein Symbol an jeder Pizza zeigt ihren Bräunungsgrad.
-- Doppeltes Antippen holt eine Pizza heraus und schließt die Bestellung ab.
+- Ist eine Pizza fertig, fordert ein blinkender Pfeil dazu auf, sie nach rechts aus dem Ofen zu schieben. So wird die Bestellung abgefertigt.
 
 ## Verkauf
 
@@ -46,6 +47,7 @@ Liegt zu viel auf dem Pizzaboden, ist der Versuch sofort gescheitert: Die Pizza 
 
 ## Rahmen
 
+- Im Spiel wird alles gezogen: Boden, Teig, Kelle und Pizza. Tippen und Ziehen werden nicht gemischt, damit sich die Bedienung aus einem Guss anfühlt.
 - Gespielt wird auf dem Handy im Hochformat und am Desktop. Start auf Deutsch, weitere Sprachen später.
 - Grafiken entstehen mit einem Bildgenerator, Geschmacksfragen klären wir über spielbare Varianten.
 
