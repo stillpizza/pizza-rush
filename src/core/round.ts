@@ -49,7 +49,7 @@ export class Round {
     return this.untilCleared > 0;
   }
 
-  /** Bringt den fertig ausgerollten Boden auf die Spalten, wenn dort Platz ist. */
+  /** Bringt den fertigen Boden mit Sauce auf die Spalten, wenn dort Platz ist. */
   placeBase(position: number): boolean {
     if (this.hasBase || this.overloaded || !this.dough.take()) return false;
     this.hasBase = true;

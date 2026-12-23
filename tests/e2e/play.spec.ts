@@ -29,8 +29,9 @@ async function at(page: Page, x: number, y: number): Promise<[number, number]> {
   return [box.x + (x / 390) * box.width, box.y + (y / 844) * box.height];
 }
 
-const ROLL_AREA = [132, 772] as const;
-const DOUGH_BOX = [322, 772] as const;
+const ROLL_AREA = [190, 772] as const;
+const CAN = [49, 772] as const;
+const DOUGH_BOX = [336, 772] as const;
 
 async function drag(
   page: Page,
@@ -43,30 +44,70 @@ async function drag(
   await page.mouse.up();
 }
 
-async function rollDough(page: Page, taps: number): Promise<void> {
-  const [x, y] = await at(page, ...ROLL_AREA);
-  for (let i = 0; i < taps; i++) await page.mouse.click(x, y);
+type Point = readonly [number, number];
+
+/** Punkte eines Kreises um die Mitte des Ausrollbereichs. */
+function circlePoints(circles: number, radius = 30): Point[] {
+  const steps = Math.ceil(circles * 8);
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const angle = (i / steps) * circles * 2 * Math.PI;
+    return [ROLL_AREA[0] + radius * Math.cos(angle), ROLL_AREA[1] + radius * Math.sin(angle)];
+  });
 }
 
-/** Teigballen holen, ausrollen und auf die mittlere Spalte ziehen. */
+/** Zieht mit gedrückter Maus durch alle Punkte. */
+async function stroke(page: Page, points: readonly Point[], release = true): Promise<void> {
+  const [left, top] = await at(page, 0, 0);
+  const [right] = await at(page, 390, 0);
+  const scale = (right - left) / 390;
+  const move = ([x, y]: Point) => page.mouse.move(left + x * scale, top + y * scale);
+  await move(points[0]!);
+  await page.mouse.down();
+  for (const point of points.slice(1)) await move(point);
+  if (release) await page.mouse.up();
+}
+
+/** Mit dem Finger auf dem Teig kreisen. */
+const rollDough = (page: Page, circles: number) => stroke(page, circlePoints(circles));
+
+/** Die Kelle aus der Dose nehmen und über dem Teig kreisen. */
+const spreadSauce = (page: Page, circles: number) => stroke(page, [CAN, ...circlePoints(circles)]);
+
+/** Mehrere Züge in einem Schritt, damit währenddessen keine Zutaten landen. Echte Züge prüft „Arbeitsfläche“. */
+async function strokeAtOnce(page: Page, strokes: readonly Point[][]): Promise<void> {
+  const box = (await page.locator('canvas').boundingBox())!;
+  await page.evaluate(
+    ([strokes, box]) => {
+      for (const points of strokes) {
+        const send = (type: string, [x, y]: readonly [number, number], buttons: number) =>
+          window.dispatchEvent(
+            new PointerEvent(type, {
+              clientX: box.x + (x / 390) * box.width,
+              clientY: box.y + (y / 844) * box.height,
+              buttons,
+              pointerId: 99,
+              isPrimary: true,
+            }),
+          );
+        send('pointerdown', points[0]!, 1);
+        for (const point of points) send('pointermove', point, 1);
+        send('pointerup', points.at(-1)!, 0);
+      }
+    },
+    [strokes, box] as const,
+  );
+}
+
+/** Teigballen holen, ausrollen und mit Sauce bestreichen. */
+const makeDough = (page: Page) =>
+  strokeAtOnce(page, [[DOUGH_BOX, ROLL_AREA], circlePoints(2.05), [CAN, ...circlePoints(3.05)]]);
+
+/** Einen fertigen Boden auf die mittlere Spalte ziehen. */
 async function giveBase(page: Page): Promise<void> {
-  const points = [await at(page, ...DOUGH_BOX), await at(page, ...ROLL_AREA)];
-  points.push(await at(page, 148, 500));
-  // In einem Schritt, damit währenddessen keine Zutaten landen. Echte Klicks prüft „Arbeitsfläche“.
-  await page.evaluate(([box, area, column]) => {
-    const send = (type: string, [clientX, clientY]: readonly number[], buttons: number) =>
-      window.dispatchEvent(
-        new PointerEvent(type, { clientX, clientY, buttons, pointerId: 99, isPrimary: true }),
-      );
-    const drag = (from: readonly number[], to: readonly number[]) => {
-      send('pointerdown', from, 1);
-      send('pointermove', to, 1);
-      send('pointerup', to, 0);
-    };
-    drag(box!, area!);
-    for (let i = 0; i < 6; i++) drag(area!, area!);
-    drag(area!, column!);
-  }, points);
+  await makeDough(page);
+  // Der Teig wird erst mit dem nächsten Bild sichtbar und greifbar.
+  await expectState(page, 'sauce', '3.00');
+  await strokeAtOnce(page, [[ROLL_AREA, [148, 500]]]);
   await expectState(page, 'base', '1.00');
 }
 
@@ -220,12 +261,8 @@ test.describe('Ofen', () => {
     return { x: await columnX(page, 3), y: box.y + (525 / 844) * box.height };
   }
 
-  async function doubleTap(page: Page, touch: boolean): Promise<void> {
-    const { x, y } = await firstSlot(page);
-    if (!touch) return page.mouse.dblclick(x, y);
-    await page.touchscreen.tap(x, y);
-    await page.touchscreen.tap(x, y);
-  }
+  /** Die Pizza auf dem ersten Platz ziehen, gemessen in Punkten des Spielfelds. */
+  const push = (page: Page, dx: number, dy = 0) => drag(page, [336, 525], [336 + dx, 525 + dy]);
 
   /** Eine Zutat fangen und die Pizza per Pfeiltaste in den Ofen schieben. */
   async function bakeOne(page: Page): Promise<void> {
@@ -261,32 +298,51 @@ test.describe('Ofen', () => {
     await expectState(page, 'oven', '');
   });
 
-  test('zu früh herausgeholt ist die Pizza roh und gescheitert', async ({ page, hasTouch }) => {
+  test('roh hinausgeschoben ist die Pizza gescheitert', async ({ page }) => {
     await bakeOne(page);
-    await doubleTap(page, hasTouch);
+    await push(page, 40);
     await expectState(page, 'result', 'failed:raw');
     await expectState(page, 'oven', '');
   });
 
-  test('ab halbfertig ist sie verkauft, ein einzelner Tipp ändert nichts', async ({
+  test('halbfertig hinausgeschoben ist sie verkauft, zu kurz geschoben backt sie weiter', async ({
     page,
   }, info) => {
     await bakeOne(page);
     await giveBase(page);
-    const { x, y } = await firstSlot(page);
-    await page.mouse.click(x, y);
-    await page.waitForTimeout(500);
-    await page.mouse.click(x, y);
-    await page.waitForTimeout(500);
+    // Neben den fallenden Zutaten, damit die Pizza nicht überladen wird.
+    await page.keyboard.press('ArrowLeft');
+    await push(page, 0);
+    await push(page, 0);
+    await push(page, 20);
+    await push(page, -120);
+    await push(page, 0, -150);
     await expectState(page, 'oven', '0:raw');
-    await expectState(page, 'base', '1.00');
+    await expectState(page, 'result', '');
+    await expectState(page, 'base', '0.00');
     await expectState(page, 'oven', '0:half');
-    await page.screenshot({ path: info.outputPath('halbfertig.png') });
-    await page.mouse.dblclick(x, y);
+    await expectState(page, 'arrows', '');
+    await push(page, 40);
     await expectState(page, 'result', 'sold:half');
     await expectState(page, 'oven', '');
-    await page.waitForTimeout(150);
+    await expectState(page, 'base', '0.00');
+    await page.waitForTimeout(80);
     await page.screenshot({ path: info.outputPath('verkauft.png') });
+  });
+
+  test('der Pfeil ist nur bei fertig und gut gebräunt zu sehen', async ({ page }, info) => {
+    test.slow();
+    await bakeOne(page);
+    await expectState(page, 'arrows', '');
+    await expectState(page, 'oven', '0:done');
+    await expectState(page, 'arrows', '0');
+    await page.screenshot({ path: info.outputPath('pfeil.png') });
+    await expectState(page, 'oven', '0:browned');
+    await expectState(page, 'arrows', '0');
+    await expectState(page, 'oven', '0:burnt');
+    await expectState(page, 'arrows', '');
+    await push(page, 40);
+    await expectState(page, 'result', 'failed:burnt');
   });
 
   test('ein Tipp auf die Pizza beendet ein Ziehen, dessen Loslassen verloren ging', async ({
@@ -311,17 +367,6 @@ test.describe('Ofen', () => {
     await send('pointerdown', await columnX(page, 0.4), 400, 7, false);
     await expectBaseNear(page, 0.4);
   });
-
-  test('ein dritter Tipp schiebt nicht die nächste Pizza hinein', async ({ page }) => {
-    await bakeOne(page);
-    await giveBase(page);
-    await expectState(page, 'toppings', '1');
-    const { x, y } = await firstSlot(page);
-    await page.mouse.click(x, y, { clickCount: 3 });
-    await expectState(page, 'result', /^(failed|sold):/);
-    await expectState(page, 'oven', '');
-    await expectState(page, 'base', '1.00');
-  });
 });
 
 test.describe('Arbeitsfläche', () => {
@@ -332,32 +377,58 @@ test.describe('Arbeitsfläche', () => {
     await drag(page, DOUGH_BOX, [330, 740]);
     await expectState(page, 'dough', '');
     await drag(page, DOUGH_BOX, ROLL_AREA);
-    await expectState(page, 'dough', '0');
+    await expectState(page, 'dough', '0.00');
     await page.screenshot({ path: info.outputPath('ballen.png') });
-    await rollDough(page, 2);
-    await expectState(page, 'dough', '2');
+    await rollDough(page, 1.2);
+    await expectState(page, 'dough', /^1\.[12]/);
     await drag(page, DOUGH_BOX, ROLL_AREA);
-    await expectState(page, 'dough', '2');
+    await expectState(page, 'dough', /^1\.[12]/);
   });
 
-  test('halb ausgerollter Teig bleibt liegen, fertiger lässt sich hochziehen', async ({
-    page,
-  }, info) => {
+  test('Teig wird nur durch Kreisen ausgerollt, auch nach dem Absetzen', async ({ page }, info) => {
     await startEmpty(page);
     await drag(page, DOUGH_BOX, ROLL_AREA);
-    await rollDough(page, 3);
-    await expectState(page, 'dough', '3');
-    await page.screenshot({ path: info.outputPath('halb.png') });
-    // Das Aufsetzen zählt als Tipp, das Ziehen nicht.
-    await drag(page, ROLL_AREA, [148, 500]);
-    await expectState(page, 'dough', '4');
-    await expectState(page, 'base', '');
-    await rollDough(page, 4);
-    await expectState(page, 'dough', '6');
-    await page.screenshot({ path: info.outputPath('fertig.png') });
+    for (let i = 0; i < 4; i++) await drag(page, ROLL_AREA, ROLL_AREA);
+    const wipe: Point[] = [];
+    for (let i = 0; i < 5; i++) wipe.push([150, 776], [175, 776], [205, 776], [230, 776]);
+    await stroke(page, wipe);
+    await expectState(page, 'dough', '0.00');
 
-    await drag(page, ROLL_AREA, [180, 760]);
-    await expectState(page, 'dough', '6');
+    await rollDough(page, 1.05);
+    await expectState(page, 'dough', /^1\.0/);
+    await page.screenshot({ path: info.outputPath('halb.png') });
+    await drag(page, ROLL_AREA, [148, 500]);
+    await expectState(page, 'dough', /^1\.0/);
+    await expectState(page, 'base', '');
+    // Auf halbem Teig bleibt die Kelle wirkungslos.
+    await spreadSauce(page, 1.2);
+    await expectState(page, 'sauce', '0.00');
+    await rollDough(page, 1.05);
+    await expectState(page, 'dough', '2.00');
+    await page.screenshot({ path: info.outputPath('ausgerollt.png') });
+  });
+
+  test('erst mit drei Kreisen Sauce lässt sich der Boden hochziehen', async ({ page }, info) => {
+    await startEmpty(page);
+    await strokeAtOnce(page, [[DOUGH_BOX, ROLL_AREA], circlePoints(2.05)]);
+    await expectState(page, 'dough', '2.00');
+    // Die Kelle kehrt in die Dose zurück, die Sauce bleibt auf dem Teig.
+    await stroke(page, [CAN, ...circlePoints(1.05)], false);
+    await expectState(page, 'sauce', /^1\.[01]/);
+    await page.screenshot({ path: info.outputPath('kelle.png') });
+    await page.mouse.up();
+    await spreadSauce(page, 0.9);
+    await expectState(page, 'sauce', /^(1\.9|2\.0)/);
+    await drag(page, ROLL_AREA, [148, 500]);
+    await expectState(page, 'base', '');
+    await expectState(page, 'dough', '2.00');
+    await spreadSauce(page, 1.2);
+    await expectState(page, 'sauce', '3.00');
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: info.outputPath('sauce.png') });
+
+    await drag(page, ROLL_AREA, [220, 760]);
+    await expectState(page, 'dough', '2.00');
     await expectState(page, 'base', '');
 
     await page.mouse.move(...(await at(page, ...ROLL_AREA)));
@@ -376,14 +447,17 @@ test.describe('Arbeitsfläche', () => {
     page,
   }) => {
     await start(page);
-    await drag(page, DOUGH_BOX, ROLL_AREA);
-    await rollDough(page, 6);
+    await makeDough(page);
+    await expectState(page, 'sauce', '3.00');
     await drag(page, ROLL_AREA, [54, 500]);
-    await expectState(page, 'dough', '6');
+    await expectState(page, 'dough', '2.00');
+    await expectState(page, 'sauce', '3.00');
     await expectState(page, 'base', '1.00');
   });
 
-  test('ein zweiter Finger rollt aus, während der erste die Pizza zieht', async ({ page }) => {
+  test('ein zweiter Finger bereitet Teig zu, während der erste die Pizza zieht', async ({
+    page,
+  }) => {
     await start(page);
     await drag(page, DOUGH_BOX, ROLL_AREA);
     const send = (type: string, point: [number, number], pointerId: number, isPrimary: boolean) =>
@@ -394,21 +468,24 @@ test.describe('Arbeitsfläche', () => {
           ),
         [type, point, pointerId, isPrimary] as const,
       );
+    const second = async (pointerId: number, points: readonly Point[]) => {
+      await send('pointerdown', await at(page, ...points[0]!), pointerId, false);
+      for (const point of points) {
+        await send('pointermove', await at(page, ...point), pointerId, false);
+      }
+      await send('pointerup', await at(page, ...points.at(-1)!), pointerId, false);
+    };
     await send('pointerdown', await at(page, 242, 400), 5, true);
     await expectBaseNear(page, 2);
-    for (let i = 0; i < 3; i++) {
-      await send('pointerdown', await at(page, ...ROLL_AREA), 6 + i, false);
-      await send('pointerup', await at(page, ...ROLL_AREA), 6 + i, false);
-    }
-    await expectState(page, 'dough', '3');
+    // Auch ein Finger, der auf der Teigballenbox liegt, hält das Ausrollen nicht auf.
+    await send('pointerdown', await at(page, ...DOUGH_BOX), 20, false);
+    await second(6, circlePoints(2.05));
+    await expectState(page, 'dough', '2.00');
+    await second(7, [CAN, ...circlePoints(1.05)]);
+    await expectState(page, 'sauce', /^1\.[01]/);
     await expectBaseNear(page, 2);
     await send('pointermove', await at(page, 54, 400), 5, true);
     await expectBaseNear(page, 0);
-
-    // Auch ein Finger, der auf der Teigballenbox liegt, hält das Ausrollen nicht auf.
-    await send('pointerdown', await at(page, ...DOUGH_BOX), 20, false);
-    await send('pointerdown', await at(page, ...ROLL_AREA), 21, false);
-    await expectState(page, 'dough', '4');
   });
 
   test('bleibt sichtbar, wenn der Browser die Grafik verwirft', async ({ page }) => {
