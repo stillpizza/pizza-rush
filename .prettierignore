@@ -1,0 +1,9 @@
+*.md
+dist/
+varianten/
+.agents/
+.claude/skills/
+openspec/
+package-lock.json
+test-results/
+playwright-report/

@@ -1,0 +1,8 @@
+import de from './de.json';
+
+export type TextKey = keyof typeof de;
+
+/** Alle sichtbaren Texte kommen aus den Sprachdateien. Weitere Sprachen kommen hier dazu. */
+export function t(key: TextKey): string {
+  return de[key];
+}
