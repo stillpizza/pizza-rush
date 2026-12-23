@@ -6,9 +6,9 @@ context: |
   All artifacts must be written in de.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
-  Pizza Rush ist ein Browser-Spiel: Zutaten fallen in Spalten nach unten und werden im richtigen
-  Moment gefangen, um Pizza-Bestellungen zu erfüllen. Spielidee: docs/spielidee.md.
-  Wird auf dem iPhone im Hochformat (Tippen) und am Desktop (Tasten) gespielt.
+  Pizza Rush ist ein Browser-Spiel: Zutaten fallen in Spalten, der Spieler bewegt einen Pizzaboden
+  zwischen den Spalten und fängt damit die richtigen auf. Maßgeblich ist docs/spielidee.md.
+  Wird auf dem iPhone im Hochformat (Touch) und am Desktop (Tasten) gespielt.
   Soll später als App verpackt werden können: keine Abhängigkeit von Server oder festem Pfad.
 
   Der Product Owner liest und genehmigt jeden Vorschlag selbst und lernt dabei OpenSpec.
