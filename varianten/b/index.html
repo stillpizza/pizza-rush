@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Variante B: Spalte antippen</title>
+<style>
+html,body{margin:0;height:100%;background:#7a1f12;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#game{height:100dvh}
+a{position:fixed;left:10px;top:max(8px,env(safe-area-inset-top));z-index:9;padding:8px 14px;border-radius:12px;background:#ffe9c7;color:#7a1f12;font:700 15px system-ui;text-decoration:none}
+</style>
+<a href="../">‹ B</a>
+<div id="game"></div>
+<script type="module">
+import { start } from '../gemeinsam.ts';
+// Die Pizza springt in die angetippte Spalte.
+start('Auf eine Spalte tippen', (scene, pizza) => {
+  scene.input.on('pointerdown', (p) => pizza.goTo(pizza.nearest(p.x)));
+});
+</script>
+</html>
