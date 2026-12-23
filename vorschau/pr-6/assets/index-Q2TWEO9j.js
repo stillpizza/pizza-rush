@@ -1,1 +1,0 @@
-import"./phaser.esm-hwnqQFyM.js";import{t as e}from"./gemeinsam-BASR0qfy.js";e(`Finger auflegen und ziehen`,(e,t)=>{e.input.on(`pointerdown`,e=>t.goTo(e.x)),e.input.on(`pointermove`,e=>e.isDown&&t.goTo(e.x,!0)),e.input.on(`pointerup`,()=>t.goTo(t.nearest(t.x)))});

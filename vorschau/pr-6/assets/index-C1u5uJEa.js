@@ -1,1 +1,0 @@
-import"./phaser.esm-hwnqQFyM.js";import{t as e}from"./gemeinsam-BASR0qfy.js";e(`Nach links oder rechts wischen`,(e,t)=>{let n=null;e.input.on(`pointerdown`,e=>n=e.x),e.input.on(`pointermove`,e=>{!e.isDown||n===null||Math.abs(e.x-n)<28||(t.step(e.x>n?1:-1),n=null)})});
