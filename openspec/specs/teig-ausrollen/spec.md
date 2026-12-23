@@ -21,38 +21,11 @@ Unter den Spalten SHALL eine waagerechte Arbeitsfläche liegen, mit einem Ausrol
 - **WHEN** im Ausrollbereich schon ein Teig liegt und der Spieler einen weiteren Ballen dorthin zieht
 - **THEN** kehrt der neue Ballen in die Box zurück, und der vorhandene Teig bleibt unverändert
 
-### Requirement: Teig ausrollen
-Kreisende Bewegungen auf dem Teig SHALL ihn sichtbar weiter ausrollen, egal in welche Richtung. Nach einem vollen Kreis SHALL er halb und nach zwei Kreisen vollständig ausgerollt sein.
-
-#### Scenario: Noch ein Ballen
-- **WHEN** der Spieler den Finger auf einen Teigballen legt und einen halben Kreis zieht
-- **THEN** ist er noch ein Ballen, aber etwas flacher als vorher
-
-#### Scenario: Halb ausgerollt
-- **WHEN** der Spieler den ersten Kreis vollendet
-- **THEN** ist der Teig flach und rund, halb so groß wie ein fertiger Boden und hat keinen Rand
-
-#### Scenario: Vollständig ausgerollt
-- **WHEN** der Spieler den zweiten Kreis vollendet
-- **THEN** ist er so groß wie ein Pizzaboden und hat einen Rand, und weiteres Kreisen ändert nichts
-
-#### Scenario: Ausrollen beim Belegen
-- **WHEN** eine Pizza auf den Spalten liegt und der Spieler auf dem Teig kreist
-- **THEN** wird der Teig weiter ausgerollt, und die Pizza bleibt in ihrer Spalte und fängt dort weiter Zutaten
-
-#### Scenario: Absetzen
-- **WHEN** der Spieler nach einem Kreis loslässt und später weiterkreist
-- **THEN** geht es beim halb ausgerollten Teig weiter
-
-#### Scenario: Kein Kreis
-- **WHEN** der Spieler den Teig antippt oder fünfmal gerade hin und her wischt
-- **THEN** ist er danach nicht weiter ausgerollt
-
 ### Requirement: Boden auf die Spalten ziehen
-Einen vollständig ausgerollten Boden mit genug Tomatensauce SHALL der Spieler von der Arbeitsfläche auf die Spalten ziehen können, wenn dort keine Pizza liegt.
+Einen vollständig ausgerollten Boden mit Tomatensauce SHALL der Spieler von der Arbeitsfläche auf die Spalten ziehen können, wenn dort keine Pizza liegt.
 
 #### Scenario: Fertiger Boden
-- **WHEN** genug Sauce auf dem Boden ist, keine Pizza auf den Spalten liegt und der Spieler ihn in die linke Zutatenspalte zieht
+- **WHEN** Sauce auf dem Boden ist, keine Pizza auf den Spalten liegt und der Spieler ihn in die linke Zutatenspalte zieht
 - **THEN** liegt er dort als Pizzaboden ohne Zutaten, folgt ohne Absetzen weiter dem Finger, und der Ausrollbereich ist leer
 
 #### Scenario: Noch nicht fertig
@@ -60,7 +33,7 @@ Einen vollständig ausgerollten Boden mit genug Tomatensauce SHALL der Spieler v
 - **THEN** bleibt er im Ausrollbereich
 
 #### Scenario: Zu wenig Sauce
-- **WHEN** der Teig vollständig ausgerollt ist, der Spieler erst zwei Kreise mit der Kelle gezogen hat und ihn nach oben zieht
+- **WHEN** der Teig vollständig ausgerollt ist, aber noch keine Sauce hat, und der Spieler ihn nach oben zieht
 - **THEN** bleibt er im Ausrollbereich
 
 #### Scenario: Auf der Arbeitsfläche losgelassen
@@ -71,27 +44,38 @@ Einen vollständig ausgerollten Boden mit genug Tomatensauce SHALL der Spieler v
 - **WHEN** schon eine Pizza auf den Spalten liegt und der Spieler den fertigen Boden nach oben zieht und loslässt
 - **THEN** kehrt er in den Ausrollbereich zurück, und die Pizza bleibt unverändert
 
-### Requirement: Tomatensauce verteilen
-Links auf der Arbeitsfläche SHALL eine geöffnete Dose Tomatensauce mit einer gefüllten Kelle stehen. Zieht der Spieler die Kelle über den vollständig ausgerollten Teig und kreist dort, SHALL mit jedem Kreis mehr Sauce auf den Teig kommen. Nach drei Kreisen SHALL es genug sein.
+### Requirement: Teig durch Antippen ausrollen
+Jedes Antippen SHALL den Teig im Ausrollbereich sichtbar weiter ausrollen. Nach 3 Tipps SHALL er halb und nach 6 Tipps vollständig ausgerollt sein.
 
-#### Scenario: Kelle nehmen
-- **WHEN** der Spieler den Finger auf die Dose legt und zieht
-- **THEN** folgt die gefüllte Kelle dem Finger, und beim Loslassen kehrt sie in die Dose zurück
+#### Scenario: Noch ein Ballen
+- **WHEN** der Spieler einen Teigballen zweimal antippt
+- **THEN** ist er noch ein Ballen, aber etwas flacher als vorher
 
-#### Scenario: Erster und zweiter Kreis
-- **WHEN** der Spieler mit der Kelle einen und dann einen zweiten Kreis über dem Teig zieht
-- **THEN** ist nach jedem Kreis mehr Sauce auf dem Teig zu sehen
+#### Scenario: Halb ausgerollt
+- **WHEN** der Spieler ihn zum dritten Mal antippt
+- **THEN** ist der Teig flach und rund, halb so groß wie ein fertiger Boden und hat keinen Rand
 
-#### Scenario: Dritter Kreis
-- **WHEN** der Spieler den dritten Kreis vollendet
-- **THEN** ist der Teig bis zum Rand mit Sauce bedeckt, und weiteres Kreisen ändert nichts
+#### Scenario: Vollständig ausgerollt
+- **WHEN** der Spieler ihn zum sechsten Mal antippt
+- **THEN** ist er so groß wie ein Pizzaboden und hat einen Rand, und weiteres Antippen ändert nichts
 
-#### Scenario: Kelle zwischendurch loslassen
-- **WHEN** der Spieler die Kelle nach zwei Kreisen loslässt und wieder nimmt
-- **THEN** ist die Sauce noch auf dem Teig, und ein weiterer Kreis genügt
+#### Scenario: Ausrollen beim Belegen
+- **WHEN** eine Pizza auf den Spalten liegt und der Spieler den Teig antippt
+- **THEN** wird der Teig weiter ausgerollt, und die Pizza bleibt in ihrer Spalte und fängt dort weiter Zutaten
+
+### Requirement: Tomatensauce auftragen
+Links auf der Arbeitsfläche SHALL eine geöffnete Dose Tomatensauce mit einer gefüllten Kelle stehen. Erreicht der Spieler mit der gezogenen Kelle den vollständig ausgerollten Teig, SHALL die Sauce sofort fertig darauf verteilt sein.
+
+#### Scenario: Kelle erreicht den Teig
+- **WHEN** der Spieler die Kelle aus der Dose zieht und sie den vollständig ausgerollten Teig berührt
+- **THEN** ist der Teig sofort bis zum Rand mit Sauce bedeckt, noch bevor der Spieler loslässt
+
+#### Scenario: Kelle loslassen
+- **WHEN** der Spieler die Kelle irgendwo loslässt
+- **THEN** kehrt sie gefüllt in die Dose zurück, und Sauce auf dem Teig bleibt dort
 
 #### Scenario: Teig noch nicht ausgerollt
-- **WHEN** der Spieler mit der Kelle über einem leeren Ausrollbereich, einem Ballen oder halb ausgerolltem Teig kreist
+- **WHEN** der Spieler die Kelle über einen leeren Ausrollbereich, einen Ballen oder halb ausgerollten Teig zieht
 - **THEN** kommt keine Sauce darauf, und der Teig bleibt unverändert
 
 #### Scenario: Sauce beim Belegen
