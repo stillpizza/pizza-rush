@@ -11,6 +11,13 @@ Stand: 23.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klär
 
 Es gibt kein Tippen im Takt. Die Ähnlichkeit zu Guitar Hero liegt nur in den Spalten und dem Fallen.
 
+## Arbeitsfläche
+
+- Ganz unten liegt waagerecht die Arbeitsfläche, mit einer Teigballenbox und daneben einem Bereich zum Ausrollen.
+- Der Spieler zieht einen Teigballen aus der Box in diesen Bereich und tippt ihn mehrfach an. Mit jedem Antippen wird der Teig weiter ausgerollt.
+- Stufe 1: noch ein Ballen. Stufe 2: flach und rund, aber nur halb so groß und ohne Rand. Stufe 3: vollständig ausgerollt, mit Rand.
+- Erst auf Stufe 3 kann der Spieler den Boden auf die Spalten mit den Zutaten ziehen. Von selbst kommt kein neuer Boden.
+
 ## Ofen
 
 - Neben den Zutatenspalten gibt es eine weitere Spalte: den Ofen. Findet der Spieler die Pizza fertig belegt, bewegt er sie dorthin.
