@@ -13,4 +13,4 @@
 
 ## 3. Gesamtprüfung
 
-- [ ] 3.1 In Handygröße und am Desktop selbst spielen; `npm run check` und `npm run test:e2e` sind grün
+- [x] 3.1 In Handygröße und am Desktop selbst spielen; `npm run check` und `npm run test:e2e` sind grün
