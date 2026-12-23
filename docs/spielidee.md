@@ -33,6 +33,13 @@ Es gibt kein Tippen im Takt. Die Ähnlichkeit zu Guitar Hero liegt nur in den Sp
 - Halbfertig, fertig oder gut gebräunt: Die Pizza kann verkauft werden.
 - Jeder Kunde wünscht eine Backstufe, manche mögen es gut gebräunt. Nur wenn sie getroffen ist, gibt es Trinkgeld.
 
+## Bestellung
+
+- Es wartet immer genau ein Kunde. Sein Bestellzettel nennt Zutaten, Mengen und die gewünschte Backstufe.
+- Kommt die Pizza in den Ofen, bleibt der Zettel bei ihr, und der nächste Kunde bestellt. So ist immer klar, welche Pizza zu welcher Bestellung gehört.
+- Fehlende, falsche und überzählige Zutaten sind Fehler. Die Pizza wird trotzdem verkauft, aber jeder Fehler senkt den Preis.
+- Wird die Pizza überladen, wartet der Kunde auf einen neuen Versuch.
+
 ## Ziel einer Pizza
 
 Kunden (NPCs) geben Bestellungen auf. Eine gute Pizza hat
@@ -53,7 +60,6 @@ Liegt zu viel auf dem Pizzaboden, ist der Versuch sofort gescheitert: Die Pizza 
 
 ## Offen
 
-- Wie gehören Pizzen und Bestellungen zusammen, wenn mehrere gleichzeitig backen?
-- Was kosten falsche und überzählige Zutaten, solange die Pizza nicht überladen ist?
+- Wie viel kostet ein Fehler?
 - Womit startet das Konto, und was passiert bei null?
 - Wie wird es schwerer: Tempo, mehr Spalten, mehr Zutaten, mehr Bestellungen?
