@@ -1,4 +1,6 @@
 {
   "title": "Pizza Rush",
-  "start.soon": "Die Küche öffnet bald."
+  "start.hint": "Tippen oder Leertaste zum Starten",
+  "play.load": "Beladen:",
+  "play.overloaded": "Überladen!"
 }

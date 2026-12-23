@@ -1,0 +1,147 @@
+import { describe, expect, test } from 'vitest';
+import { FALL_MS, INGREDIENTS, NEW_BASE_MS, Round, type RoundEvent } from '../../src/core/round';
+
+/** Alle Zutaten fallen in der angegebenen Spalte. */
+const inColumn = (column: number) => new Round(() => (column + 0.5) / 3);
+
+function run(round: Round, ms: number, step = 10): RoundEvent[] {
+  const events: RoundEvent[] = [];
+  for (let time = 0; time < ms - 1e-6; time += step) events.push(...round.advance(step));
+  return events;
+}
+
+function runUntil(round: Round, type: RoundEvent['type'], step = 10): number {
+  for (let time = step; time < 60_000; time += step) {
+    if (round.advance(step).some((event) => event.type === type)) return time;
+  }
+  throw new Error(`${type} kam nicht`);
+}
+
+test('beginnt mit leerem Boden in der Mitte, und Zutaten fallen', () => {
+  const round = new Round(Math.random);
+  expect(round.base).toBe(1);
+  expect(round.toppings).toEqual([]);
+  round.advance(10);
+  expect(round.falling).toHaveLength(1);
+});
+
+describe('Zutaten fallen', () => {
+  test.each([60, 120])('braucht bei %i Hz 2,6 Sekunden', (hertz) => {
+    const step = 1000 / hertz;
+    const time = runUntil(inColumn(1), 'landed', step);
+    expect(time).toBeGreaterThanOrEqual(2600);
+    expect(time).toBeLessThan(2600 + 2 * step);
+  });
+
+  test.each([60, 120])('erscheint bei %i Hz alle 0,6 Sekunden', (hertz) => {
+    const round = inColumn(0);
+    run(round, 2500, 1000 / hertz);
+    const ages = round.falling.map((item) => item.age);
+    expect(ages).toHaveLength(5);
+    ages.slice(1).forEach((age, i) => expect(ages[i]! - age).toBeCloseTo(600, 6));
+  });
+
+  test('alle Zutaten und Spalten kommen vor', () => {
+    const first = [0, 0.3, 0.6, 0.99].map((value) => {
+      const round = new Round(() => value);
+      round.advance(10);
+      return round.falling[0]!;
+    });
+    expect(first.map((item) => item.kind)).toEqual([...INGREDIENTS]);
+    expect(first.map((item) => item.column)).toEqual([0, 0, 1, 2]);
+  });
+
+  test('10 Sekunden Unterbrechung spulen das Spiel nicht vor', () => {
+    const round = inColumn(1);
+    run(round, 1000);
+    const before = round.falling[0]!.age;
+    round.advance(10_000);
+    expect(round.falling[0]!.age - before).toBeLessThanOrEqual(50);
+    expect(round.toppings).toEqual([]);
+  });
+});
+
+describe('Pizzaboden bewegen', () => {
+  test('folgt frei und rastet in der nächsten Spalte ein', () => {
+    const round = inColumn(0);
+    round.moveTo(1.6);
+    expect(round.base).toBe(1.6);
+    round.snap();
+    expect(round.base).toBe(2);
+    round.moveTo(0.4);
+    round.snap();
+    expect(round.base).toBe(0);
+  });
+
+  test('bleibt am Rand stehen', () => {
+    const round = inColumn(0);
+    round.moveTo(5);
+    expect(round.base).toBe(2);
+    round.moveTo(-5);
+    expect(round.base).toBe(0);
+  });
+
+  test('geht pro Tastendruck eine Spalte weiter', () => {
+    const round = inColumn(0);
+    round.step(1);
+    expect(round.base).toBe(2);
+    round.step(1);
+    expect(round.base).toBe(2);
+    round.step(-1);
+    expect(round.base).toBe(1);
+  });
+});
+
+describe('Zutat landet', () => {
+  test('in der Spalte des Bodens, auch drei nacheinander', () => {
+    const round = inColumn(1);
+    run(round, FALL_MS + 2 * 600 + 20);
+    expect(round.toppings).toHaveLength(3);
+  });
+
+  test('fällt in einer anderen Spalte vorbei und verschwindet', () => {
+    const round = inColumn(0);
+    run(round, 2700);
+    expect(round.falling[0]!.age).toBeGreaterThan(FALL_MS);
+    run(round, 10_000);
+    expect(round.toppings).toEqual([]);
+    expect(round.falling.length).toBeLessThan(8);
+  });
+
+  test('zwischen zwei Spalten zählt die nächstgelegene', () => {
+    const near = inColumn(1);
+    near.moveTo(1.45);
+    run(near, 2700);
+    expect(near.toppings).toHaveLength(1);
+
+    const far = inColumn(1);
+    far.moveTo(1.55);
+    run(far, 2700);
+    expect(far.toppings).toHaveLength(0);
+  });
+});
+
+describe('Überladen', () => {
+  test('8 Zutaten gehen gut, die 9. nicht', () => {
+    const round = inColumn(1);
+    const before = run(round, FALL_MS + 7 * 600 + 20);
+    expect(round.toppings).toHaveLength(8);
+    expect(before.some((event) => event.type === 'overloaded')).toBe(false);
+
+    runUntil(round, 'overloaded');
+    expect(round.toppings).toHaveLength(9);
+    expect(round.overloaded).toBe(true);
+    expect(round.falling).toEqual([]);
+  });
+
+  test('nach 1,5 Sekunden kommt ein neuer, leerer Boden', () => {
+    const round = inColumn(1);
+    runUntil(round, 'overloaded');
+    expect(run(round, NEW_BASE_MS - 10)).toEqual([]);
+    expect(round.falling).toEqual([]);
+    expect(round.advance(10)).toEqual([{ type: 'newBase' }]);
+    expect(round.toppings).toEqual([]);
+    round.advance(10);
+    expect(round.falling).toHaveLength(1);
+  });
+});
