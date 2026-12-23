@@ -1,0 +1,1 @@
+import"./phaser.esm-hwnqQFyM.js";import{t as e}from"./gemeinsam-BASR0qfy.js";e(`Auf eine Spalte tippen`,(e,t)=>{e.input.on(`pointerdown`,e=>t.goTo(t.nearest(e.x)))});
