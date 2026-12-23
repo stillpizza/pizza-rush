@@ -1,0 +1,10 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.env*
+.claude/settings.local.json
+.claude/worktrees/
+.claude/.last-green
+# Rohbilder aus dem Bildgenerator, nur die fertigen Dateien kommen ins Repo
+assets/roh/
