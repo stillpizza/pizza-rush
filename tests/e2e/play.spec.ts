@@ -69,6 +69,26 @@ test('Boden bleibt am Rand, wenn der Finger weiter zieht', async ({ page }) => {
   await expectState(page, 'base', '0.00');
 });
 
+test('Steuerung geht weiter, wenn das Loslassen verloren geht', async ({ page }) => {
+  await start(page);
+  const send = (type: string, x: number, pointerId: number, buttons: number) =>
+    page.evaluate(
+      ([type, clientX, pointerId, buttons]) =>
+        window.dispatchEvent(
+          new PointerEvent(type, { clientX, clientY: 400, pointerId, buttons, isPrimary: true }),
+        ),
+      [type, x, pointerId, buttons] as const,
+    );
+  await send('pointerdown', await columnX(page, 2), 5, 1);
+  await expectBaseNear(page, 2);
+  // Finger 5 meldet nie ein Loslassen, danach kommt ein neuer Finger.
+  await send('pointerdown', await columnX(page, 0.4), 6, 1);
+  await expectBaseNear(page, 0.4);
+  // Auch dessen Loslassen fehlt, die nächste Bewegung kommt ohne Druck.
+  await send('pointermove', await columnX(page, 2), 6, 0);
+  await expectState(page, 'base', '0.00');
+});
+
 test('Pfeiltasten bewegen um eine Spalte und nicht über den Rand', async ({ page }) => {
   await start(page);
   await page.keyboard.press('ArrowRight');
@@ -93,6 +113,37 @@ test('Zutaten landen von selbst, bis die Pizza überladen ist, dann kommt ein ne
   await expectState(page, 'overloaded', 'false');
   await expectState(page, 'toppings', '0');
   await expectState(page, 'toppings', '1');
+});
+
+test('Zutaten brauchen auch bei 30 Bildern pro Sekunde 2,6 Sekunden', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Wie ein iPhone im Stromsparmodus: höchstens 30 Bilder pro Sekunde.
+    const request = window.requestAnimationFrame.bind(window);
+    let last = 0;
+    window.requestAnimationFrame = (callback) => {
+      const wait = (now: number): number => {
+        if (now - last < 32) return request(wait);
+        last = now;
+        callback(now);
+        return 0;
+      };
+      return request(wait);
+    };
+    const times: Record<string, number> = {};
+    Object.assign(window, { times });
+    new MutationObserver(() => {
+      const { scene, toppings } = document.documentElement.dataset;
+      if (scene === 'play') times.start ??= performance.now();
+      if (toppings === '1') times.landed ??= performance.now();
+    }).observe(document, { attributes: true, subtree: true });
+  });
+  await start(page);
+  await expectState(page, 'toppings', '1');
+  const times = await page.evaluate(
+    () => (window as unknown as { times: { start: number; landed: number } }).times,
+  );
+  expect(times.landed - times.start).toBeGreaterThan(2500);
+  expect(times.landed - times.start).toBeLessThan(3300);
 });
 
 test('Zutaten in einer anderen Spalte fallen vorbei', async ({ page }) => {

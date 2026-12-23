@@ -81,17 +81,19 @@ export class PlayScene extends Scene {
   private listen(): void {
     const listeners = new AbortController();
     const { signal } = listeners;
-    const follow = (event: PointerEvent) => {
-      // Gilt auch für einen Finger, der seit dem Startbildschirm aufliegt.
-      if (event.buttons === 0) return;
-      this.dragPointer ??= event.pointerId;
-      if (event.pointerId !== this.dragPointer) return;
-      this.round.moveTo((this.scale.transformX(event.pageX) - FIRST_COLUMN_X) / COLUMN_WIDTH);
-    };
     const release = (event: PointerEvent) => {
       if (event.pointerId !== this.dragPointer) return;
       this.dragPointer = null;
       this.round.snap();
+    };
+    const follow = (event: PointerEvent) => {
+      // Das Loslassen kann verloren gehen, etwa bei einem Fensterwechsel oder Anruf.
+      if (event.buttons === 0) return release(event);
+      if (event.type === 'pointerdown' && event.isPrimary) this.dragPointer = event.pointerId;
+      // Gilt auch für einen Finger, der seit dem Startbildschirm aufliegt.
+      this.dragPointer ??= event.pointerId;
+      if (event.pointerId !== this.dragPointer) return;
+      this.round.moveTo((this.scale.transformX(event.pageX) - FIRST_COLUMN_X) / COLUMN_WIDTH);
     };
     window.addEventListener('pointerdown', follow, { signal });
     window.addEventListener('pointermove', follow, { signal });
