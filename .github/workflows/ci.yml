@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pruefen:
+    name: Prüfen und bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with: { name: dist, path: dist, retention-days: 3 }
+
+  spielen:
+    name: Im Browser spielen (${{ matrix.projekt }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { projekt: iphone, browser: webkit }
+          - { projekt: desktop, browser: chromium }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:e2e -- --project=${{ matrix.projekt }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: 'spielen-${{ matrix.projekt }}', path: test-results, retention-days: 7 }
+
+  vorschau:
+    name: Vorschau veröffentlichen
+    needs: pruefen
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write, pull-requests: read }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: dist, path: dist }
+      - run: bash .github/scripts/pages.sh vorschau ${{ github.event.pull_request.number }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+
+  live:
+    name: Live veröffentlichen
+    needs: [pruefen, spielen]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write, pull-requests: read }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: dist, path: dist }
+      - run: bash .github/scripts/pages.sh live
+        env: { GH_TOKEN: '${{ github.token }}' }

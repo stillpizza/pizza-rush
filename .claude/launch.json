@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "autoVerify": true,
+  "configurations": [
+    { "name": "spiel", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 }
+  ]
+}

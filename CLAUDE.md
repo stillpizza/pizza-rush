@@ -1,0 +1,26 @@
+# Pizza Rush
+
+Browser-Spiel (Phaser 4, TypeScript, Vite). Spielidee: `docs/spielidee.md`. Gültiges Verhalten: `openspec/specs/`. Optik und Ton: `docs/stil.md`, sobald vorhanden.
+
+## Arbeitsweise
+
+- Neue Features und Änderungen am Spielverhalten laufen über `/feature`. Der Product Owner (PO) gibt den OpenSpec-Vorschlag frei, vorher wird nichts umgesetzt. Danach läuft alles ohne Rückfrage bis live.
+- Bei Optik, Spielgefühl, Texten und Sound nicht raten: erst `/varianten`, dann der PO wählt.
+- Kleine Korrekturen ohne neues Verhalten brauchen keinen OpenSpec-Change, aber immer Branch und Pull Request.
+- `main` ist geschützt. Gemergt wird nur per Auto-Merge (Squash) mit grünen Pflicht-Checks.
+- Der PO lernt OpenSpec: Fachbegriffe beim ersten Auftreten kurz erklären.
+
+## Befehle
+
+- `npm run check`: Format, Lint, Typen, Unit-Tests, Specs. Läuft auch als Stop-Hook.
+- `npm run test:e2e`: spielt im Browser (Projekte `iphone` und `desktop`), einzeln: `npx playwright test tests/e2e/start.spec.ts --project=iphone`
+- `openspec` ist nur im Projekt installiert: immer `npx openspec …` aufrufen.
+- In einem neuen Worktree zuerst `npm ci`.
+
+## Regeln, die der Code nicht verrät
+
+- Kommunikation, Specs, Commits und Kommentare auf Deutsch, Bezeichner auf Englisch.
+- Sichtbare Texte nur über `t()` aus `src/texts/de.json`.
+- Zeitmessung im Spiel über die vergangene Zeit, nie über gezählte Frames: iPhones laufen mit 60 oder 120 Hz.
+- Verzögerung, Ton und Touch-Gefühl kann nur der PO auf dem echten iPhone prüfen. Nie als geprüft melden, sondern als Testauftrag mit Link nennen.
+- Das Repo ist öffentlich: keine persönlichen Daten und keine gekauften oder lizenzierten Rohdateien einchecken. Herkunft jeder Grafik und jedes Sounds steht in `docs/quellen.md`.
