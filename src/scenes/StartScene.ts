@@ -1,4 +1,4 @@
-import { Scene } from 'phaser';
+import { Scene, Scenes } from 'phaser';
 import { t } from '../texts';
 
 export class StartScene extends Scene {
@@ -17,12 +17,20 @@ export class StartScene extends Scene {
       })
       .setOrigin(0.5);
     this.add
-      .text(width / 2, height * 0.5, t('start.soon'), {
+      .text(width / 2, height * 0.5, t('start.hint'), {
         fontFamily: 'system-ui, sans-serif',
         fontSize: '20px',
         color: '#ffcf8a',
       })
       .setOrigin(0.5);
+
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const start = () => this.scene.start('play');
+    window.addEventListener('pointerdown', start, { signal });
+    window.addEventListener('keydown', (event) => event.code === 'Space' && start(), { signal });
+    this.events.once(Scenes.Events.SHUTDOWN, () => listeners.abort());
+
     // Browser-Tests lesen hier ab, welche Szene läuft, weil der Canvas selbst keine Struktur hat.
     document.documentElement.dataset.scene = 'start';
   }
