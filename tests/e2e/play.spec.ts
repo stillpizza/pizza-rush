@@ -230,6 +230,28 @@ test.describe('Ofen', () => {
     await page.screenshot({ path: info.outputPath('verkauft.png') });
   });
 
+  test('ein Tipp auf die Pizza beendet ein Ziehen, dessen Loslassen verloren ging', async ({
+    page,
+  }) => {
+    await bakeOne(page);
+    const send = (type: string, x: number, y: number, pointerId: number, isPrimary: boolean) =>
+      page.evaluate(
+        ([type, clientX, clientY, pointerId, isPrimary]) =>
+          window.dispatchEvent(
+            new PointerEvent(type, { clientX, clientY, pointerId, isPrimary, buttons: 1 }),
+          ),
+        [type, x, y, pointerId, isPrimary] as const,
+      );
+    await send('pointerdown', await columnX(page, 1.4), 400, 5, true);
+    await expectBaseNear(page, 1.4);
+    const { x, y } = await firstSlot(page);
+    await send('pointerdown', x, y, 6, true);
+    await expectState(page, 'base', '1.00');
+    // Ein zweiter Finger zieht, während der erste auf der Pizza liegt.
+    await send('pointerdown', await columnX(page, 0.4), 400, 7, false);
+    await expectBaseNear(page, 0.4);
+  });
+
   test('ein dritter Tipp schiebt nicht die nächste Pizza hinein', async ({ page }) => {
     await bakeOne(page);
     await expectState(page, 'toppings', '1');

@@ -160,21 +160,24 @@ export class PlayScene extends Scene {
   private listen(): void {
     const listeners = new AbortController();
     const { signal } = listeners;
-    const release = (event: PointerEvent) => {
-      this.ovenPointers.delete(event.pointerId);
-      if (event.pointerId !== this.dragPointer) return;
+    const endDrag = () => {
       this.dragPointer = null;
       this.bake(this.round.release());
+    };
+    const release = (event: PointerEvent) => {
+      this.ovenPointers.delete(event.pointerId);
+      if (event.pointerId === this.dragPointer) endDrag();
     };
     const follow = (event: PointerEvent) => {
       // Das Loslassen kann verloren gehen, etwa bei einem Fensterwechsel oder Anruf.
       if (event.buttons === 0) return release(event);
       if (event.type === 'pointerdown') {
         this.ovenPointers.delete(event.pointerId);
+        // Ein neuer erster Finger heißt: Kein anderer liegt mehr auf.
+        if (event.isPrimary && this.dragPointer !== null) endDrag();
         if (this.tapOven(event)) this.ovenPointers.add(event.pointerId);
       }
       if (this.ovenPointers.has(event.pointerId)) return;
-      if (event.type === 'pointerdown' && event.isPrimary) this.dragPointer = event.pointerId;
       // Gilt auch für einen Finger, der seit dem Startbildschirm aufliegt.
       this.dragPointer ??= event.pointerId;
       if (event.pointerId !== this.dragPointer) return;
