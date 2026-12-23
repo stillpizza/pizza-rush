@@ -55,21 +55,32 @@ Eine Pizza SHALL im Ofen nacheinander roh, ab 4 Sekunden halbfertig, ab 8 Sekund
 - **WHEN** die nächste Pizza überladen wird, während eine im Ofen liegt
 - **THEN** backt die Pizza im Ofen weiter
 
-### Requirement: Pizza herausholen
-Tippt der Spieler innerhalb von 0,4 Sekunden zweimal auf dieselbe Pizza im Ofen, SHALL sie herauskommen und je nach Backstufe verkauft oder gescheitert sein. Ein Doppelklick wirkt genauso.
+### Requirement: Pfeil an fertigen Pizzen
+Solange eine Pizza im Ofen fertig oder gut gebräunt ist, SHALL an ihr ein blinkender Pfeil nach rechts zeigen.
+
+#### Scenario: Pizza wird fertig
+- **WHEN** eine Pizza 8 Sekunden gebacken hat
+- **THEN** blinkt an ihr ein Pfeil nach rechts, zusätzlich zum Symbol für die Backstufe
+
+#### Scenario: Noch nicht fertig oder verkohlt
+- **WHEN** eine Pizza roh, halbfertig oder verkohlt ist
+- **THEN** ist an ihr kein Pfeil zu sehen
+
+### Requirement: Pizza abfertigen
+Schiebt der Spieler eine Pizza im Ofen um mindestens ein Drittel ihrer Breite nach rechts und lässt los, SHALL sie den Ofen verlassen und je nach Backstufe verkauft oder gescheitert sein.
 
 #### Scenario: Verkauft
-- **WHEN** der Spieler eine halbfertige, fertige oder gut gebräunte Pizza doppelt antippt
-- **THEN** erscheint „Verkauft!“ mit der Backstufe, und der Platz im Ofen ist frei
+- **WHEN** der Spieler eine halbfertige, fertige oder gut gebräunte Pizza nach rechts hinausschiebt
+- **THEN** gleitet sie nach rechts aus dem Bild, „Verkauft!“ erscheint mit der Backstufe, und der Platz im Ofen ist frei
 
 #### Scenario: Gescheitert
-- **WHEN** der Spieler eine rohe oder verkohlte Pizza doppelt antippt
-- **THEN** erscheint „Gescheitert!“ mit der Backstufe, und der Platz im Ofen ist frei
+- **WHEN** der Spieler eine rohe oder verkohlte Pizza nach rechts hinausschiebt
+- **THEN** gleitet sie nach rechts aus dem Bild, „Gescheitert!“ erscheint mit der Backstufe, und der Platz im Ofen ist frei
 
-#### Scenario: Nur einmal getippt
-- **WHEN** der Spieler einmal auf eine Pizza tippt, oder auf zwei verschiedene je einmal
-- **THEN** bleiben alle Pizzen im Ofen
+#### Scenario: Zu kurz geschoben
+- **WHEN** der Spieler eine Pizza nur ein kleines Stück nach rechts schiebt, nach links oder oben zieht oder nur antippt
+- **THEN** liegt sie nach dem Loslassen wieder an ihrem Platz und backt weiter
 
 #### Scenario: Boden bleibt, wo er ist
-- **WHEN** der Spieler auf eine Pizza im Ofen tippt
-- **THEN** bewegt sich der Pizzaboden nicht
+- **WHEN** der Spieler eine Pizza im Ofen schiebt
+- **THEN** bewegt sich der Pizzaboden auf den Spalten nicht

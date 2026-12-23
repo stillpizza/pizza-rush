@@ -82,8 +82,8 @@ Mit der 9. Zutat SHALL die Pizza überladen sein und verloren gehen.
 
 #### Scenario: Neuer Boden
 - **WHEN** seit dem Überladen 1,5 Sekunden vergangen sind
-- **THEN** steht die Anzeige auf 0, Zutaten fallen wieder, auf den Spalten liegt kein Boden, und ein fertig ausgerollter Boden lässt sich dorthin ziehen
+- **THEN** steht die Anzeige auf 0, Zutaten fallen wieder, auf den Spalten liegt kein Boden, und ein ausgerollter Boden mit genug Sauce lässt sich dorthin ziehen
 
 #### Scenario: Teig bleibt liegen
 - **WHEN** die Pizza überladen wird, während ein Teig im Ausrollbereich liegt
-- **THEN** bleibt der Teig, wie er ist, und lässt sich weiter ausrollen
+- **THEN** bleibt der Teig samt Sauce, wie er ist, und lässt sich weiter bearbeiten
