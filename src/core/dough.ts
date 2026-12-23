@@ -1,60 +1,39 @@
-import { CircleCounter } from './circles';
-
-export const ROLL_CIRCLES = 2;
-export const SAUCE_CIRCLES = 3;
-export type DoughStage = 'ball' | 'half' | 'full';
+export const TAPS_PER_STAGE = 3;
+export const DOUGH_STAGES = ['ball', 'half', 'full'] as const;
+export type DoughStage = (typeof DOUGH_STAGES)[number];
+export const FULL_TAPS = TAPS_PER_STAGE * (DOUGH_STAGES.length - 1);
 
 /** Der Ausrollbereich ohne Darstellung. Er hat Platz für einen Teig. */
 export class Dough {
   present = false;
-  private rolling = new CircleCounter(ROLL_CIRCLES);
-  private spreading = new CircleCounter(SAUCE_CIRCLES);
-
-  /** Kreise beim Ausrollen, 0 bis 2. */
-  get rolled(): number {
-    return this.rolling.total;
-  }
-
-  /** Kreise mit der Kelle, 0 bis 3. */
-  get sauce(): number {
-    return this.spreading.total;
-  }
+  taps = 0;
+  sauced = false;
 
   get stage(): DoughStage {
-    if (this.rolling.done) return 'full';
-    return this.rolled >= 1 ? 'half' : 'ball';
+    return DOUGH_STAGES[Math.floor(this.taps / TAPS_PER_STAGE)]!;
   }
 
-  /** Ausgerollt und mit genug Sauce. */
+  /** Ausgerollt und mit Sauce. */
   get ready(): boolean {
-    return this.present && this.rolling.done && this.spreading.done;
+    return this.present && this.sauced;
   }
 
   /** Legt einen Teigballen ab. Liefert false, wenn dort schon ein Teig liegt. */
   place(): boolean {
     if (this.present) return false;
     this.present = true;
-    this.rolling = new CircleCounter(ROLL_CIRCLES);
-    this.spreading = new CircleCounter(SAUCE_CIRCLES);
+    this.taps = 0;
+    this.sauced = false;
     return true;
   }
 
-  /** Finger auf dem Teig, gemessen von der Teigmitte. */
-  roll(dx: number, dy: number): void {
-    if (this.present) this.rolling.move(dx, dy);
+  tap(): void {
+    if (this.present) this.taps = Math.min(FULL_TAPS, this.taps + 1);
   }
 
-  endRoll(): void {
-    this.rolling.lift();
-  }
-
-  /** Kelle über dem Teig, gemessen von der Teigmitte. */
-  spread(dx: number, dy: number): void {
-    if (this.present && this.rolling.done) this.spreading.move(dx, dy);
-  }
-
-  endSpread(): void {
-    this.spreading.lift();
+  /** Die Kelle berührt den Teig. Nur vollständig ausgerollt nimmt er Sauce an. */
+  addSauce(): void {
+    if (this.present && this.stage === 'full') this.sauced = true;
   }
 
   /** Nimmt einen fertigen Boden weg. Liefert false, wenn keiner da ist. */

@@ -1,76 +1,71 @@
 import { describe, expect, test } from 'vitest';
 import { Dough, type DoughStage } from '../../src/core/dough';
 import { Round } from '../../src/core/round';
-import { giveBase, rollOut, spreadSauce } from './helpers';
+import { giveBase, rollOut } from './helpers';
 
-function rolled(circles: number): Dough {
+function rolled(taps: number): Dough {
   const dough = new Dough();
   dough.place();
-  rollOut(dough, circles);
+  rollOut(dough, taps);
   return dough;
 }
 
 describe('Teigballen ablegen', () => {
   test('geht nur, wenn der Bereich leer ist', () => {
     const dough = new Dough();
-    rollOut(dough);
+    dough.tap();
     expect(dough.present).toBe(false);
     expect(dough.place()).toBe(true);
-    expect(dough.rolled).toBe(0);
-    rollOut(dough, 1.2);
+    expect(dough.taps).toBe(0);
+    dough.tap();
     expect(dough.place()).toBe(false);
-    expect(dough.rolled).toBeCloseTo(1.2, 6);
+    expect(dough.taps).toBe(1);
   });
 });
 
 describe('Teig ausrollen', () => {
   test.each<[number, DoughStage]>([
-    [0.51, 'ball'],
-    [0.98, 'ball'],
-    [1.01, 'half'],
-    [1.98, 'half'],
-    [2.01, 'full'],
-    [4, 'full'],
-  ])('nach %d Kreisen: %s', (circles, stage) => {
-    const dough = rolled(circles);
+    [0, 'ball'],
+    [2, 'ball'],
+    [3, 'half'],
+    [5, 'half'],
+    [6, 'full'],
+    [9, 'full'],
+  ])('nach %i Tipps: %s', (taps, stage) => {
+    const dough = rolled(taps);
     expect(dough.stage).toBe(stage);
-    expect(dough.rolled).toBeCloseTo(Math.min(2, circles), 6);
+    expect(dough.taps).toBe(Math.min(6, taps));
     expect(dough.take()).toBe(false);
   });
 });
 
 describe('Tomatensauce', () => {
-  test('mehr mit jedem Kreis, nach dem dritten ist es genug', () => {
-    const dough = rolled(2.01);
-    spreadSauce(dough, 1);
-    expect(dough.sauce).toBeCloseTo(1, 6);
-    spreadSauce(dough, 1);
-    expect(dough.sauce).toBeCloseTo(2, 6);
-    expect(dough.ready).toBe(false);
-    expect(dough.take()).toBe(false);
-    spreadSauce(dough, 1.01);
-    expect(dough.sauce).toBe(3);
+  test('macht den ausgerollten Teig sofort fertig', () => {
+    const dough = rolled(6);
+    dough.addSauce();
+    expect(dough.sauced).toBe(true);
     expect(dough.take()).toBe(true);
     expect(dough.present).toBe(false);
   });
 
-  test.each([0, 0.6, 1.5])('nicht auf Teig mit %d Kreisen', (circles) => {
-    const dough = rolled(circles);
-    spreadSauce(dough);
-    expect(dough.sauce).toBe(0);
-    expect(dough.rolled).toBeCloseTo(circles, 6);
+  test.each([0, 2, 3, 5])('nicht auf Teig mit %i Tipps', (taps) => {
+    const dough = rolled(taps);
+    dough.addSauce();
+    expect(dough.sauced).toBe(false);
+    expect(dough.taps).toBe(taps);
   });
 
   test('nicht ohne Teig, und der nächste Ballen beginnt von vorn', () => {
     const dough = new Dough();
-    spreadSauce(dough);
-    expect(dough.sauce).toBe(0);
+    dough.addSauce();
+    expect(dough.sauced).toBe(false);
     dough.place();
     rollOut(dough);
-    spreadSauce(dough);
+    dough.addSauce();
     dough.take();
+    dough.addSauce();
     dough.place();
-    expect([dough.rolled, dough.sauce, dough.stage]).toEqual([0, 0, 'ball']);
+    expect([dough.taps, dough.sauced, dough.stage]).toEqual([0, false, 'ball']);
   });
 });
 
@@ -83,11 +78,10 @@ describe('Boden auf die Spalten legen', () => {
     expect(round.dough.present).toBe(false);
   });
 
-  test('geht nicht mit zu wenig Sauce', () => {
+  test('geht nicht ohne Sauce', () => {
     const round = new Round(Math.random);
     round.dough.place();
     rollOut(round.dough);
-    spreadSauce(round.dough, 2);
     expect(round.placeBase(0)).toBe(false);
     expect(round.hasBase).toBe(false);
     expect(round.dough.present).toBe(true);
@@ -98,7 +92,7 @@ describe('Boden auf die Spalten legen', () => {
     round.toppings = ['cheese'];
     round.dough.place();
     rollOut(round.dough);
-    spreadSauce(round.dough);
+    round.dough.addSauce();
     expect(round.placeBase(0)).toBe(false);
     expect(round.base).toBe(1);
     expect(round.toppings).toEqual(['cheese']);
