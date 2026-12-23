@@ -404,5 +404,29 @@ test.describe('Arbeitsfläche', () => {
     await expectBaseNear(page, 2);
     await send('pointermove', await at(page, 54, 400), 5, true);
     await expectBaseNear(page, 0);
+
+    // Auch ein Finger, der auf der Teigballenbox liegt, hält das Ausrollen nicht auf.
+    await send('pointerdown', await at(page, ...DOUGH_BOX), 20, false);
+    await send('pointerdown', await at(page, ...ROLL_AREA), 21, false);
+    await expectState(page, 'dough', '4');
+  });
+
+  test('bleibt sichtbar, wenn der Browser die Grafik verwirft', async ({ page }) => {
+    await startEmpty(page);
+    const [x, y] = await at(page, 14, 712);
+    const surface = () =>
+      page.screenshot({ clip: { x: x + 4, y: y + 14, width: 40, height: 60 }, scale: 'css' });
+    await page.waitForTimeout(200);
+    const before = await surface();
+    await page.evaluate(async () => {
+      const canvas = document.querySelector('canvas')!;
+      const gl = (canvas.getContext('webgl2') ??
+        canvas.getContext('webgl')) as WebGLRenderingContext;
+      const context = gl.getExtension('WEBGL_lose_context')!;
+      context.loseContext();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      context.restoreContext();
+    });
+    await expect.poll(async () => (await surface()).equals(before)).toBe(true);
   });
 });

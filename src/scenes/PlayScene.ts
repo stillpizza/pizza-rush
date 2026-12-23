@@ -1,4 +1,4 @@
-import { Math as PhaserMath, Scene, Scenes, type GameObjects } from 'phaser';
+import { Math as PhaserMath, Renderer, Scene, Scenes, type GameObjects } from 'phaser';
 import { doughStage, type DoughStage } from '../core/dough';
 import { OVEN_SLOTS, stageOf, type BakingPizza, type Stage } from '../core/oven';
 import { COLUMNS, FALL_MS, MAX_TOPPINGS, OVEN_COLUMN, Round, type Ingredient } from '../core/round';
@@ -145,7 +145,17 @@ export class PlayScene extends Scene {
       this.add.rectangle(columnX(column), height / 2, COLUMN_WIDTH - 12, height, 0x8f2a1a);
     }
     this.drawOven();
-    this.drawWorkSurface();
+    const workSurface = this.add
+      .renderTexture(0, WORK_TOP, width, height - WORK_TOP)
+      .setOrigin(0)
+      .setDepth(3);
+    const paint = () => this.paintWorkSurface(workSurface);
+    paint();
+    // Verwirft der Browser die Grafik, etwa beim App-Wechsel, stellt Phaser dieses Bild nicht selbst her.
+    this.renderer.on(Renderer.Events.RESTORE_WEBGL, paint);
+    this.events.once(Scenes.Events.SHUTDOWN, () =>
+      this.renderer.off(Renderer.Events.RESTORE_WEBGL, paint),
+    );
     this.add.rectangle(width / 2, HEADER_HEIGHT / 2, width, HEADER_HEIGHT, 0x5c150b).setDepth(3);
     this.loadLabel = this.add
       .text(width / 2, HEADER_HEIGHT / 2, '', { ...FONT, fontSize: '26px', color: '#ffe9c7' })
@@ -248,16 +258,17 @@ export class PlayScene extends Scene {
     const x = this.scale.transformX(event.pageX);
     const y = this.scale.transformY(event.pageY);
     if (y < WORK_TOP) return false;
-    if (this.carried) return true;
     if (x > WORK_EDGE) {
+      if (this.carried) return true;
       const view = this.add.container(x, y).setDepth(5);
       this.drawDough(view, 0);
       this.carried = { pointer: event.pointerId, kind: 'ball', view };
       return true;
     }
+    if (this.carried?.kind === 'base') return true;
     if (!this.round.dough.ready) this.round.dough.tap();
     this.showDough();
-    if (this.round.dough.ready && this.dough) {
+    if (this.round.dough.ready && this.dough && !this.carried) {
       this.tweens.killTweensOf(this.dough.view);
       this.carried = {
         pointer: event.pointerId,
@@ -313,8 +324,7 @@ export class PlayScene extends Scene {
   }
 
   /** Einmal in ein Bild gezeichnet: Als Einzelteile kostet die Arbeitsfläche spürbar Bildrate. */
-  private drawWorkSurface(): void {
-    const { width, height } = this.scale;
+  private paintWorkSurface(target: GameObjects.RenderTexture): void {
     const label = { ...FONT, fontSize: '15px', color: '#ffe9c7' };
     const y = WORK_Y - WORK_TOP;
     const parts: GameObjects.GameObject[] = [
@@ -334,13 +344,7 @@ export class PlayScene extends Scene {
       this.drawDough(ball, 0);
       parts.push(ball);
     }
-    this.add
-      .renderTexture(0, WORK_TOP, width, height - WORK_TOP)
-      .setOrigin(0)
-      .setDepth(3)
-      .fill(0x8a5a33)
-      .draw(parts)
-      .render();
+    target.fill(0x8a5a33).draw(parts).render();
     for (const part of parts) part.destroy();
   }
 
