@@ -61,7 +61,7 @@ Mit der 9. Zutat SHALL die Pizza überladen sein und verloren gehen.
 - **WHEN** auf der Pizza 8 Zutaten liegen und eine weitere landet
 - **THEN** erscheint „Überladen!“, die Pizza fällt aus dem Bild, und alle fallenden Zutaten verschwinden
 
-#### Scenario: Weiter nach dem Überladen
+#### Scenario: Neuer Boden
 - **WHEN** seit dem Überladen 1,5 Sekunden vergangen sind
 - **THEN** steht die Anzeige auf 0, Zutaten fallen wieder, auf den Spalten liegt kein Boden, und ein fertig ausgerollter Boden lässt sich dorthin ziehen
 
