@@ -1,0 +1,73 @@
+# Spec Delta
+
+## Purpose
+
+Beschreibt, wie Zutaten fallen, wie der Spieler den Pizzaboden bewegt und was auf der Pizza landet, bis sie überladen ist.
+
+## ADDED Requirements
+
+### Requirement: Spiel starten
+Das Spiel SHALL vom Startbildschirm aus per Tippen oder Leertaste beginnen.
+
+#### Scenario: Start per Tippen oder Taste
+- **WHEN** der Spieler auf dem Startbildschirm tippt oder die Leertaste drückt
+- **THEN** liegt ein leerer Pizzaboden in der mittleren von drei Spalten, und Zutaten beginnen zu fallen
+
+### Requirement: Zutaten fallen
+Alle 0,6 Sekunden SHALL eine von vier Zutaten in einer zufälligen Spalte erscheinen und in 2,6 Sekunden gleichmäßig bis auf die Höhe des Pizzabodens fallen.
+
+#### Scenario: Gleiches Tempo auf jedem Gerät
+- **WHEN** das Spiel auf einem Gerät mit 60 Hz und auf einem mit 120 Hz läuft
+- **THEN** braucht eine Zutat auf beiden 2,6 Sekunden bis zum Pizzaboden
+
+#### Scenario: Unterbrechung
+- **WHEN** der Spieler für 10 Sekunden in eine andere App wechselt und zurückkommt
+- **THEN** fallen die Zutaten dort weiter, wo sie waren
+
+### Requirement: Pizzaboden mit dem Finger ziehen
+Der Pizzaboden SHALL waagerecht dem Finger folgen, solange dieser den Bildschirm berührt. Eine gedrückte Maustaste wirkt genauso.
+
+#### Scenario: Ziehen
+- **WHEN** der Spieler den Finger auflegt und in die rechte Spalte zieht
+- **THEN** ist der Pizzaboden unter dem Finger in der rechten Spalte, egal auf welcher Höhe der Finger liegt
+
+#### Scenario: Loslassen zwischen zwei Spalten
+- **WHEN** der Spieler den Finger zwischen zwei Spalten hebt
+- **THEN** rastet der Pizzaboden in der nächstgelegenen Spalte ein
+
+#### Scenario: Über den Rand hinaus
+- **WHEN** der Spieler den Finger über die äußere Spalte hinaus zieht
+- **THEN** bleibt der Pizzaboden in der äußeren Spalte
+
+### Requirement: Pizzaboden mit Pfeiltasten bewegen
+Jeder Druck auf die linke oder rechte Pfeiltaste SHALL den Pizzaboden um eine Spalte bewegen.
+
+#### Scenario: Tastendruck
+- **WHEN** der Pizzaboden in der mittleren Spalte ist und der Spieler einmal die rechte Pfeiltaste drückt
+- **THEN** ist er in der rechten Spalte, und ein weiterer Druck nach rechts ändert nichts
+
+### Requirement: Zutat landet auf der Pizza
+Erreicht eine Zutat die Höhe des Pizzabodens, SHALL sie ohne weitere Eingabe auf der Pizza landen, wenn ihre Spalte die nächstgelegene zum Pizzaboden ist.
+
+#### Scenario: In der richtigen Spalte
+- **WHEN** eine Zutat in der Spalte des Pizzabodens unten ankommt
+- **THEN** ist sie auf der Pizza zu sehen, und die Anzeige der Zutaten steigt um 1
+
+#### Scenario: Stehen bleiben
+- **WHEN** der Pizzaboden in einer Spalte bleibt und dort nacheinander drei Zutaten ankommen
+- **THEN** liegen alle drei auf der Pizza
+
+#### Scenario: In einer anderen Spalte
+- **WHEN** eine Zutat in einer Spalte ohne Pizzaboden unten ankommt
+- **THEN** fällt sie weiter aus dem Bild, und auf der Pizza ändert sich nichts
+
+### Requirement: Pizza überladen
+Mit der 9. Zutat SHALL die Pizza überladen sein und verloren gehen.
+
+#### Scenario: Eine Zutat zu viel
+- **WHEN** auf der Pizza 8 Zutaten liegen und eine weitere landet
+- **THEN** erscheint „Überladen!“, die Pizza fällt aus dem Bild, und alle fallenden Zutaten verschwinden
+
+#### Scenario: Neuer Boden
+- **WHEN** seit dem Überladen 1,5 Sekunden vergangen sind
+- **THEN** gibt es einen leeren Pizzaboden, die Anzeige steht auf 0, und Zutaten fallen wieder
