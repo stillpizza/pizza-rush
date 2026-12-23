@@ -30,19 +30,18 @@ jobs:
   spielen:
     name: Im Browser spielen (${{ matrix.projekt }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    # Browser sind im Image enthalten. Version muss zu @playwright/test im Lockfile passen, sonst bricht der Test ab.
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { projekt: iphone, browser: webkit }
-          - { projekt: desktop, browser: chromium }
+        projekt: [iphone, desktop]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:e2e -- --project=${{ matrix.projekt }}
       - uses: actions/upload-artifact@v7
         if: failure()
