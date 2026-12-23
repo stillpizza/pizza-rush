@@ -16,7 +16,7 @@ async function start(page: Page, column = 1): Promise<void> {
   await expectState(page, 'scene', 'play');
 }
 
-const expectState = (page: Page, name: string, value: string, timeout = 15_000) =>
+const expectState = (page: Page, name: string, value: string | RegExp, timeout = 15_000) =>
   expect(page.locator('html')).toHaveAttribute(`data-${name}`, value, { timeout });
 
 /** Der Finger trifft wegen gerundeter Pixel nicht auf das Hundertstel genau. */
@@ -28,7 +28,7 @@ const expectBaseNear = (page: Page, position: number) =>
 /** Bildschirmposition zu einer Spalte, auch zwischen zwei Spalten. */
 async function columnX(page: Page, column: number): Promise<number> {
   const box = (await page.locator('canvas').boundingBox())!;
-  return box.x + ((75 + column * 120) / 390) * box.width;
+  return box.x + ((54 + column * 94) / 390) * box.width;
 }
 
 test('startet per Tippen in der Mitte mit leerem Boden', async ({ page }) => {
@@ -64,7 +64,7 @@ test('Boden bleibt am Rand, wenn der Finger weiter zieht', async ({ page }) => {
   await page.mouse.move(await columnX(page, 1), 400);
   await page.mouse.down();
   await page.mouse.move(page.viewportSize()!.width - 2, 400);
-  await expectState(page, 'base', '2.00');
+  await expectState(page, 'base', '3.00');
   await page.mouse.move(2, 400);
   await expectState(page, 'base', '0.00');
 });
@@ -152,4 +152,113 @@ test('Zutaten in einer anderen Spalte fallen vorbei', async ({ page }) => {
   await expectState(page, 'toppings', '0');
   await page.keyboard.press('ArrowLeft');
   await expectState(page, 'toppings', '1');
+});
+
+test.describe('Ofen', () => {
+  /** Mitte des ersten Platzes im Ofen. */
+  async function firstSlot(page: Page): Promise<{ x: number; y: number }> {
+    const box = (await page.locator('canvas').boundingBox())!;
+    return { x: await columnX(page, 3), y: box.y + (525 / 844) * box.height };
+  }
+
+  async function doubleTap(page: Page, touch: boolean): Promise<void> {
+    const { x, y } = await firstSlot(page);
+    if (!touch) return page.mouse.dblclick(x, y);
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+  }
+
+  /** Eine Zutat fangen und die Pizza per Pfeiltaste in den Ofen schieben. */
+  async function bakeOne(page: Page): Promise<void> {
+    await start(page);
+    await expectState(page, 'toppings', '1');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expectState(page, 'oven', '0:raw');
+  }
+
+  test('Loslassen über dem Ofen schiebt die Pizza hinein, Darüberziehen nicht', async ({
+    page,
+  }) => {
+    await start(page);
+    await page.mouse.move(await columnX(page, 1), 400);
+    await page.mouse.down();
+    await expectState(page, 'toppings', '1');
+    await page.mouse.move(await columnX(page, 3), 400, { steps: 4 });
+    await expectBaseNear(page, 3);
+    await expectState(page, 'oven', '');
+    await page.mouse.move(await columnX(page, 2), 400, { steps: 4 });
+    await expectState(page, 'oven', '');
+    await page.mouse.move(await columnX(page, 3), 400, { steps: 4 });
+    await page.mouse.up();
+    await expectState(page, 'oven', '0:raw');
+    await expectState(page, 'base', '1.00');
+  });
+
+  test('ein leerer Boden rutscht aus dem Ofen zurück', async ({ page }) => {
+    await start(page, 0);
+    await page.mouse.click(await columnX(page, 3), 400);
+    await expectState(page, 'base', '2.00');
+    await expectState(page, 'oven', '');
+  });
+
+  test('zu früh herausgeholt ist die Pizza roh und gescheitert', async ({ page, hasTouch }) => {
+    await bakeOne(page);
+    await doubleTap(page, hasTouch);
+    await expectState(page, 'result', 'failed:raw');
+    await expectState(page, 'oven', '');
+    await expectState(page, 'base', '1.00');
+  });
+
+  test('ab halbfertig ist sie verkauft, ein einzelner Tipp ändert nichts', async ({
+    page,
+  }, info) => {
+    await bakeOne(page);
+    const { x, y } = await firstSlot(page);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(600);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(600);
+    await expectState(page, 'oven', '0:raw');
+    await expectState(page, 'base', '1.00');
+    await expectState(page, 'oven', '0:half');
+    await page.screenshot({ path: info.outputPath('halbfertig.png') });
+    await page.mouse.dblclick(x, y);
+    await expectState(page, 'result', 'sold:half');
+    await expectState(page, 'oven', '');
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: info.outputPath('verkauft.png') });
+  });
+
+  test('ein Tipp auf die Pizza beendet ein Ziehen, dessen Loslassen verloren ging', async ({
+    page,
+  }) => {
+    await bakeOne(page);
+    const send = (type: string, x: number, y: number, pointerId: number, isPrimary: boolean) =>
+      page.evaluate(
+        ([type, clientX, clientY, pointerId, isPrimary]) =>
+          window.dispatchEvent(
+            new PointerEvent(type, { clientX, clientY, pointerId, isPrimary, buttons: 1 }),
+          ),
+        [type, x, y, pointerId, isPrimary] as const,
+      );
+    await send('pointerdown', await columnX(page, 1.4), 400, 5, true);
+    await expectBaseNear(page, 1.4);
+    const { x, y } = await firstSlot(page);
+    await send('pointerdown', x, y, 6, true);
+    await expectState(page, 'base', '1.00');
+    // Ein zweiter Finger zieht, während der erste auf der Pizza liegt.
+    await send('pointerdown', await columnX(page, 0.4), 400, 7, false);
+    await expectBaseNear(page, 0.4);
+  });
+
+  test('ein dritter Tipp schiebt nicht die nächste Pizza hinein', async ({ page }) => {
+    await bakeOne(page);
+    await expectState(page, 'toppings', '1');
+    const { x, y } = await firstSlot(page);
+    await page.mouse.click(x, y, { clickCount: 3 });
+    await expectState(page, 'result', /^(failed|sold):/);
+    await expectState(page, 'oven', '');
+    await expectState(page, 'base', '1.00');
+  });
 });

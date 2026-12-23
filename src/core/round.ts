@@ -1,7 +1,13 @@
+import { Oven, type BakingPizza } from './oven';
+
 export const INGREDIENTS = ['tomato', 'mushroom', 'cheese', 'bacon'] as const;
 export type Ingredient = (typeof INGREDIENTS)[number];
 
+/** Spalten, in denen Zutaten fallen. */
 export const COLUMNS = 3;
+/** Der Ofen liegt rechts daneben. */
+export const OVEN_COLUMN = COLUMNS;
+const START_COLUMN = 1;
 export const SPAWN_MS = 600;
 export const FALL_MS = 2600;
 export const MAX_TOPPINGS = 8;
@@ -22,9 +28,10 @@ export interface FallingIngredient {
 export type RoundEvent =
   { type: 'landed'; kind: Ingredient } | { type: 'overloaded' } | { type: 'newBase' };
 
-/** Spielregeln ohne Darstellung. Positionen zählen in Spalten: 0 links, 2 rechts. */
+/** Spielregeln ohne Darstellung. Positionen zählen in Spalten: 0 links, 3 ist der Ofen. */
 export class Round {
-  base = 1;
+  readonly oven = new Oven();
+  base = START_COLUMN;
   falling: FallingIngredient[] = [];
   toppings: Ingredient[] = [];
   private nextId = 0;
@@ -40,19 +47,23 @@ export class Round {
 
   /** Bewegt den Boden frei, auch zwischen zwei Spalten. */
   moveTo(position: number): void {
-    this.base = Math.min(COLUMNS - 1, Math.max(0, position));
+    this.base = Math.min(OVEN_COLUMN, Math.max(0, position));
   }
 
-  snap(): void {
+  /** Loslassen: Der Boden rastet ein. Liefert die Pizza, die dabei in den Ofen kommt. */
+  release(): BakingPizza | null {
     this.base = Math.round(this.base);
+    return this.enterOven();
   }
 
-  step(direction: -1 | 1): void {
+  step(direction: -1 | 1): BakingPizza | null {
     this.moveTo(Math.round(this.base) + direction);
+    return this.enterOven();
   }
 
   advance(elapsedMs: number): RoundEvent[] {
     const ms = Math.min(elapsedMs, MAX_STEP_MS);
+    this.oven.advance(ms);
     if (this.overloaded) {
       this.untilNewBase -= ms;
       if (this.overloaded) return [];
@@ -84,6 +95,19 @@ export class Round {
     this.falling = remaining;
     this.spawn(ms);
     return events;
+  }
+
+  private enterOven(): BakingPizza | null {
+    if (this.base !== OVEN_COLUMN) return null;
+    const pizza =
+      this.overloaded || this.toppings.length === 0 ? null : this.oven.insert(this.toppings);
+    if (!pizza) {
+      this.base = COLUMNS - 1;
+      return null;
+    }
+    this.toppings = [];
+    this.base = START_COLUMN;
+    return pizza;
   }
 
   private spawn(ms: number): void {

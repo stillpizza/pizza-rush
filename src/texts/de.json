@@ -2,5 +2,13 @@
   "title": "Pizza Rush",
   "start.hint": "Tippen oder Leertaste zum Starten",
   "play.load": "Beladen:",
-  "play.overloaded": "Überladen!"
+  "play.overloaded": "Überladen!",
+  "play.oven": "Ofen",
+  "play.sold": "Verkauft!",
+  "play.failed": "Gescheitert!",
+  "stage.raw": "Roh",
+  "stage.half": "Halbfertig",
+  "stage.done": "Fertig",
+  "stage.browned": "Gut gebräunt",
+  "stage.burnt": "Verkohlt"
 }
