@@ -61,22 +61,34 @@ describe('Zutaten fallen', () => {
   });
 });
 
+test('keine von 100 Zutaten fällt im Ofen', () => {
+  const round = new Round(Math.random);
+  round.moveTo(3);
+  const columns = new Map<number, number>();
+  while (columns.size < 100) {
+    round.advance(50);
+    for (const item of round.falling) columns.set(item.id, item.column);
+  }
+  expect(Math.max(...columns.values())).toBeLessThanOrEqual(2);
+  expect(round.toppings).toEqual([]);
+});
+
 describe('Pizzaboden bewegen', () => {
   test('folgt frei und rastet in der nächsten Spalte ein', () => {
     const round = inColumn(0);
     round.moveTo(1.6);
     expect(round.base).toBe(1.6);
-    round.snap();
+    round.release();
     expect(round.base).toBe(2);
     round.moveTo(0.4);
-    round.snap();
+    round.release();
     expect(round.base).toBe(0);
   });
 
   test('bleibt am Rand stehen', () => {
     const round = inColumn(0);
     round.moveTo(5);
-    expect(round.base).toBe(2);
+    expect(round.base).toBe(3);
     round.moveTo(-5);
     expect(round.base).toBe(0);
   });
