@@ -1,5 +1,4 @@
 import { Renderer, Scenes, type GameObjects, type Scene } from 'phaser';
-import { SAUCE_CIRCLES } from '../core/dough';
 import type { Round } from '../core/round';
 import { t } from '../texts';
 import { FONT, PIZZA_SIZE, RAW_DOUGH, RAW_SAUCE, SAUCE_SIZE } from './look';
@@ -13,10 +12,18 @@ const DOUGH_BOX = { x: 336, width: 92 };
 /** Grenzen mitten in den Lücken, damit kein Finger dazwischen ins Leere trifft. */
 const CAN_EDGE = 94;
 const BOX_EDGE = 286;
-const BALL_SIZE = [42, 38] as const;
-const FLAT_BALL_SIZE = [56, 31] as const;
-/** Halb ausgerollt hat der Teig die halbe Fläche eines Pizzabodens. */
-const HALF_SIZE = [62, 30] as const;
+/** Breite und Höhe des Teigs nach jedem Tipp. Halb ausgerollt hat er die halbe Fläche. */
+const DOUGH_SIZES = [
+  [42, 38],
+  [48, 35],
+  [54, 32],
+  [62, 30],
+  [70, 34],
+  [78, 38],
+  PIZZA_SIZE,
+] as const;
+const BALL_SIZE = DOUGH_SIZES[0];
+const LADLE_SIZE = [36, 28] as const;
 
 interface Point {
   x: number;
@@ -30,17 +37,18 @@ interface DoughView {
   gloss: GameObjects.Ellipse;
   inside: GameObjects.Ellipse;
   sauce: GameObjects.Ellipse;
+  taps: number;
 }
 
-/** Was ein Finger gerade tut. Beim Ausrollen bleibt der Teig liegen, sonst folgt etwas dem Finger. */
-type Grip =
-  | { kind: 'roll' }
-  | { kind: 'base' }
-  | { kind: 'ladle' }
-  | { kind: 'ball'; view: GameObjects.Container };
+/** Was ein Finger gerade zieht. */
+type Grip = { kind: 'base' } | { kind: 'ladle' } | { kind: 'ball'; view: GameObjects.Container };
 
-const between = (from: readonly number[], to: readonly number[], share: number) =>
-  [0, 1].map((i) => from[i]! + (to[i]! - from[i]!) * share) as [number, number];
+/** Berührt die Kelle an dieser Stelle den ausgerollten Teig? */
+const touchesDough = (x: number, y: number) =>
+  Math.hypot(
+    (x - ROLL_AREA.x) / ((PIZZA_SIZE[0] + LADLE_SIZE[0]) / 2),
+    (y - CENTER_Y) / ((PIZZA_SIZE[1] + LADLE_SIZE[1]) / 2),
+  ) <= 1;
 
 /** Die Arbeitsfläche: Teigballen holen, ausrollen, Sauce verteilen, Boden wegziehen. */
 export class WorkSurface {
@@ -70,7 +78,7 @@ export class WorkSurface {
     this.ladle = scene.add
       .container(CAN.x, CENTER_Y - 16, [
         scene.add.rectangle(20, -22, 7, 52, 0xb9bec4).setAngle(42),
-        scene.add.ellipse(0, 0, 36, 28, 0xd7dbe0),
+        scene.add.ellipse(0, 0, ...LADLE_SIZE, 0xd7dbe0),
         scene.add.ellipse(0, -1, 28, 20, RAW_SAUCE),
       ])
       .setDepth(5);
@@ -88,15 +96,17 @@ export class WorkSurface {
   move(pointer: number, { x, y }: Point): void {
     const grip = this.grips.get(pointer);
     if (!grip) return;
-    const { dough } = this.round;
-    const dx = x - ROLL_AREA.x;
-    const dy = y - CENTER_Y;
-    if (grip.kind === 'roll') dough.roll(dx, dy);
     if (grip.kind === 'ball') grip.view.setPosition(x, y);
     if (grip.kind === 'ladle') {
+      // Auch den Weg prüfen: Ein schneller Zug überspringt den Teig sonst zwischen zwei Meldungen.
+      const { x: fromX, y: fromY } = this.ladle;
+      for (let part = 1; part <= 10; part++) {
+        const share = part / 10;
+        if (touchesDough(fromX + (x - fromX) * share, fromY + (y - fromY) * share)) {
+          this.round.dough.addSauce();
+        }
+      }
       this.ladle.setPosition(x, y);
-      if (Math.abs(dx) <= ROLL_AREA.width / 2) dough.spread(dx, dy);
-      else dough.endSpread();
     }
     if (grip.kind === 'base') {
       this.dough?.root.setPosition(x, y);
@@ -111,14 +121,13 @@ export class WorkSurface {
   release(pointer: number, point: Point | null): void {
     const grip = this.grips.get(pointer);
     if (!grip) return;
+    if (point && grip.kind === 'ladle') this.move(pointer, point);
     this.grips.delete(pointer);
-    if (grip.kind === 'roll') this.round.dough.endRoll();
     if (grip.kind === 'base' && this.dough) {
       this.dough.root.setDepth(4);
       this.glide(this.dough.root, ROLL_AREA.x, CENTER_Y);
     }
     if (grip.kind === 'ladle') {
-      this.round.dough.endSpread();
       this.glide(this.ladle, CAN.x, CENTER_Y - 16);
     }
     if (grip.kind === 'ball') {
@@ -140,22 +149,16 @@ export class WorkSurface {
       return;
     }
     this.dough ??= this.createDough(ROLL_AREA.x, CENTER_Y);
-    const { shadow, body, gloss, inside, sauce } = this.dough;
-    const size =
-      dough.stage === 'ball'
-        ? between(BALL_SIZE, FLAT_BALL_SIZE, dough.rolled)
-        : between(HALF_SIZE, PIZZA_SIZE, dough.rolled - 1);
-    if (size[0] !== body.width) {
-      shadow.setSize(...size);
-      body.setSize(...size);
-    }
+    const { root, shadow, body, gloss, inside, sauce, taps } = this.dough;
+    sauce.setVisible(dough.sauced);
+    if (taps === dough.taps) return;
+    this.dough.taps = dough.taps;
+    const size: readonly [number, number] = DOUGH_SIZES[dough.taps]!;
+    shadow.setSize(...size);
+    body.setSize(...size);
     gloss.setVisible(dough.stage === 'ball');
     inside.setVisible(dough.stage === 'full');
-    sauce.setVisible(dough.sauce > 0);
-    const share = Math.sqrt(dough.sauce / SAUCE_CIRCLES);
-    if (sauce.width !== SAUCE_SIZE[0] * share) {
-      sauce.setSize(SAUCE_SIZE[0] * share, SAUCE_SIZE[1] * share);
-    }
+    this.scene.tweens.add({ targets: root, scaleY: { from: 0.75, to: 1 }, duration: 100 });
   }
 
   private gripAt({ x }: Point): Grip | null {
@@ -171,12 +174,11 @@ export class WorkSurface {
     if (this.round.dough.ready && this.dough) {
       if (this.holds('base')) return null;
       this.scene.tweens.killTweensOf(this.dough.root);
-      this.dough.root.setDepth(6);
+      this.dough.root.setDepth(6).setScale(1);
       return { kind: 'base' };
     }
-    // Ein ausgerollter Teig wartet auf Sauce und lässt sich weder rollen noch wegziehen.
-    const { present, stage } = this.round.dough;
-    return !present || stage === 'full' || this.holds('roll') ? null : { kind: 'roll' };
+    this.round.dough.tap();
+    return null;
   }
 
   private holds(kind: Grip['kind']): boolean {
@@ -200,7 +202,7 @@ export class WorkSurface {
     const inside = add.ellipse(0, -2, ...SAUCE_SIZE, 0xe3c48f).setVisible(false);
     const sauce = add.ellipse(0, -2, ...SAUCE_SIZE, RAW_SAUCE).setVisible(false);
     const root = add.container(x, y, [shadow, body, gloss, inside, sauce]).setDepth(4);
-    return { root, shadow, body, gloss, inside, sauce };
+    return { root, shadow, body, gloss, inside, sauce, taps: 0 };
   }
 
   /** Einmal in ein Bild gezeichnet: Als Einzelteile kostet die Arbeitsfläche spürbar Bildrate. */

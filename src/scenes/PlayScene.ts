@@ -67,6 +67,9 @@ const SLOT_HEIGHT = 150;
 const FIRST_SLOT_Y = 525;
 /** So weit muss eine Pizza nach rechts geschoben werden, um den Ofen zu verlassen. */
 const PUSH_OUT = PIZZA_SIZE[0] / 3;
+/** Bewegt sich der Finger weniger, ist es ein Tipp und kein Schieben. */
+const TAP_SLOP = 12;
+const DOUBLE_TAP_MS = 400;
 const BLINK_MS = 1000;
 /** Zutaten starten verdeckt hinter der Kopfzeile. */
 const SPAWN_Y = HEADER_HEIGHT - 30;
@@ -91,6 +94,22 @@ interface BakingView extends PizzaView {
   stage: Stage | null;
 }
 
+/** Ein Tipp auf einen Platz im Ofen. Die Zeit ist die des Aufsetzens. */
+interface OvenTap {
+  slot: number;
+  id: number;
+  time: number;
+}
+
+interface Push {
+  pizza: BakingPizza;
+  startX: number;
+  startY: number;
+  time: number;
+  /** Weiteste Entfernung vom Aufsetzpunkt. */
+  moved: number;
+}
+
 export class PlayScene extends Scene {
   private round!: Round;
   private pizza: PizzaView | null = null;
@@ -102,8 +121,9 @@ export class PlayScene extends Scene {
   private dragPointer: number | null = null;
   /** Berührungen, die im Ofen oder auf der Arbeitsfläche begonnen haben und den Boden nicht bewegen. */
   private otherPointers = new Set<number>();
-  /** Pizzen im Ofen, die gerade ein Finger schiebt. */
-  private pushes = new Map<number, { pizza: BakingPizza; startX: number }>();
+  /** Pizzen im Ofen, auf denen gerade ein Finger liegt. */
+  private pushes = new Map<number, Push>();
+  private lastOvenTap: OvenTap | null = null;
   private result = '';
 
   constructor() {
@@ -119,6 +139,7 @@ export class PlayScene extends Scene {
     this.baking.clear();
     this.otherPointers.clear();
     this.pushes.clear();
+    this.lastOvenTap = null;
     this.result = '';
 
     for (let column = 0; column < COLUMNS; column++) {
@@ -157,8 +178,8 @@ export class PlayScene extends Scene {
     // Für Browser-Tests, siehe StartScene.
     Object.assign(document.documentElement.dataset, {
       base: this.round.hasBase ? this.round.base.toFixed(2) : '',
-      dough: this.round.dough.present ? this.round.dough.rolled.toFixed(2) : '',
-      sauce: this.round.dough.present ? this.round.dough.sauce.toFixed(2) : '',
+      dough: this.round.dough.present ? this.round.dough.taps : '',
+      sauce: this.round.dough.present ? this.round.dough.sauced : '',
       toppings: this.round.toppings.length,
       overloaded: this.round.overloaded,
       oven: this.round.oven.pizzas.map((pizza) => `${pizza.slot}:${stageOf(pizza)}`).join(' '),
@@ -208,7 +229,7 @@ export class PlayScene extends Scene {
           for (const pointer of [...this.pushes.keys()]) this.endPush(pointer, null);
         }
         const point = this.pointAt(event);
-        if (this.startPush(event.pointerId, point) || this.work.press(event.pointerId, point)) {
+        if (this.startPush(event, point) || this.work.press(event.pointerId, point)) {
           this.otherPointers.add(event.pointerId);
         }
       }
@@ -244,29 +265,49 @@ export class PlayScene extends Scene {
   }
 
   /** Liefert true, wenn die Berührung einer Pizza im Ofen gilt und nicht dem Pizzaboden. */
-  private startPush(pointer: number, { x, y }: { x: number; y: number }): boolean {
+  private startPush(event: PointerEvent, { x, y }: { x: number; y: number }): boolean {
     if (Math.abs(x - columnX(OVEN_COLUMN)) > COLUMN_WIDTH / 2) return false;
     const slot = Math.round((FIRST_SLOT_Y - y) / SLOT_HEIGHT);
     const pizza = this.round.oven.pizzas.find((candidate) => candidate.slot === slot);
-    if (!pizza) return false;
+    const last = this.lastOvenTap;
+    // Ein dritter schneller Tipp trifft den leeren Platz und soll nichts in den Ofen schieben.
+    if (!pizza) return last?.slot === slot && event.timeStamp - last.time <= DOUBLE_TAP_MS;
     const taken = [...this.pushes.values()].some((push) => push.pizza === pizza);
-    if (!taken) this.pushes.set(pointer, { pizza, startX: x });
+    if (!taken) {
+      this.pushes.set(event.pointerId, {
+        pizza,
+        startX: x,
+        startY: y,
+        time: event.timeStamp,
+        moved: 0,
+      });
+    }
     return true;
   }
 
-  private movePush(pointer: number, { x }: { x: number }): void {
+  private movePush(pointer: number, { x, y }: { x: number; y: number }): void {
     const push = this.pushes.get(pointer);
     const root = push && this.baking.get(push.pizza.id)?.root;
     if (!push || !root) return;
+    push.moved = Math.max(push.moved, Math.hypot(x - push.startX, y - push.startY));
     this.tweens.killTweensOf(root);
     root.setPosition(columnX(OVEN_COLUMN) + Math.max(0, x - push.startX), slotY(push.pizza.slot));
   }
 
-  private endPush(pointer: number, point: { x: number } | null): void {
+  private endPush(pointer: number, point: { x: number; y: number } | null): void {
     const push = this.pushes.get(pointer);
     if (!push) return;
+    if (point) this.movePush(pointer, point);
     this.pushes.delete(pointer);
     if (point && point.x - push.startX >= PUSH_OUT) return this.takeOut(push.pizza);
+    if (point && push.moved <= TAP_SLOP) {
+      const { id, slot } = push.pizza;
+      const last = this.lastOvenTap;
+      this.lastOvenTap = { id, slot, time: push.time };
+      if (last?.id === id && push.time - last.time <= DOUBLE_TAP_MS) {
+        return this.takeOut(push.pizza);
+      }
+    }
     this.tweens.add({
       targets: this.baking.get(push.pizza.id)?.root,
       x: columnX(OVEN_COLUMN),

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { giveBase, rollOut, spreadSauce } from './helpers';
+import { giveBase, rollOut } from './helpers';
 import { FALL_MS, INGREDIENTS, OVERLOAD_MS, Round, type RoundEvent } from '../../src/core/round';
 
 /** Alle Zutaten fallen in der angegebenen Spalte, der Boden liegt in der Mitte. */
@@ -174,7 +174,7 @@ describe('Überladen', () => {
     expect(round.hasBase).toBe(false);
     round.dough.place();
     rollOut(round.dough);
-    spreadSauce(round.dough);
+    round.dough.addSauce();
     expect(round.placeBase(1)).toBe(false);
     expect(round.dough.ready).toBe(true);
     expect(run(round, OVERLOAD_MS - 10)).toEqual([]);
@@ -190,11 +190,13 @@ describe('Überladen', () => {
   test('der Teig im Ausrollbereich bleibt, wie er ist', () => {
     const round = inColumn(1);
     round.dough.place();
-    rollOut(round.dough);
-    spreadSauce(round.dough, 1);
+    rollOut(round.dough, 4);
     runUntil(round, 'overloaded');
-    expect(round.dough.sauce).toBeCloseTo(1, 6);
-    spreadSauce(round.dough, 2.01);
+    expect(round.dough.taps).toBe(4);
+    rollOut(round.dough, 2);
+    round.dough.addSauce();
+    expect(round.dough.ready).toBe(true);
+    runUntil(round, 'cleared');
     expect(round.dough.ready).toBe(true);
   });
 });
