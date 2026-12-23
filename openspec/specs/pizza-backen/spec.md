@@ -11,7 +11,7 @@ Lässt der Spieler eine Pizza mit mindestens einer Zutat in der Ofenspalte los, 
 
 #### Scenario: Loslassen im Ofen
 - **WHEN** auf der Pizza 3 Zutaten liegen und der Spieler sie in die Ofenspalte zieht und loslässt
-- **THEN** liegt sie mit ihren Zutaten im Ofen, in der mittleren Zutatenspalte gibt es sofort einen leeren Boden, die Anzeige steht auf 0, und die Zutaten fallen ohne Pause weiter
+- **THEN** liegt sie mit ihren Zutaten im Ofen, auf den Spalten liegt kein Boden mehr, die Anzeige steht auf 0, und die Zutaten fallen ohne Pause weiter
 
 #### Scenario: Pfeiltaste
 - **WHEN** die belegte Pizza in der rechten Zutatenspalte ist und der Spieler die rechte Pfeiltaste drückt

@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { Oven, stageOf, type Stage } from '../../src/core/oven';
 import { FALL_MS, Round } from '../../src/core/round';
+import { giveBase } from './helpers';
 
 /** Alle Zutaten fallen in der angegebenen Spalte. */
-const inColumn = (column: number) => new Round(() => (column + 0.5) / 3);
+const inColumn = (column: number) => giveBase(new Round(() => (column + 0.5) / 3));
 
 function run(round: Round, ms: number): void {
   for (let time = 0; time < ms; time += 10) round.advance(10);
@@ -19,13 +20,14 @@ function withToppings(count: number): Round {
 
 /** Schiebt eine Pizza mit einer Zutat in den Ofen, ohne dass Zeit vergeht. */
 function bakeNext(round: Round) {
+  if (!round.hasBase) giveBase(round);
   round.toppings = ['tomato'];
   round.moveTo(3);
   return round.release();
 }
 
 describe('In den Ofen schieben', () => {
-  test('beim Loslassen: Zutaten bleiben drauf, neuer Boden in der Mitte', () => {
+  test('beim Loslassen: Zutaten bleiben drauf, die Spalten sind leer', () => {
     const round = withToppings(3);
     const toppings = [...round.toppings];
     const falling = round.falling.length;
@@ -34,7 +36,7 @@ describe('In den Ofen schieben', () => {
     round.release();
     expect(round.oven.pizzas).toMatchObject([{ toppings, bakedMs: 0 }]);
     expect(round.toppings).toEqual([]);
-    expect(round.base).toBe(1);
+    expect(round.hasBase).toBe(false);
     expect(round.falling).toHaveLength(falling);
     round.advance(10);
     expect(round.falling[0]!.age).toBeGreaterThan(10);
@@ -45,7 +47,7 @@ describe('In den Ofen schieben', () => {
     expect(round.step(1)).toBeNull();
     expect(round.step(1)).not.toBeNull();
     expect(round.oven.pizzas).toHaveLength(1);
-    expect(round.base).toBe(1);
+    expect(round.hasBase).toBe(false);
   });
 
   test('nicht, solange sie nur darüber gezogen wird', () => {
@@ -73,7 +75,6 @@ describe('In den Ofen schieben', () => {
     round.moveTo(3);
     expect(round.release()).toBeNull();
     expect(round.oven.pizzas).toHaveLength(0);
-    expect(round.base).toBe(2);
   });
 });
 
@@ -132,6 +133,7 @@ describe('Backstufen', () => {
   test('backt weiter, während die nächste Pizza überladen ist', () => {
     const round = inColumn(1);
     const pizza = bakeNext(round)!;
+    giveBase(round);
     while (!round.overloaded) round.advance(10);
     const before = pizza.bakedMs;
     run(round, 1000);
