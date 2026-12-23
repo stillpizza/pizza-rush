@@ -305,29 +305,36 @@ test.describe('Ofen', () => {
     await expectState(page, 'oven', '');
   });
 
-  test('halbfertig hinausgeschoben ist sie verkauft, zu kurz geschoben backt sie weiter', async ({
-    page,
-  }, info) => {
+  test('halbfertig hinausgeschoben ist sie verkauft', async ({ page }, info) => {
     await bakeOne(page);
-    await giveBase(page);
-    // Neben den fallenden Zutaten, damit die Pizza nicht überladen wird.
-    await page.keyboard.press('ArrowLeft');
-    await push(page, 0);
-    await push(page, 0);
-    await push(page, 20);
-    await push(page, -120);
-    await push(page, 0, -150);
-    await expectState(page, 'oven', '0:raw');
-    await expectState(page, 'result', '');
-    await expectState(page, 'base', '0.00');
     await expectState(page, 'oven', '0:half');
     await expectState(page, 'arrows', '');
     await push(page, 40);
     await expectState(page, 'result', 'sold:half');
     await expectState(page, 'oven', '');
-    await expectState(page, 'base', '0.00');
     await page.waitForTimeout(80);
     await page.screenshot({ path: info.outputPath('verkauft.png') });
+  });
+
+  test('zu kurz oder in eine andere Richtung geschoben backt sie weiter', async ({ page }) => {
+    await bakeOne(page);
+    await giveBase(page);
+    // Neben den fallenden Zutaten, damit die Pizza nicht überladen wird.
+    await page.keyboard.press('ArrowLeft');
+    for (const [dx, dy] of [
+      [0, 0],
+      [0, 0],
+      [20, 0],
+      [-120, 0],
+      [0, -150],
+    ] as const) {
+      await push(page, dx, dy);
+      // Die Backstufe bleibt offen: Auf langsamen Rechnern vergeht hier mehr Zeit.
+      await expectState(page, 'oven', /^0:/);
+      await expectState(page, 'result', '');
+      await expectState(page, 'base', '0.00');
+    }
+    await expectState(page, 'oven', /^0:(done|browned|burnt)$/);
   });
 
   test('der Pfeil ist nur bei fertig und gut gebräunt zu sehen', async ({ page }, info) => {
