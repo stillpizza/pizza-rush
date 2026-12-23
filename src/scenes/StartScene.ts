@@ -7,6 +7,7 @@ export class StartScene extends Scene {
   }
 
   create(): void {
+    if (this.scale) throw new Error('Absichtlicher Fehler');
     const { width, height } = this.scale;
     this.add
       .text(width / 2, height * 0.42, t('title'), {
