@@ -5,11 +5,12 @@ set -euo pipefail
 art=$1
 nummer=${2:-}
 url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-offen=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title,headRefOid,headRefName)
 
 for versuch in 1 2 3 4 5; do
   rm -rf seiten
   git clone -q --depth 1 --branch gh-pages "$url" seiten
+  # Erst nach dem Klonen laden, sonst gelten gerade erst geöffnete Pull Requests als geschlossen.
+  offen=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title,headRefOid,headRefName)
   mkdir -p seiten/vorschau
   if [ "$art" = live ]; then
     find seiten -mindepth 1 -maxdepth 1 ! -name .git ! -name .nojekyll ! -name vorschau -exec rm -rf {} +
