@@ -10,7 +10,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
-  use: { baseURL: url, trace: 'retain-on-failure' },
+  use: {
+    baseURL: url,
+    // Ohne Film: Ihn aufzunehmen, bremst das Spiel so sehr, dass die Zeiten nicht mehr stimmen.
+    trace: { mode: 'retain-on-failure', screenshots: false },
+    screenshot: 'only-on-failure',
+  },
   projects: [
     // WebKit kommt Safari am nächsten, ersetzt aber nicht den Test auf dem echten iPhone.
     { name: 'iphone', use: { ...devices['iPhone 15'] } },

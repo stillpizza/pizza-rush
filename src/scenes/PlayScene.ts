@@ -1,4 +1,5 @@
 import { Math as PhaserMath, Scene, Scenes, type GameObjects } from 'phaser';
+import { doughStage, type DoughStage } from '../core/dough';
 import { OVEN_SLOTS, stageOf, type BakingPizza, type Stage } from '../core/oven';
 import { COLUMNS, FALL_MS, MAX_TOPPINGS, OVEN_COLUMN, Round, type Ingredient } from '../core/round';
 import { t } from '../texts';
@@ -60,7 +61,23 @@ const FONT = { fontFamily: 'system-ui, sans-serif', fontStyle: 'bold', resolutio
 const COLUMN_WIDTH = 94;
 const FIRST_COLUMN_X = 54;
 const HEADER_HEIGHT = 110;
-const BASE_Y = 660;
+const BASE_Y = 650;
+/** Hier beginnt unten die Arbeitsfläche: links der Ausrollbereich, rechts die Teigballenbox. */
+const WORK_TOP = 712;
+const WORK_Y = 772;
+const ROLL_AREA = { x: 132, width: 240 };
+const DOUGH_BOX = { x: 322, width: 116 };
+const WORK_EDGE = (ROLL_AREA.x + ROLL_AREA.width / 2 + DOUGH_BOX.x - DOUGH_BOX.width / 2) / 2;
+/** Breite und Höhe des Teigs nach jedem Tipp. Halb ausgerollt hat er die halbe Fläche. */
+const DOUGH_SIZES = [
+  [42, 38],
+  [48, 35],
+  [54, 32],
+  [62, 30],
+  [70, 34],
+  [78, 38],
+  [88, 42],
+] as const;
 /** Die Plätze im Ofen liegen übereinander, der erste am nächsten zum Pizzaboden. */
 const SLOT_HEIGHT = 150;
 const FIRST_SLOT_Y = 525;
@@ -79,6 +96,13 @@ interface PizzaView {
   toppings: GameObjects.Text[];
 }
 
+/** Was gerade von der Arbeitsfläche gezogen wird. */
+interface Carried {
+  pointer: number;
+  kind: 'ball' | 'base';
+  view: GameObjects.Container;
+}
+
 interface BakingView extends PizzaView {
   badge: GameObjects.Arc;
   symbol: GameObjects.Text;
@@ -87,14 +111,16 @@ interface BakingView extends PizzaView {
 
 export class PlayScene extends Scene {
   private round!: Round;
-  private pizza!: PizzaView;
+  private pizza: PizzaView | null = null;
+  private dough: { view: GameObjects.Container; taps: number } | null = null;
+  private carried: Carried | null = null;
   private baking = new Map<number, BakingView>();
   private falling = new Map<number, GameObjects.Text>();
   private loadLabel!: GameObjects.Text;
   private message!: GameObjects.Text;
   private dragPointer: number | null = null;
-  /** Berührungen, die im Ofen begonnen haben und den Pizzaboden nicht bewegen. */
-  private ovenPointers = new Set<number>();
+  /** Berührungen, die im Ofen oder auf der Arbeitsfläche begonnen haben und den Boden nicht bewegen. */
+  private otherPointers = new Set<number>();
   private lastOvenTap: { slot: number; id: number; time: number } | null = null;
   private result = '';
 
@@ -107,8 +133,11 @@ export class PlayScene extends Scene {
     this.round = new Round(Math.random);
     this.falling.clear();
     this.dragPointer = null;
+    this.pizza = null;
+    this.dough = null;
+    this.carried = null;
     this.baking.clear();
-    this.ovenPointers.clear();
+    this.otherPointers.clear();
     this.lastOvenTap = null;
     this.result = '';
 
@@ -116,6 +145,7 @@ export class PlayScene extends Scene {
       this.add.rectangle(columnX(column), height / 2, COLUMN_WIDTH - 12, height, 0x8f2a1a);
     }
     this.drawOven();
+    this.drawWorkSurface();
     this.add.rectangle(width / 2, HEADER_HEIGHT / 2, width, HEADER_HEIGHT, 0x5c150b).setDepth(3);
     this.loadLabel = this.add
       .text(width / 2, HEADER_HEIGHT / 2, '', { ...FONT, fontSize: '26px', color: '#ffe9c7' })
@@ -125,7 +155,6 @@ export class PlayScene extends Scene {
       .text(width / 2, 330, '', { ...FONT, fontSize: '40px', color: '#ffe9c7' })
       .setOrigin(0.5)
       .setDepth(4);
-    this.pizza = this.createPizza();
     this.showLoad();
     this.listen();
     document.documentElement.dataset.scene = 'play';
@@ -135,25 +164,31 @@ export class PlayScene extends Scene {
     for (const event of this.round.advance(delta)) {
       if (event.type === 'landed') this.showLanded(event.kind);
       if (event.type === 'overloaded') this.dropPizza();
-      if (event.type === 'newBase') this.showNewBase();
+      if (event.type === 'cleared') this.clearMessage();
     }
     this.showFalling();
     this.showBaking();
+    this.showDough();
+    this.movePizza(delta);
+    // Für Browser-Tests, siehe StartScene.
+    Object.assign(document.documentElement.dataset, {
+      base: this.round.hasBase ? this.round.base.toFixed(2) : '',
+      dough: this.round.dough.taps ?? '',
+      toppings: this.round.toppings.length,
+      overloaded: this.round.overloaded,
+      oven: this.round.oven.pizzas.map((pizza) => `${pizza.slot}:${stageOf(pizza)}`).join(' '),
+      result: this.result,
+    });
+  }
 
+  private movePizza(delta: number): void {
+    if (!this.pizza) return;
     const target = columnX(this.round.base);
     // Unter dem Finger ohne Verzögerung, beim Einrasten und bei Tasten kurz gleiten.
     this.pizza.root.x =
       this.dragPointer === null
         ? PhaserMath.Linear(this.pizza.root.x, target, 1 - Math.exp(-delta / 28))
         : target;
-    // Für Browser-Tests, siehe StartScene.
-    Object.assign(document.documentElement.dataset, {
-      base: this.round.base.toFixed(2),
-      toppings: this.round.toppings.length,
-      overloaded: this.round.overloaded,
-      oven: this.round.oven.pizzas.map((pizza) => `${pizza.slot}:${stageOf(pizza)}`).join(' '),
-      result: this.result,
-    });
   }
 
   /** Am Fenster statt am Canvas: So reißt das Ziehen neben dem Spielfeld nicht ab. */
@@ -165,23 +200,28 @@ export class PlayScene extends Scene {
       this.bake(this.round.release());
     };
     const release = (event: PointerEvent) => {
-      this.ovenPointers.delete(event.pointerId);
+      this.otherPointers.delete(event.pointerId);
+      if (event.pointerId === this.carried?.pointer) this.dropCarried(event);
       if (event.pointerId === this.dragPointer) endDrag();
     };
     const follow = (event: PointerEvent) => {
       // Das Loslassen kann verloren gehen, etwa bei einem Fensterwechsel oder Anruf.
       if (event.buttons === 0) return release(event);
       if (event.type === 'pointerdown') {
-        this.ovenPointers.delete(event.pointerId);
+        this.otherPointers.delete(event.pointerId);
         // Ein neuer erster Finger heißt: Kein anderer liegt mehr auf.
         if (event.isPrimary && this.dragPointer !== null) endDrag();
-        if (this.tapOven(event)) this.ovenPointers.add(event.pointerId);
+        if (event.isPrimary) this.dropCarried(null);
+        if (this.tapOven(event) || this.touchWorkSurface(event))
+          this.otherPointers.add(event.pointerId);
       }
-      if (this.ovenPointers.has(event.pointerId)) return;
-      // Gilt auch für einen Finger, der seit dem Startbildschirm aufliegt.
+      if (event.pointerId === this.carried?.pointer) this.moveCarried(event);
+      if (this.otherPointers.has(event.pointerId)) return;
+      if (!this.round.hasBase) return;
+      // Gilt auch für einen Finger, der schon auflag, bevor es einen Boden gab.
       this.dragPointer ??= event.pointerId;
       if (event.pointerId !== this.dragPointer) return;
-      this.round.moveTo((this.scale.transformX(event.pageX) - FIRST_COLUMN_X) / COLUMN_WIDTH);
+      this.round.moveTo(this.columnAt(event));
     };
     window.addEventListener('pointerdown', follow, { signal });
     window.addEventListener('pointermove', follow, { signal });
@@ -197,6 +237,138 @@ export class PlayScene extends Scene {
       { signal },
     );
     this.events.once(Scenes.Events.SHUTDOWN, () => listeners.abort());
+  }
+
+  private columnAt(event: PointerEvent): number {
+    return (this.scale.transformX(event.pageX) - FIRST_COLUMN_X) / COLUMN_WIDTH;
+  }
+
+  /** Liefert true, wenn die Berührung auf der Arbeitsfläche beginnt. */
+  private touchWorkSurface(event: PointerEvent): boolean {
+    const x = this.scale.transformX(event.pageX);
+    const y = this.scale.transformY(event.pageY);
+    if (y < WORK_TOP) return false;
+    if (this.carried) return true;
+    if (x > WORK_EDGE) {
+      const view = this.add.container(x, y).setDepth(5);
+      this.drawDough(view, 0);
+      this.carried = { pointer: event.pointerId, kind: 'ball', view };
+      return true;
+    }
+    if (!this.round.dough.ready) this.round.dough.tap();
+    this.showDough();
+    if (this.round.dough.ready && this.dough) {
+      this.tweens.killTweensOf(this.dough.view);
+      this.carried = {
+        pointer: event.pointerId,
+        kind: 'base',
+        view: this.dough.view.setDepth(5).setScale(1),
+      };
+    }
+    return true;
+  }
+
+  private moveCarried(event: PointerEvent): void {
+    if (!this.carried) return;
+    const x = this.scale.transformX(event.pageX);
+    const y = this.scale.transformY(event.pageY);
+    this.carried.view.setPosition(x, y);
+    if (this.carried.kind === 'ball' || y >= WORK_TOP) return;
+    if (!this.round.placeBase(this.columnAt(event))) return;
+    // Ab hier ist es der Pizzaboden, und derselbe Finger zieht ihn weiter.
+    this.carried = null;
+    this.showDough();
+    this.pizza = this.createPizza();
+    this.otherPointers.delete(event.pointerId);
+    this.dragPointer = event.pointerId;
+  }
+
+  /** Ohne Ereignis oder bei einem Abbruch kehrt alles an seinen Platz zurück. */
+  private dropCarried(event: PointerEvent | null): void {
+    if (!this.carried) return;
+    const { kind, view } = this.carried;
+    this.carried = null;
+    if (kind === 'base') {
+      view.setDepth(4);
+      this.tweens.add({ targets: view, x: ROLL_AREA.x, y: WORK_Y, duration: 150 });
+      return;
+    }
+    const placed =
+      event?.type === 'pointerup' &&
+      this.scale.transformX(event.pageX) <= WORK_EDGE &&
+      this.scale.transformY(event.pageY) >= WORK_TOP &&
+      this.round.dough.place();
+    if (placed) {
+      view.destroy();
+      this.showDough();
+      return;
+    }
+    this.tweens.add({
+      targets: view,
+      x: DOUGH_BOX.x,
+      y: WORK_Y,
+      duration: 150,
+      onComplete: () => view.destroy(),
+    });
+  }
+
+  /** Einmal in ein Bild gezeichnet: Als Einzelteile kostet die Arbeitsfläche spürbar Bildrate. */
+  private drawWorkSurface(): void {
+    const { width, height } = this.scale;
+    const label = { ...FONT, fontSize: '15px', color: '#6b4526' };
+    const y = WORK_Y - WORK_TOP;
+    const parts: GameObjects.GameObject[] = [
+      this.add
+        .rectangle(ROLL_AREA.x, y, ROLL_AREA.width, 104, 0xe2c193)
+        .setStrokeStyle(2, 0x9a6b3c),
+      this.add.rectangle(DOUGH_BOX.x, y, DOUGH_BOX.width, 104, 0x8f6236),
+      this.add.text(ROLL_AREA.x, y + 40, t('play.roll'), label).setOrigin(0.5),
+      this.add
+        .text(DOUGH_BOX.x, y + 40, t('play.doughBox'), { ...label, color: '#ffe9c7' })
+        .setOrigin(0.5),
+    ];
+    for (const [ballX, ballY] of [
+      [-26, -24],
+      [26, -24],
+      [0, 6],
+    ] as const) {
+      const ball = this.add.container(DOUGH_BOX.x + ballX, y + ballY);
+      this.drawDough(ball, 0);
+      parts.push(ball);
+    }
+    this.add
+      .renderTexture(0, WORK_TOP, width, height - WORK_TOP)
+      .setOrigin(0)
+      .setDepth(3)
+      .fill(0xc79a68)
+      .draw(parts)
+      .render();
+    for (const part of parts) part.destroy();
+  }
+
+  private showDough(): void {
+    const { taps } = this.round.dough;
+    if (taps === null) {
+      this.dough?.view.destroy();
+      this.dough = null;
+      return;
+    }
+    if (this.dough?.taps === taps) return;
+    this.dough ??= { view: this.add.container(ROLL_AREA.x, WORK_Y).setDepth(4), taps };
+    this.dough.taps = taps;
+    this.drawDough(this.dough.view, taps);
+    if (taps > 0)
+      this.tweens.add({ targets: this.dough.view, scaleY: { from: 0.75, to: 1 }, duration: 100 });
+  }
+
+  private drawDough(view: GameObjects.Container, taps: number): void {
+    const [width, height] = DOUGH_SIZES[taps]!;
+    const stage: DoughStage = doughStage(taps);
+    view.removeAll(true);
+    view.add(this.add.ellipse(0, 3, width, height, 0xb98a55));
+    view.add(this.add.ellipse(0, 0, width, height, STAGE_LOOK.raw.dough));
+    if (stage === 'ball') view.add(this.add.ellipse(-7, -8, 14, 9, 0xfffaf0));
+    if (stage === 'full') view.add(this.add.ellipse(0, -1, 74, 31, 0xe3c48f));
   }
 
   /** Liefert true, wenn die Berührung einer Pizza im Ofen gilt und nicht dem Pizzaboden. */
@@ -227,7 +399,7 @@ export class PlayScene extends Scene {
       this.add.rectangle(x, slotY(slot) + 58, COLUMN_WIDTH - 12, 3, 0xc29a80);
     }
     this.add
-      .text(x, BASE_Y + 70, t('play.oven'), { ...FONT, fontSize: '20px', color: '#ffb36b' })
+      .text(x, BASE_Y + 42, t('play.oven'), { ...FONT, fontSize: '20px', color: '#ffb36b' })
       .setOrigin(0.5);
   }
 
@@ -238,9 +410,9 @@ export class PlayScene extends Scene {
     return { root, dough, sauce, toppings: [] };
   }
 
-  /** Die belegte Pizza wandert in den Ofen, und ein neuer Boden erscheint. */
+  /** Die belegte Pizza wandert in den Ofen, und die Spalten sind leer. */
   private bake(pizza: BakingPizza | null): void {
-    if (!pizza) return;
+    if (!pizza || !this.pizza) return;
     const { root } = this.pizza;
     this.tweens.killTweensOf(root);
     root.setScale(1).setDepth(1);
@@ -257,7 +429,8 @@ export class PlayScene extends Scene {
       .setOrigin(0.5);
     root.add([badge, symbol]);
     this.baking.set(pizza.id, { ...this.pizza, badge, symbol, stage: null });
-    this.pizza = this.createPizza();
+    this.pizza = null;
+    this.dragPointer = null;
     this.showLoad();
   }
 
@@ -333,6 +506,7 @@ export class PlayScene extends Scene {
   }
 
   private showLanded(kind: Ingredient): void {
+    if (!this.pizza) return;
     const count = this.round.toppings.length;
     const topping = this.add
       .text(PhaserMath.Between(-24, 24), -8 - count * 3, ICONS[kind], {
@@ -347,6 +521,7 @@ export class PlayScene extends Scene {
   }
 
   private dropPizza(): void {
+    if (!this.pizza) return;
     const lost = this.pizza.root;
     this.tweens.killTweensOf(lost);
     this.tweens.add({
@@ -357,13 +532,12 @@ export class PlayScene extends Scene {
       ease: 'Quad.easeIn',
       onComplete: () => lost.destroy(),
     });
-    this.pizza = this.createPizza();
-    this.pizza.root.setVisible(false);
+    this.pizza = null;
+    this.dragPointer = null;
     this.message.setText(t('play.overloaded'));
   }
 
-  private showNewBase(): void {
-    this.pizza.root.setVisible(true);
+  private clearMessage(): void {
     this.message.setText('');
     this.showLoad();
   }

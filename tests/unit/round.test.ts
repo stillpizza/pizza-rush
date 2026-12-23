@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { FALL_MS, INGREDIENTS, NEW_BASE_MS, Round, type RoundEvent } from '../../src/core/round';
+import { giveBase } from './helpers';
+import { FALL_MS, INGREDIENTS, OVERLOAD_MS, Round, type RoundEvent } from '../../src/core/round';
 
-/** Alle Zutaten fallen in der angegebenen Spalte. */
-const inColumn = (column: number) => new Round(() => (column + 0.5) / 3);
+/** Alle Zutaten fallen in der angegebenen Spalte, der Boden liegt in der Mitte. */
+const inColumn = (column: number) => giveBase(new Round(() => (column + 0.5) / 3));
 
 function run(round: Round, ms: number, step = 10): RoundEvent[] {
   const events: RoundEvent[] = [];
@@ -17,9 +18,11 @@ function runUntil(round: Round, type: RoundEvent['type'], step = 10): number {
   throw new Error(`${type} kam nicht`);
 }
 
-test('beginnt mit leerem Boden in der Mitte, und Zutaten fallen', () => {
+test('beginnt ohne Boden, Teig und Pizza im Ofen, und Zutaten fallen', () => {
   const round = new Round(Math.random);
-  expect(round.base).toBe(1);
+  expect(round.hasBase).toBe(false);
+  expect(round.dough.taps).toBeNull();
+  expect(round.oven.pizzas).toEqual([]);
   expect(round.toppings).toEqual([]);
   round.advance(10);
   expect(round.falling).toHaveLength(1);
@@ -62,7 +65,7 @@ describe('Zutaten fallen', () => {
 });
 
 test('keine von 100 Zutaten fällt im Ofen', () => {
-  const round = new Round(Math.random);
+  const round = giveBase(new Round(Math.random));
   round.moveTo(3);
   const columns = new Map<number, number>();
   while (columns.size < 100) {
@@ -133,6 +136,25 @@ describe('Zutat landet', () => {
   });
 });
 
+describe('Kein Boden auf den Spalten', () => {
+  test('10 Sekunden lang fallen alle Zutaten vorbei', () => {
+    const round = new Round(() => 0.5);
+    for (const column of [0, 1, 2]) {
+      round.moveTo(column);
+      expect(run(round, 3400)).toEqual([]);
+    }
+    expect(round.toppings).toEqual([]);
+  });
+
+  test('Pfeiltasten und Loslassen bringen nichts in den Ofen', () => {
+    const round = new Round(() => 0.5);
+    for (let i = 0; i < 5; i++) expect(round.step(1)).toBeNull();
+    expect(round.release()).toBeNull();
+    expect(round.oven.pizzas).toEqual([]);
+    expect(round.hasBase).toBe(false);
+  });
+});
+
 describe('Überladen', () => {
   test('8 Zutaten gehen gut, die 9. nicht', () => {
     const round = inColumn(1);
@@ -146,14 +168,31 @@ describe('Überladen', () => {
     expect(round.falling).toEqual([]);
   });
 
-  test('nach 1,5 Sekunden kommt ein neuer, leerer Boden', () => {
+  test('nach 1,5 Sekunden geht es weiter, ein neuer Boden kommt nicht von selbst', () => {
     const round = inColumn(1);
     runUntil(round, 'overloaded');
-    expect(run(round, NEW_BASE_MS - 10)).toEqual([]);
+    expect(round.hasBase).toBe(false);
+    round.dough.place();
+    for (let i = 0; i < 6; i++) round.dough.tap();
+    expect(round.placeBase(1)).toBe(false);
+    expect(round.dough.ready).toBe(true);
+    expect(run(round, OVERLOAD_MS - 10)).toEqual([]);
     expect(round.falling).toEqual([]);
-    expect(round.advance(10)).toEqual([{ type: 'newBase' }]);
+    expect(round.advance(10)).toEqual([{ type: 'cleared' }]);
     expect(round.toppings).toEqual([]);
+    expect(round.hasBase).toBe(false);
     round.advance(10);
     expect(round.falling).toHaveLength(1);
+    expect(round.placeBase(1)).toBe(true);
+  });
+
+  test('der Teig im Ausrollbereich bleibt, wie er ist', () => {
+    const round = inColumn(1);
+    round.dough.place();
+    round.dough.tap();
+    runUntil(round, 'overloaded');
+    expect(round.dough.taps).toBe(1);
+    round.dough.tap();
+    expect(round.dough.taps).toBe(2);
   });
 });
