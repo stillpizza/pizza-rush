@@ -219,31 +219,30 @@ test('Zutaten brauchen auch bei 30 Bildern pro Sekunde 2,6 Sekunden', async ({ p
   await page.addInitScript(() => {
     // Wie ein iPhone im Stromsparmodus: höchstens 30 Bilder pro Sekunde.
     const request = window.requestAnimationFrame.bind(window);
+    const times = { played: 0, landed: 0 };
+    Object.assign(window, { times });
     let last = 0;
     window.requestAnimationFrame = (callback) => {
       const wait = (now: number): number => {
         if (now - last < 32) return request(wait);
+        const { dataset } = document.documentElement;
+        // Spielzeit statt Uhrzeit: Bilder über 50 ms kürzt das Spiel, und auf überlasteten Rechnern gibt es sie.
+        if (dataset.scene === 'play') times.played += Math.min(50, now - last);
         last = now;
         callback(now);
+        if (dataset.toppings === '1') times.landed ||= times.played;
         return 0;
       };
       return request(wait);
     };
-    const times: Record<string, number> = {};
-    Object.assign(window, { times });
-    new MutationObserver(() => {
-      const { scene, toppings } = document.documentElement.dataset;
-      if (scene === 'play') times.start ??= performance.now();
-      if (toppings === '1') times.landed ??= performance.now();
-    }).observe(document, { attributes: true, subtree: true });
   });
   await start(page);
   await expectState(page, 'toppings', '1');
-  const times = await page.evaluate(
-    () => (window as unknown as { times: { start: number; landed: number } }).times,
+  const landed = await page.evaluate(
+    () => (window as unknown as { times: { landed: number } }).times.landed,
   );
-  expect(times.landed - times.start).toBeGreaterThan(2500);
-  expect(times.landed - times.start).toBeLessThan(3300);
+  expect(landed).toBeGreaterThan(2500);
+  expect(landed).toBeLessThan(2750);
 });
 
 test('Zutaten in einer anderen Spalte fallen vorbei', async ({ page }) => {
