@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hasAudio, readTracks, recordTracks } from './tracks';
 
 const SOUND_COUNT = '20';
 
@@ -14,6 +15,7 @@ async function tap(page: Page, x: number, y: number, hasTouch: boolean): Promise
 }
 
 const tapSwitch = (page: Page, hasTouch: boolean) => tap(page, 195, 540, hasTouch);
+const tapMusicSwitch = (page: Page, hasTouch: boolean) => tap(page, 195, 604, hasTouch);
 
 /** Tut so, als wäre das Spiel verdeckt oder wieder zu sehen. */
 const setHidden = (page: Page, hidden: boolean) =>
@@ -85,7 +87,7 @@ test('Ausschalten lässt auch laufende Klänge sofort verstummen', async ({ page
     } as typeof AudioNode.prototype.connect;
   });
   await page.goto('./');
-  const audio = await page.evaluate(() => typeof AudioContext !== 'undefined');
+  const audio = await hasAudio(page);
   test.skip(!audio, 'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.');
   const volumes = () =>
     page.evaluate(() =>
@@ -105,7 +107,7 @@ test('Ton läuft nach der ersten Berührung und schweigt, wenn das Spiel verdeck
   hasTouch,
 }) => {
   await page.goto('./');
-  const audio = await page.evaluate(() => typeof AudioContext !== 'undefined');
+  const audio = await hasAudio(page);
   test.skip(!audio, 'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.');
   await expectState(page, 'loaded', SOUND_COUNT);
   await tap(page, 190, 300, hasTouch);
@@ -116,4 +118,74 @@ test('Ton läuft nach der ersten Berührung und schweigt, wenn das Spiel verdeck
   await setHidden(page, false);
   await tap(page, 190, 300, hasTouch);
   await expectState(page, 'audio', 'running');
+});
+
+test('Musik und Geräusche lassen sich getrennt ausschalten', async ({ page, hasTouch }, info) => {
+  await recordTracks(page);
+  await page.goto('./');
+  await expectState(page, 'music', 'on');
+  await tapMusicSwitch(page, hasTouch);
+  await expectState(page, 'music', 'off');
+  await expectState(page, 'sound', 'on');
+  await expectState(page, 'scene', 'start');
+  await page.screenshot({ path: info.outputPath('musik-aus.png') });
+
+  // Nur die Musik aus: Handgriffe klingen, auch nach dem Neuladen bleibt die Musik still.
+  await page.reload();
+  await expectState(page, 'music', 'off');
+  await page.keyboard.press('Space');
+  await expectState(page, 'scene', 'play');
+  await expectState(page, 'track', 'silent');
+  await tap(page, 336, 772, hasTouch);
+  await tap(page, 336, 772, hasTouch);
+  await expectState(page, 'sounds', 'place');
+  expect(await readTracks(page)).toEqual([]);
+
+  // Nur die Geräusche aus: Die Musik spielt.
+  await page.reload();
+  await tapMusicSwitch(page, hasTouch);
+  await tapSwitch(page, hasTouch);
+  await expectState(page, 'music', 'on');
+  await expectState(page, 'sound', 'off');
+  await page.keyboard.press('Space');
+  await expectState(page, 'track', 'playing');
+  if (await hasAudio(page)) await expect.poll(() => readTracks(page)).toHaveLength(1);
+});
+
+test('Musik läuft als Schleife, auch wenn sie erst nach dem Spielstart geladen ist', async ({
+  page,
+  hasTouch,
+}) => {
+  await recordTracks(page);
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/music*.mp3', async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.goto('./');
+  test.skip(
+    !(await hasAudio(page)),
+    'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.',
+  );
+  await tap(page, 190, 300, hasTouch);
+  await expectState(page, 'scene', 'play');
+  await expectState(page, 'audio', 'running');
+  await expectState(page, 'track', 'playing');
+  expect(await readTracks(page)).toEqual([]);
+  release();
+  await expect.poll(() => readTracks(page)).toHaveLength(1);
+  const [track] = await readTracks(page);
+  expect(track).toMatchObject({ at: 0, offset: 0.5, loop: true });
+  expect(track!.seconds).toBeCloseTo(69.12, 2);
+  expect(track!.seam).toBeLessThan(0.05);
+  expect(track!.volume).toBeCloseTo(0.26);
+
+  // Verdeckt hält die ganze Tonausgabe an, danach läuft dasselbe Stück weiter statt von vorn.
+  await setHidden(page, true);
+  await expectState(page, 'audio', 'suspended');
+  await setHidden(page, false);
+  await tap(page, 190, 300, hasTouch);
+  await expectState(page, 'audio', 'running');
+  expect(await readTracks(page)).toHaveLength(1);
 });

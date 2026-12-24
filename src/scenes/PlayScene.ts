@@ -2,6 +2,7 @@ import { Scene, Scenes, type GameObjects } from 'phaser';
 import { positionOf, type Point } from '../core/flight';
 import { stageOf, type BakingPizza } from '../core/oven';
 import { Round, type LostReason, type Served } from '../core/round';
+import { music } from '../music';
 import { speaker } from '../sound';
 import { t } from '../texts';
 import { AirSpace } from './AirSpace';
@@ -39,7 +40,7 @@ export class PlayScene extends Scene {
   private income = '';
   /** Seit wann das Endbild steht. */
   private overSince: number | null = null;
-  /** Schalter auf dem Endbild. */
+  /** Die Schalter auf dem Endbild. */
   private switched: (point: Point) => boolean = () => false;
 
   constructor() {
@@ -85,6 +86,7 @@ export class PlayScene extends Scene {
       .setDepth(7);
     this.showOrder();
     this.listen();
+    music.start();
     document.documentElement.dataset.scene = 'play';
   }
 
@@ -102,6 +104,7 @@ export class PlayScene extends Scene {
     this.money.update();
     if (this.round.over && this.overSince === null) {
       this.overSince = this.time.now;
+      music.stop();
       this.switched = showGameOver(this, this.round.sold, RESTART_LOCK_MS);
     }
     this.report();

@@ -1,6 +1,6 @@
 import { Scene, Scenes } from 'phaser';
 import { t } from '../texts';
-import { createSoundSwitch } from './soundSwitch';
+import { createSoundSwitches } from './soundSwitches';
 
 export class StartScene extends Scene {
   constructor() {
@@ -32,7 +32,7 @@ export class StartScene extends Scene {
       })
       .setOrigin(0.5);
 
-    const switched = createSoundSwitch(this, width / 2, height * 0.64);
+    const switched = createSoundSwitches(this, width / 2, height * 0.64);
 
     const listeners = new AbortController();
     const { signal } = listeners;

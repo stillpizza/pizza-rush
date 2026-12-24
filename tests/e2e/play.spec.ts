@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hasAudio, readTracks, recordTracks } from './tracks';
 
 type Point = readonly [number, number];
 type Kind = 'tomato' | 'mushroom' | 'cheese' | 'bacon' | 'mold';
@@ -714,6 +715,7 @@ test.describe('Geld', () => {
     hasTouch,
   }, info) => {
     test.slow();
+    await recordTracks(page);
     await startOrder(page);
     // Tippt sofort beim Spielende und merkt sich, ob das Spiel danach noch vorbei ist.
     await page.evaluate(() => {
@@ -736,16 +738,30 @@ test.describe('Geld', () => {
     await page.waitForTimeout(700);
     await page.screenshot({ path: info.outputPath('vorbei.png') });
     await expectState(page, 'sounds', /^(?!.*over.*over).* over$/);
-    // Der Schalter ändert nur den Ton und beginnt kein Spiel.
-    for (const state of ['off', 'on']) {
-      if (hasTouch) await page.touchscreen.tap(...(await at(page, [195, 555])));
-      else await tap(page, [195, 555]);
-      await expectState(page, 'sound', state);
-      await expectState(page, 'over', 'sold:0');
+    await expectState(page, 'track', 'silent');
+    if (await hasAudio(page)) {
+      const [track, ...others] = await readTracks(page);
+      expect(others).toEqual([]);
+      // Der Regler bleibt mit dem Ende der Schleife stehen, unhörbar knapp über 0.
+      expect(track!.volume).toBeLessThan(0.002);
+    }
+    // Die Schalter ändern nur den Ton und beginnen kein Spiel.
+    for (const [name, y] of [
+      ['sound', 555],
+      ['music', 619],
+    ] as const) {
+      for (const state of ['off', 'on']) {
+        if (hasTouch) await page.touchscreen.tap(...(await at(page, [195, y])));
+        else await tap(page, [195, y]);
+        await expectState(page, name, state);
+        await expectState(page, 'over', 'sold:0');
+        await expectState(page, 'track', 'silent');
+      }
     }
     if (hasTouch) await page.touchscreen.tap(...(await at(page, [190, 300])));
     else await page.keyboard.press('Space');
     await expectState(page, 'over', '');
+    await expectState(page, 'track', 'playing');
     await expectState(page, 'money', '20');
     await expectState(page, 'oven', '');
     await expectState(page, 'result', '');

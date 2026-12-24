@@ -1,4 +1,6 @@
 import { CUES, type CueDetail } from './core/cues';
+import { music } from './music';
+import { readSwitch, saveSwitch } from './settings';
 
 /** Bewegungen ohne Folgen für die Spielregeln haben auch einen Klang. */
 export const SOUNDS = [...CUES, 'whoosh', 'land'] as const;
@@ -31,9 +33,9 @@ const files = import.meta.glob<string>('./sounds/*.wav', {
 
 /** Spielt Geräusche ab. Fehlt dem Browser der Ton, läuft das Spiel stumm weiter. */
 class Speaker {
-  enabled = this.readSetting();
+  enabled = readSwitch(STORAGE_KEY);
   private context: AudioContext | null = null;
-  /** Alles läuft hier durch, damit auch schon laufende Klänge sofort verstummen. */
+  /** Alle Geräusche laufen hier durch, damit auch schon laufende Klänge sofort verstummen. */
   private output: GainNode | null = null;
   private readonly buffers = new Map<Sound, AudioBuffer>();
   /** Die letzten Klänge für Browser-Tests, auch wenn der Browser keinen Ton hat. */
@@ -64,6 +66,7 @@ class Speaker {
       else wake();
     });
     void this.load(context);
+    music.attach(context);
   }
 
   play(sound: Sound, { slot = 0, order = 0, missed = false }: CueDetail = {}): void {
@@ -89,19 +92,7 @@ class Speaker {
   toggle(): void {
     this.enabled = !this.enabled;
     if (this.output) this.output.gain.value = this.enabled ? 1 : 0;
-    try {
-      localStorage.setItem(STORAGE_KEY, this.enabled ? 'on' : 'off');
-    } catch {
-      // Ohne Speicher, etwa im privaten Modus, gilt die Wahl bis zum Schließen.
-    }
-  }
-
-  private readSetting(): boolean {
-    try {
-      return localStorage.getItem(STORAGE_KEY) !== 'off';
-    } catch {
-      return true;
-    }
+    saveSwitch(STORAGE_KEY, this.enabled);
   }
 
   private async load(context: AudioContext): Promise<void> {
