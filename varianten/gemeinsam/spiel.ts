@@ -2,13 +2,20 @@ import { Dough } from '../../src/core/dough';
 import { Oven, stageOf } from '../../src/core/oven';
 import { Round } from '../../src/core/round';
 import { WorkSurface } from '../../src/scenes/WorkSurface';
-import { Player, SCALE, type Event, type Variant } from './klang';
+import { Player, type Event } from './klang';
+import type { Loop } from './musik';
+
+/** Leiser als die Handgriffe. */
+const MUSIC_VOLUME = 0.7;
 
 /** Das echte Spiel. Die Klänge hängen sich von außen an die Spielregeln. */
-export async function run(variant: Variant): Promise<void> {
-  const player = new Player(variant);
+export async function run(): Promise<void> {
+  const player = new Player();
+  const choice = new URLSearchParams(location.search);
+  const music = choice.get('musik') as Loop | null;
+  const oven = choice.get('ofen') as Loop | null;
   Object.assign(window, { player });
-  const vary = () => (variant === 'c' ? 1 : 0.95 + Math.random() * 0.1);
+  const vary = () => 0.95 + Math.random() * 0.1;
   const wrap = <T extends object>(proto: T, name: string, make: (old: (...args: any[]) => any) => (this: any, ...args: any[]) => any) => {
     (proto as any)[name] = make((proto as any)[name]);
   };
@@ -29,14 +36,11 @@ export async function run(variant: Variant): Promise<void> {
     return placed;
   });
   wrap(Round.prototype, 'cut', (old) => function (items) {
-    const before = this.toppings.length;
     const slices = old.call(this, items);
-    let index = before;
     slices.forEach(({ item, landed }: any, i: number) => {
       if (item.kind === 'mold') return;
-      // Mehrere auf einen Streich erklingen kurz nacheinander. In C steigt der Ton mit jeder Zutat.
-      const rate = variant === 'c' ? SCALE[landed ? Math.min(index++, 8) : 0]! / SCALE[0]! : vary();
-      player.play(item.kind, { rate, delay: i * 0.06, volume: landed ? 1 : 0.45 });
+      // Mehrere auf einen Streich erklingen kurz nacheinander.
+      player.play(item.kind, { rate: vary(), delay: i * 0.06, volume: landed ? 1 : 0.45 });
     });
     if (this.lost && slices.length > 0) player.play('lost');
     return slices;
@@ -61,6 +65,7 @@ export async function run(variant: Variant): Promise<void> {
     if (pizza) player.play('oven');
     return pizza;
   });
+  let baking = 0;
   wrap(Oven.prototype, 'advance', (old) => function (ms) {
     const before = this.pizzas.map(stageOf);
     old.call(this, ms);
@@ -71,21 +76,29 @@ export async function run(variant: Variant): Promise<void> {
       if (stage === pizza.order.stage) player.play('ready', { rate: [1, 1.122, 1.26][pizza.slot] });
       if (stage === 'burnt') player.play('burnt');
     });
-    player.baking(this.pizzas.length);
+    if (this.pizzas.length === baking) return;
+    baking = this.pizzas.length;
+    if (oven) player.loop(oven, baking === 0 ? 0 : 0.8 + 0.2 * baking);
   });
   wrap(Round.prototype, 'serve', (old) => function (id) {
     const served = old.call(this, id);
     if (served) player.play(!served.sold ? 'failed' : served.tip > 0 ? 'perfect' : 'sold');
     return served;
   });
+  const started = new WeakSet<Round>();
   const ended = new WeakSet<Round>();
   wrap(Round.prototype, 'advance', (old) => function (ms) {
     old.call(this, ms);
+    if (music && !started.has(this)) player.loop(music, MUSIC_VOLUME);
+    started.add(this);
     if (!this.over || ended.has(this)) return;
     ended.add(this);
+    if (music) player.loop(music, 0);
     player.play('over', { delay: 0.5 });
   });
 
+  if (music) player.prepare(music);
+  if (oven) player.prepare(oven);
   const loaded = player.load();
   await import('../../src/main');
   await loaded;

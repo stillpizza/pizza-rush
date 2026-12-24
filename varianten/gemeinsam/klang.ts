@@ -1,3 +1,5 @@
+import { makeLoop, RATE, type Loop } from './musik';
+
 // Alle Klänge entstehen hier aus Tönen und Rauschen, es gibt keine Aufnahmen.
 export const EVENTS = {
   place: ['Teigballen ablegen', 0.5],
@@ -22,9 +24,7 @@ export const EVENTS = {
   over: ['Spiel vorbei', 0.85],
 } as const satisfies Record<string, readonly [string, number]>;
 export type Event = keyof typeof EVENTS;
-export type Variant = 'a' | 'b' | 'c';
 
-const RATE = 44100;
 type Ctx = OfflineAudioContext;
 type Draw = (ctx: Ctx) => void;
 
@@ -129,7 +129,8 @@ const kitchen: Record<Event, Draw> = {
   cheese: (c) => { noise(c, { d: 0.09, a: 0.02, f: 2200, to: 900, q: 1.5, v: 1 }); chop(c, 0.06); },
   bacon: (c) => { chop(c); crackle(c, 0.02, 0.2, 22, 1.2); },
   land: (c) => { noise(c, { d: 0.05, f: 600, v: 1 }); tone(c, { f: 240, to: 140, d: 0.06, v: 0.8 }); },
-  oven: (c) => { noise(c, { d: 0.2, a: 0.03, f: 1500, to: 2600, q: 2, v: 0.6 }); noise(c, { t: 0.18, d: 0.09, f: 500, v: 1.5 }); tone(c, { f: 210, to: 120, t: 0.18, d: 0.14, v: 0.9 }); noise(c, { t: 0.22, d: 0.7, a: 0.05, f: 5500, v: 0.35 }); crackle(c, 0.22, 0.85, 30, 0.6); },
+  // Schieber über Stein, dumpfe Klappe, kurz faucht die Glut auf. Nichts brät.
+  oven: (c) => { noise(c, { d: 0.22, a: 0.04, f: 900, to: 1500, q: 1.5, v: 0.7 }); noise(c, { t: 0.2, d: 0.1, f: 420, v: 1.5 }); tone(c, { f: 190, to: 105, t: 0.2, d: 0.2, v: 1 }); bell(c, 620, 0.2, 0.18, 0.25); noise(c, { t: 0.24, d: 0.6, a: 0.12, f: 380, to: 240, q: 0.7, v: 0.8 }); },
   ready: (c) => { bell(c, 1560, 0, 1.3, 1.2); bell(c, 1560, 0.16, 1.4, 1); },
   burnt: (c) => { noise(c, { d: 0.9, a: 0.05, f: 5000, to: 1500, v: 1 }); crackle(c, 0, 0.6, 40, 1, 2500); tone(c, { f: 330, to: 170, t: 0.05, d: 0.5, v: 0.4, type: 'triangle' }); },
   sold: drawer,
@@ -139,55 +140,6 @@ const kitchen: Record<Event, Draw> = {
   broke: (c) => { bell(c, 900, 0, 0.14, 0.8); noise(c, { d: 0.05, f: 1200, v: 0.7 }); noise(c, { t: 0.13, d: 0.06, f: 800, v: 1 }); },
   over: (c) => { noise(c, { d: 0.3, a: 0.02, f: 2400, to: 700, v: 0.7 }); noise(c, { t: 0.3, d: 0.14, f: 500, v: 1.6 }); bell(c, 1175, 0.5, 1.4, 1); bell(c, 880, 0.85, 1.6, 1); },
 };
-
-const tune = (c: Ctx, notes: number[], step: number, v = 0.5) => notes.forEach((f, i) => beep(c, f, i * step, step * 0.95, v));
-const arcade: Record<Event, Draw> = {
-  place: (c) => beep(c, 440, 0, 0.09, 0.6, 220),
-  tap0: (c) => beep(c, 330, 0, 0.05),
-  tap1: (c) => beep(c, 440, 0, 0.05),
-  tap2: (c) => tune(c, [554, 740], 0.05),
-  sauce: (c) => { for (let i = 0; i < 6; i++) beep(c, 300 + i * 90, i * 0.03, 0.028, 0.5); },
-  whoosh: (c) => noise(c, { d: 0.09, f: 3000, steps: 4, q: 0.5 }),
-  tomato: (c) => { beep(c, 1200, 0, 0.1, 0.5, 300); noise(c, { d: 0.05, f: 3000, v: 0.6, steps: 5 }); },
-  mushroom: (c) => { beep(c, 520, 0, 0.1, 0.5, 1100); noise(c, { d: 0.04, f: 2000, v: 0.5, steps: 8 }); },
-  cheese: (c) => { tune(c, [988, 740], 0.05); noise(c, { d: 0.04, f: 2500, v: 0.5, steps: 6 }); },
-  bacon: (c) => { for (let i = 0; i < 4; i++) beep(c, i % 2 ? 700 : 1400, i * 0.026, 0.024, 0.5); noise(c, { d: 0.08, f: 3500, v: 0.7, steps: 3 }); },
-  land: (c) => beep(c, 260, 0, 0.04, 0.5, 180),
-  oven: (c) => { beep(c, 220, 0, 0.22, 0.45, 880); noise(c, { t: 0.2, d: 0.2, f: 1800, v: 0.8, steps: 10 }); },
-  ready: (c) => { for (const t of [0, 0.22]) { beep(c, 1047, t, 0.07); beep(c, 1568, t + 0.07, 0.11); } },
-  burnt: (c) => { for (let i = 0; i < 3; i++) beep(c, 415, i * 0.16, 0.12, 0.5, 280, 'sawtooth'); },
-  sold: (c) => { beep(c, 988, 0, 0.08); beep(c, 1319, 0.08, 0.3); },
-  perfect: (c) => { tune(c, [784, 988, 1175, 1568], 0.075); beep(c, 1976, 0.3, 0.28); },
-  failed: (c) => { beep(c, 392, 0, 0.14); beep(c, 294, 0.15, 0.3, 0.5, 220); },
-  lost: (c) => { beep(c, 700, 0, 0.45, 0.5, 90, 'sawtooth'); noise(c, { d: 0.45, f: 1500, to: 300, v: 1.2, steps: 12 }); },
-  broke: (c) => { beep(c, 233, 0, 0.09); beep(c, 233, 0.12, 0.13); },
-  over: (c) => { tune(c, [784, 659, 523], 0.17); beep(c, 392, 0.51, 0.55, 0.5, 370); },
-};
-
-// C-Dur-Pentatonik: Jeder Ton passt zu jedem anderen.
-export const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5, 1568];
-const roll = (c: Ctx, notes: number[], step: number, v = 1) => notes.forEach((f, i) => marimba(c, f, i * step, v, 0.8));
-const note = (c: Ctx) => marimba(c, SCALE[0]!);
-const musical: Record<Event, Draw> = {
-  place: (c) => marimba(c, 261.6, 0, 1, 0.4),
-  tap0: (c) => marimba(c, 392, 0, 1, 0.3),
-  tap1: (c) => marimba(c, 440, 0, 1, 0.3),
-  tap2: (c) => marimba(c, 523.25, 0, 1, 0.4),
-  sauce: (c) => roll(c, [392, 440, 523.25, 587.33, 659.25], 0.045, 0.7),
-  whoosh: (c) => noise(c, { d: 0.14, a: 0.05, f: 2500, to: 5000, q: 0.6 }),
-  tomato: note, mushroom: note, cheese: note, bacon: note,
-  land: (c) => noise(c, { d: 0.04, f: 2200, v: 1, a: 0.004 }),
-  oven: (c) => { roll(c, [783.99, 659.25, 523.25, 392], 0.07); marimba(c, 261.6, 0.3, 1.1, 0.9); },
-  ready: (c) => { for (const t of [0, 0.3]) for (const [i, f] of [1046.5, 1318.5, 1568].entries()) bell(c, f, t + i * 0.045, 1.3, 0.6); },
-  burnt: (c) => { for (const [i, f] of [415.3, 392, 369.99].entries()) { marimba(c, f, i * 0.17, 1, 0.5); marimba(c, f * 1.06, i * 0.17, 0.7, 0.5); } },
-  sold: (c) => roll(c, [523.25, 659.25, 783.99], 0.09),
-  perfect: (c) => { roll(c, [523.25, 659.25, 783.99, 1046.5, 1318.5], 0.08); for (const f of [1046.5, 1318.5, 1568]) bell(c, f, 0.42, 1.4, 0.45); },
-  failed: (c) => { marimba(c, 392, 0, 1, 0.5); marimba(c, 311.1, 0.18, 1, 0.8); marimba(c, 329.6, 0.18, 0.6, 0.8); },
-  lost: (c) => { roll(c, [622.25, 554.37, 466.16, 392, 311.13], 0.075); marimba(c, 277.2, 0.4, 1.2, 1); marimba(c, 293.7, 0.4, 0.9, 1); },
-  broke: (c) => { marimba(c, 311.1, 0, 1, 0.15); marimba(c, 311.1, 0.13, 1, 0.2); },
-  over: (c) => { roll(c, [783.99, 659.25, 587.33, 523.25], 0.24); marimba(c, 261.6, 0.96, 1, 1.4); marimba(c, 392, 0.96, 0.7, 1.4); },
-};
-const SETS = { a: kitchen, b: arcade, c: musical };
 
 async function render(draw: Draw, level: number, seconds = 2.8): Promise<AudioBuffer> {
   const ctx = new OfflineAudioContext(1, seconds * RATE, RATE);
@@ -215,10 +167,11 @@ let shared: AudioContext | undefined;
 export class Player {
   private readonly ctx = (shared ??= new AudioContext({ latencyHint: 'interactive' }));
   private buffers = new Map<Event, AudioBuffer>();
-  private sizzle: GainNode | null = null;
+  private readonly loops = new Map<Loop, AudioBuffer>();
+  private readonly running = new Map<Loop, { source: AudioBufferSourceNode; gain: GainNode }>();
   readonly played: string[] = [];
 
-  constructor(readonly variant: Variant) {
+  constructor() {
     // Safari gibt den Ton erst nach einer Berührung frei und hält ihn nach Anrufen wieder an.
     const wake = () => { if (this.ctx.state !== 'running') void this.ctx.resume(); };
     for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, wake, true);
@@ -226,18 +179,8 @@ export class Player {
   }
 
   async load(): Promise<void> {
-    const set = SETS[this.variant];
     // Nacheinander, damit ein Handy nicht Dutzende Klänge zugleich berechnen muss.
-    for (const [event, [, level]] of Object.entries(EVENTS)) this.buffers.set(event as Event, await render(set[event as Event], level));
-    if (this.variant !== 'a') return;
-    const buffer = await render((c) => { noise(c, { d: 60, f: 6000, v: 0.1, q: 0.4 }); crackle(c, 0, 4, 170, 0.5, 5000); }, 0.13, 4);
-    const source = this.ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    this.sizzle = this.ctx.createGain();
-    this.sizzle.gain.value = 0;
-    source.connect(this.sizzle).connect(this.ctx.destination);
-    source.start();
+    for (const [event, [, level]] of Object.entries(EVENTS)) this.buffers.set(event as Event, await render(kitchen[event as Event], level));
   }
 
   play(event: Event, { rate = 1, volume = 1, delay = 0 } = {}): void {
@@ -255,9 +198,40 @@ export class Player {
     source.start(this.ctx.currentTime + delay);
   }
 
-  /** Nur in der Küche: leises Brutzeln, solange etwas im Ofen liegt. */
-  baking(pizzas: number): void {
-    this.sizzle?.gain.setTargetAtTime(pizzas === 0 ? 0 : 0.6 + 0.2 * pizzas, this.ctx.currentTime, 0.15);
+  /** Berechnet eine Schleife vorab, damit das Spiel nicht mittendrin stockt. */
+  prepare(name: Loop): AudioBuffer {
+    let buffer = this.loops.get(name);
+    if (!buffer) {
+      const data = makeLoop(name);
+      buffer = this.ctx.createBuffer(1, data.length, RATE);
+      buffer.getChannelData(0).set(data);
+      this.loops.set(name, buffer);
+    }
+    return buffer;
+  }
+
+  /** Blendet eine Schleife ein oder aus. Lautstärke 0 beendet sie. */
+  loop(name: Loop, volume: number): void {
+    const old = this.running.get(name);
+    const now = this.ctx.currentTime;
+    if (volume === 0) {
+      if (!old) return;
+      old.gain.gain.setTargetAtTime(0, now, 0.12);
+      old.source.stop(now + 0.8);
+      this.running.delete(name);
+    } else if (old) old.gain.gain.setTargetAtTime(volume, now, 0.2);
+    else {
+      const source = this.ctx.createBufferSource();
+      const gain = this.ctx.createGain();
+      source.buffer = this.prepare(name);
+      source.loop = true;
+      gain.gain.value = 0;
+      gain.gain.setTargetAtTime(volume, now, 0.12);
+      source.connect(gain).connect(this.ctx.destination);
+      source.start();
+      this.running.set(name, { source, gain });
+    }
+    document.documentElement.dataset.schleifen = [...this.running.keys()].join(' ');
   }
 
   /** Für Messungen. */
