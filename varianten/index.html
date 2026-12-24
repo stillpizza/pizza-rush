@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Varianten: Wie klingt Pizza Rush?</title>
+    <style>
+      body { margin: 0 auto; max-width: 420px; padding: 28px 20px; background: #7a1f12; color: #ffe9c7; font-family: system-ui, sans-serif; }
+      h1 { font-size: 26px; margin: 0 0 6px; }
+      h2 { font-size: 21px; margin: 28px 0 6px; }
+      p { font-size: 16px; line-height: 1.4; margin: 0 0 18px; }
+      a { display: block; margin: 0 0 14px; padding: 16px 18px; border-radius: 14px; background: #ffe9c7; color: #5c150b; text-decoration: none; }
+      a b { display: block; font-size: 21px; margin-bottom: 4px; }
+      #tafel { display: grid; grid-template-columns: 1fr repeat(3, 52px); gap: 8px; align-items: center; font-size: 15px; }
+      button { height: 44px; border: 0; border-radius: 10px; background: #ffb36b; color: #5c150b; font: bold 17px system-ui, sans-serif; touch-action: manipulation; }
+      button:active { background: #ffe14d; }
+    </style>
+  </head>
+  <body>
+    <h1>Wie klingt Pizza Rush?</h1>
+    <p>Bitte den Stummschalter am iPhone ausschalten und die Lautstärke aufdrehen.</p>
+    <a href="a/index.html"><b>A: Echte Küche</b>Messer, Teig, Brutzeln, Ofenglocke und Kasse.</a>
+    <a href="b/index.html"><b>B: Spielautomat</b>Piepsige 8-Bit-Töne wie in der Spielhalle.</a>
+    <a href="c/index.html"><b>C: Musik</b>Jede Zutat ist ein Ton, die Pizza wird zur Melodie.</a>
+    <h2>Einzeln vergleichen</h2>
+    <p>Mischen geht auch, zum Beispiel das Schneiden aus A und die Ofenglocke aus C. In C steigt der Ton beim Schneiden im Spiel mit jeder Zutat.</p>
+    <div id="tafel"></div>
+    <script type="module" src="./tafel.ts"></script>
+  </body>
+</html>
