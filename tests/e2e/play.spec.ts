@@ -278,9 +278,9 @@ test.describe('Slicen', () => {
     await makeDough(page);
     const box = (await page.locator('canvas').boundingBox())!;
     // Tippt im Browser, weil die Zutat zwischen zwei Aufrufen von außen zu weit fliegt.
-    const tapFlying = (pauses: number[]) =>
+    const tapFlying = (pauses: number[], slip = 0) =>
       page.evaluate(
-        async ([pauses, box]) => {
+        async ([pauses, slip, box]) => {
           const find = () =>
             (document.documentElement.dataset.flying ?? '')
               .split(' ')
@@ -297,19 +297,24 @@ test.describe('Slicen', () => {
           for (const pause of pauses) {
             await new Promise((resolve) => setTimeout(resolve, pause));
             window.dispatchEvent(new PointerEvent('pointerdown', { ...point, buttons: 1 }));
-            window.dispatchEvent(new PointerEvent('pointerup', { ...point, buttons: 0 }));
+            const moved = { ...point, clientX: point.clientX + (slip / 390) * box.width };
+            window.dispatchEvent(new PointerEvent('pointermove', { ...moved, buttons: 1 }));
+            window.dispatchEvent(new PointerEvent('pointerup', { ...moved, buttons: 0 }));
           }
           await new Promise((resolve) => setTimeout(resolve, 100));
           const { flying, toppings } = document.documentElement.dataset;
           return { stillFlying: flying!.split(' ').some((e) => e.startsWith(`${id}:`)), toppings };
         },
-        [pauses, box] as const,
+        [pauses, slip, box] as const,
       );
     expect(await tapFlying([0])).toEqual({ stillFlying: true, toppings: '0' });
     await page.waitForTimeout(500);
+    // Auch nicht, wenn der Finger beim Tippen etwas verrutscht.
+    expect(await tapFlying([0], 8)).toEqual({ stillFlying: true, toppings: '0' });
+    await page.waitForTimeout(500);
     expect(await tapFlying([0, 500])).toMatchObject({ toppings: '0' });
     await page.waitForTimeout(500);
-    expect(await tapFlying([0, 150])).toEqual({ stillFlying: false, toppings: '1' });
+    expect(await tapFlying([0, 150], 8)).toEqual({ stillFlying: false, toppings: '1' });
   });
 
   test('ein ruhender Finger trifft nichts', async ({ page }) => {

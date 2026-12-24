@@ -74,7 +74,8 @@ export class AirSpace {
     if (!swipe) return;
     const { from } = swipe;
     swipe.press.move(point);
-    if (Math.hypot(point.x - from.x, point.y - from.y) < MIN_MOVE) return;
+    // Ein leicht verrutschter Tipp schneidet nicht. Wird es ein Wisch, zählt er ab dem Aufsetzpunkt.
+    if (swipe.press.isTap || Math.hypot(point.x - from.x, point.y - from.y) < MIN_MOVE) return;
     swipe.from = point;
     this.current.get(pointer)?.push({ ...point, time: this.scene.time.now });
     const across = Math.abs(point.x - from.x) > Math.abs(point.y - from.y);
@@ -97,7 +98,7 @@ export class AirSpace {
     if (!point || !swipe?.item || !swipe.press.isTap) return;
     const { item, press } = swipe;
     this.lastTap = press.start;
-    // Ein zittriger Tipp kann sie schon beim Aufsetzen geschnitten haben.
+    // Inzwischen kann sie ein anderer Finger geschnitten haben.
     if (!this.round.flying.includes(item)) return;
     if (this.doubleTap.tap(item, press.time)) this.show(this.round.cut([item]), true);
   }
