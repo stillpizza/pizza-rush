@@ -1,0 +1,1 @@
+import"./modulepreload-polyfill-BonPLR5H.js";import{t as e}from"./spiel-Bg2wkMlO.js";e(`b`);
