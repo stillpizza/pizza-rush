@@ -1,3 +1,4 @@
+import { SILENT, type OnCue } from './cues';
 import { Dough } from './dough';
 import { isHit, Thrower, type Flying, type Point } from './flight';
 import type { Ingredient } from './ingredients';
@@ -27,8 +28,8 @@ export interface Served extends TakenOut {
 
 /** Spielregeln ohne Darstellung. */
 export class Round {
-  readonly dough = new Dough();
-  readonly oven = new Oven();
+  readonly dough: Dough;
+  readonly oven: Oven;
   flying: Flying[] = [];
   /** Zutaten auf der Pizza im Ausrollbereich. */
   toppings: Ingredient[] = [];
@@ -41,10 +42,16 @@ export class Round {
   /** Zahl der verkauften Pizzen. */
   sold = 0;
   private untilCleared = 0;
+  private ended = false;
   private readonly thrower: Thrower;
 
   /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
-  constructor(private readonly random: () => number) {
+  constructor(
+    private readonly random: () => number,
+    private readonly onCue: OnCue = SILENT,
+  ) {
+    this.dough = new Dough(onCue);
+    this.oven = new Oven(onCue);
     this.order = createOrder(random);
     this.thrower = new Thrower(random);
   }
@@ -69,6 +76,8 @@ export class Round {
     }
     if (this.over) {
       this.flying = [];
+      if (!this.ended) this.onCue('over');
+      this.ended = true;
       return;
     }
     for (const item of this.flying) item.age += ms;
@@ -79,9 +88,13 @@ export class Round {
   /** Legt einen Teigballen in den Ausrollbereich und bezahlt den Boden. */
   placeDough(): 'placed' | 'occupied' | 'broke' {
     if (this.dough.present) return 'occupied';
-    if (this.money < DOUGH_COST) return 'broke';
+    if (this.money < DOUGH_COST) {
+      this.onCue('broke');
+      return 'broke';
+    }
     this.dough.place();
     this.money -= DOUGH_COST;
+    this.onCue('place');
     return 'placed';
   }
 
@@ -97,6 +110,7 @@ export class Round {
       const { kind } = item;
       this.flying = this.flying.filter((other) => other !== item);
       const landed = kind !== 'mold' && this.dough.ready;
+      if (kind !== 'mold') this.onCue(kind, { order: slices.length, missed: !landed });
       slices.push({ item, landed });
       if (landed) {
         this.toppings.push(kind);
@@ -117,6 +131,7 @@ export class Round {
     this.dough.take();
     this.toppings = [];
     this.order = createOrder(this.random);
+    this.onCue('oven');
     return pizza;
   }
 
@@ -130,6 +145,7 @@ export class Round {
     const tip = sold && review.stageHit ? TIP : 0;
     this.money += price + tip;
     if (sold) this.sold++;
+    this.onCue(!sold ? 'failed' : tip > 0 ? 'tip' : 'sold');
     return { ...taken, price, tip };
   }
 
@@ -138,5 +154,6 @@ export class Round {
     this.flying = [];
     this.lost = reason;
     this.untilCleared = LOST_MS;
+    this.onCue('lost');
   }
 }

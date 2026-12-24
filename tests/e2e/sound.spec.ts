@@ -1,0 +1,119 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const SOUND_COUNT = '20';
+
+const expectState = (page: Page, name: string, value: string | RegExp) =>
+  expect(page.locator('html')).toHaveAttribute(`data-${name}`, value);
+
+/** Tippt mit Finger oder Maus auf einen Punkt im Spielfeld. */
+async function tap(page: Page, x: number, y: number, hasTouch: boolean): Promise<void> {
+  const box = (await page.locator('canvas').boundingBox())!;
+  const point = [box.x + (x / 390) * box.width, box.y + (y / 844) * box.height] as const;
+  if (hasTouch) await page.touchscreen.tap(...point);
+  else await page.mouse.click(...point);
+}
+
+const tapSwitch = (page: Page, hasTouch: boolean) => tap(page, 195, 540, hasTouch);
+
+/** Tut so, als wäre das Spiel verdeckt oder wieder zu sehen. */
+const setHidden = (page: Page, hidden: boolean) =>
+  page.evaluate((hidden) => {
+    Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+
+test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async ({
+  page,
+  hasTouch,
+}, info) => {
+  await page.goto('./');
+  await expectState(page, 'sound', 'on');
+  await tapSwitch(page, hasTouch);
+  await expectState(page, 'sound', 'off');
+  await expectState(page, 'scene', 'start');
+  await page.screenshot({ path: info.outputPath('aus.png') });
+
+  await page.reload();
+  await expectState(page, 'sound', 'off');
+  await page.keyboard.press('Space');
+  await expectState(page, 'scene', 'play');
+  // Ein Teigballen per Doppeltipp, ohne Ton.
+  await tap(page, 336, 772, hasTouch);
+  await tap(page, 336, 772, hasTouch);
+  await expectState(page, 'dough', '0');
+  await expect(page.locator('html')).not.toHaveAttribute('data-sounds');
+
+  await page.reload();
+  await tapSwitch(page, hasTouch);
+  await expectState(page, 'sound', 'on');
+  await page.keyboard.press('Space');
+  await expectState(page, 'scene', 'play');
+  await tap(page, 336, 772, hasTouch);
+  await tap(page, 336, 772, hasTouch);
+  await expectState(page, 'sounds', 'place');
+});
+
+test('ein langer Wisch ist zu hören, ein kurzer nicht', async ({ page }) => {
+  await page.goto('./');
+  await page.keyboard.press('Space');
+  await expectState(page, 'scene', 'play');
+  const box = (await page.locator('canvas').boundingBox())!;
+  const swipe = async (length: number) => {
+    // Direkt unter der Kopfzeile fliegt nichts.
+    const y = box.y + (170 / 844) * box.height;
+    await page.mouse.move(box.x + 0.1 * box.width, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + (0.1 + length / 390) * box.width, y, { steps: 4 });
+    await page.mouse.up();
+  };
+  await swipe(30);
+  await expect(page.locator('html')).not.toHaveAttribute('data-sounds');
+  await swipe(200);
+  await expectState(page, 'sounds', 'whoosh');
+});
+
+test('Ausschalten lässt auch laufende Klänge sofort verstummen', async ({ page, hasTouch }) => {
+  await page.addInitScript(() => {
+    if (typeof AudioContext === 'undefined') return;
+    // Merkt sich den Regler, durch den alles läuft: Nur er hängt direkt am Ausgang.
+    const connect = AudioNode.prototype.connect as (this: AudioNode, to: AudioNode) => AudioNode;
+    const outputs: AudioNode[] = [];
+    Object.assign(window, { outputs });
+    AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode) {
+      if (to instanceof AudioDestinationNode) outputs.push(this);
+      return connect.call(this, to);
+    } as typeof AudioNode.prototype.connect;
+  });
+  await page.goto('./');
+  const audio = await page.evaluate(() => typeof AudioContext !== 'undefined');
+  test.skip(!audio, 'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.');
+  const volumes = () =>
+    page.evaluate(() =>
+      (window as unknown as { outputs: GainNode[] }).outputs.map(({ gain }) => gain.value),
+    );
+  await expectState(page, 'sound', 'on');
+  expect(await volumes()).toEqual([1]);
+  await tapSwitch(page, hasTouch);
+  await expectState(page, 'sound', 'off');
+  await expect.poll(volumes).toEqual([0]);
+  await tapSwitch(page, hasTouch);
+  await expect.poll(volumes).toEqual([1]);
+});
+
+test('Ton läuft nach der ersten Berührung und schweigt, wenn das Spiel verdeckt ist', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.goto('./');
+  const audio = await page.evaluate(() => typeof AudioContext !== 'undefined');
+  test.skip(!audio, 'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.');
+  await expectState(page, 'loaded', SOUND_COUNT);
+  await tap(page, 190, 300, hasTouch);
+  await expectState(page, 'scene', 'play');
+  await expectState(page, 'audio', 'running');
+  await setHidden(page, true);
+  await expectState(page, 'audio', 'suspended');
+  await setHidden(page, false);
+  await tap(page, 190, 300, hasTouch);
+  await expectState(page, 'audio', 'running');
+});

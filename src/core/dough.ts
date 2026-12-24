@@ -1,3 +1,5 @@
+import { SILENT, type OnCue } from './cues';
+
 export type DoughStage = 'ball' | 'half' | 'full';
 /** Stufe nach 0, 1, 2 und 3 Tipps. */
 const STAGE_AFTER = ['ball', 'ball', 'half', 'full'] as const satisfies readonly DoughStage[];
@@ -8,6 +10,8 @@ export class Dough {
   present = false;
   taps = 0;
   sauced = false;
+
+  constructor(private readonly onCue: OnCue = SILENT) {}
 
   get stage(): DoughStage {
     return STAGE_AFTER[this.taps]!;
@@ -28,13 +32,16 @@ export class Dough {
   }
 
   tap(): void {
-    if (this.present) this.taps = Math.min(FULL_TAPS, this.taps + 1);
+    if (!this.present || this.taps === FULL_TAPS) return;
+    this.taps++;
+    this.onCue(`tap${this.taps as 1 | 2 | 3}`);
   }
 
   /** Nur vollständig ausgerollter Teig nimmt Sauce an. Liefert false, wenn keine dazukam. */
   addSauce(): boolean {
     if (!this.present || this.stage !== 'full' || this.sauced) return false;
     this.sauced = true;
+    this.onCue('sauce');
     return true;
   }
 

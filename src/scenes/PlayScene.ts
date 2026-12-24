@@ -2,6 +2,7 @@ import { Scene, Scenes, type GameObjects } from 'phaser';
 import { positionOf, type Point } from '../core/flight';
 import { stageOf, type BakingPizza } from '../core/oven';
 import { Round, type LostReason, type Served } from '../core/round';
+import { speaker } from '../sound';
 import { t } from '../texts';
 import { AirSpace } from './AirSpace';
 import { showGameOver } from './gameOver';
@@ -38,6 +39,8 @@ export class PlayScene extends Scene {
   private income = '';
   /** Seit wann das Endbild steht. */
   private overSince: number | null = null;
+  /** Schalter auf dem Endbild. */
+  private switched: (point: Point) => boolean = () => false;
 
   constructor() {
     super('play');
@@ -45,13 +48,14 @@ export class PlayScene extends Scene {
 
   create(): void {
     const { width } = this.scale;
-    this.round = new Round(Math.random);
+    this.round = new Round(Math.random, (cue, detail) => speaker.play(cue, detail));
     this.lost = null;
     this.shownResult = null;
     this.result = '';
     this.review = '';
     this.income = '';
     this.overSince = null;
+    this.switched = () => false;
 
     this.air = new AirSpace(
       this,
@@ -98,7 +102,7 @@ export class PlayScene extends Scene {
     this.money.update();
     if (this.round.over && this.overSince === null) {
       this.overSince = this.time.now;
-      showGameOver(this, this.round.sold, RESTART_LOCK_MS);
+      this.switched = showGameOver(this, this.round.sold, RESTART_LOCK_MS);
     }
     this.report();
   }
@@ -146,7 +150,10 @@ export class PlayScene extends Scene {
       this.air.release(event.pointerId, point);
     };
     const press = (event: PointerEvent) => {
-      if (this.round.over) return this.restart();
+      if (this.round.over) {
+        if (!this.switched(this.pointAt(event))) this.restart();
+        return;
+      }
       // Ein neuer erster Finger heißt: Kein anderer liegt mehr auf, auch wenn sein Loslassen fehlt.
       if (event.isPrimary) {
         this.work.releaseAll();
