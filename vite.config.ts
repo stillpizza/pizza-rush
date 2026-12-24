@@ -1,5 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+import pkg from './package.json' with { type: 'json' };
 
 // Wegwerf-Varianten (siehe /varianten) liegen nur auf ihrem eigenen Branch und werden dort mitgebaut.
 const variants = existsSync('varianten')
@@ -11,9 +13,16 @@ const variants = existsSync('varianten')
     ].filter((file) => existsSync(file))
   : [];
 
+// In der CI kommt der Commit von außen: Pull Requests baut GitHub aus einem eigenen Merge-Commit.
+const commit =
+  process.env.COMMIT ??
+  process.env.GITHUB_SHA ??
+  execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
+
 export default defineConfig({
   // Relative Pfade: läuft unter GitHub Pages, in Vorschau-Ordnern und später in einer App-Hülle.
   base: './',
+  define: { __VERSION__: JSON.stringify(`${pkg.version} (${commit.slice(0, 7)})`) },
   build: {
     chunkSizeWarningLimit: 2000,
     rolldownOptions: { input: ['index.html', ...variants] },

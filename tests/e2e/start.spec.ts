@@ -10,6 +10,10 @@ test('Spiel startet ohne Fehler', async ({ page }, info) => {
   await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-scene', 'start');
   await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-version',
+    /^\d+\.\d+\.\d+ \([0-9a-f]{7}\)$/,
+  );
   await page.screenshot({ path: info.outputPath('start.png') });
   expect(errors).toEqual([]);
 });

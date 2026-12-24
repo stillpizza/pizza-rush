@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Review, WishStage } from '../core/order';
-import type { TakenOut } from '../core/oven';
-import { t } from '../texts';
+import type { Served } from '../core/round';
+import { euro, t } from '../texts';
 import { FONT, ICONS } from './look';
 
 const RIGHT = 378;
@@ -22,7 +22,7 @@ export function reviewKey({ mistakes, stageHit, perfect }: Review): string {
 /** Zeigt rechts unter dem Bestellzettel, was an der Pizza gestimmt hat. Zutaten fliegen dahinter weiter. */
 export function showResult(
   scene: Scene,
-  { sold, stage, review }: TakenOut,
+  { sold, stage, review, price, tip }: Served,
   wish: WishStage,
   onDone: () => void,
 ): GameObjects.Container {
@@ -58,6 +58,8 @@ export function showResult(
   for (const { type, kind, count } of review.mistakes) {
     line(`${t(`result.${type}`)} ${count}`, BAD, LINE_HEIGHT, ICONS[kind]);
   }
+  if (sold) line(`${t('result.price')} ${euro(price)}`, GOOD, LINE_HEIGHT);
+  if (tip) line(`${t('result.tip')} ${euro(tip)}`, '#ffe14d', LINE_HEIGHT);
 
   scene.tweens.add({
     targets: root,

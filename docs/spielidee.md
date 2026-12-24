@@ -1,6 +1,6 @@
 # Spielidee
 
-Stand: 23.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klären wir Feature für Feature.
+Stand: 24.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klären wir Feature für Feature.
 
 ## Spielkern
 
@@ -39,6 +39,15 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 - Fehlende, falsche und überzählige Zutaten sind Fehler. Die Pizza wird trotzdem verkauft, aber jeder Fehler senkt den Preis.
 - Wird die Pizza überladen, wartet der Kunde auf einen neuen Versuch.
 
+## Geld
+
+Startwerte für die erste spielbare Fassung. Ein Balancing über alle Schritte folgt später.
+
+- Das Konto beginnt mit 20 €. Ein Boden kostet 2 €, jede Zutat auf der Pizza 1 €.
+- Eine verkaufte Pizza bringt 4 € plus 2 € je bestelltem Stück. Jeder Fehler senkt den Preis um 2 €, aber nie unter 0 €.
+- Für die gewünschte Backstufe gibt es 3 € Trinkgeld.
+- Reicht das Geld für keinen neuen Boden und ist keine Pizza mehr in Arbeit, ist das Spiel vorbei.
+
 ## Ziel einer Pizza
 
 Kunden (NPCs) geben Bestellungen auf. Eine gute Pizza hat
@@ -49,7 +58,7 @@ Kunden (NPCs) geben Bestellungen auf. Eine gute Pizza hat
 
 ## Überladen
 
-Liegt zu viel auf dem Pizzaboden, ist der Versuch sofort gescheitert: Die Pizza geht verloren, und die Kosten für Boden und Zutaten werden vom Konto des Spielers abgezogen.
+Liegt zu viel auf dem Pizzaboden, ist der Versuch sofort gescheitert: Die Pizza geht verloren, und das Geld für Boden und Zutaten ist weg. Dasselbe gilt, wenn Schimmel sie verdirbt.
 
 ## Rahmen
 
@@ -59,6 +68,4 @@ Liegt zu viel auf dem Pizzaboden, ist der Versuch sofort gescheitert: Die Pizza 
 
 ## Offen
 
-- Wie viel kostet ein Fehler?
-- Womit startet das Konto, und was passiert bei null?
 - Wie wird es schwerer: Tempo, mehr Zutaten, mehr Schimmel, mehr Bestellungen?

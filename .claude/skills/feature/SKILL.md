@@ -29,6 +29,7 @@ Ziel: Der PO entscheidet genau einmal, beim Vorschlag. Alles andere läuft durch
 
 ## 5. Abschluss
 - Skill `openspec-archive-change` auf demselben Branch, damit Specs und Code zusammen landen.
+- Version in `package.json` erhöhen (`npm version minor --no-git-tag-version`, bei Korrekturen `patch`). Sie steht auf dem Startbildschirm.
 - Pull Request mit `Closes #<Issue>`, Annahmen und Testauftrag fürs iPhone. Dann `gh pr merge --auto --squash`.
 - Bei roten Checks Ursache beheben, nie Checks abschwächen.
 - Nach dem Merge dem PO den Live-Link mit `?v=<kurzer Commit>` nennen und was er auf dem iPhone prüfen soll. Sein Feedback wird zu neuen Issues.

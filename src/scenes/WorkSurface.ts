@@ -61,6 +61,8 @@ export class WorkSurface {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
+    /** Das Geld reicht nicht für einen Boden. */
+    private readonly onBroke: () => void,
   ) {
     const { width, height } = scene.scale;
     const surface = scene.add
@@ -120,7 +122,9 @@ export class WorkSurface {
     }
     if (grip.kind === 'ball') {
       const inArea = point && point.y >= TOP && point.x > CAN_EDGE && point.x <= BOX_EDGE;
-      if (inArea && this.round.dough.place()) grip.view.destroy();
+      const placed = inArea ? this.round.placeDough() : null;
+      if (placed === 'broke') this.onBroke();
+      if (placed === 'placed') grip.view.destroy();
       else this.glide(grip.view, DOUGH_BOX.x, CENTER_Y, () => grip.view.destroy());
     }
   }

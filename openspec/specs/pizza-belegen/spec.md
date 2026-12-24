@@ -7,11 +7,15 @@ Beschreibt, wie Zutaten und Schimmel fliegen, wie der Spieler sie slict und was 
 ## Requirements
 
 ### Requirement: Spiel starten
-Das Spiel SHALL vom Startbildschirm aus per Tippen oder Leertaste beginnen.
+Das Spiel SHALL vom Startbildschirm aus per Tippen oder Leertaste beginnen. Der Startbildschirm SHALL die Versionsnummer zeigen.
 
 #### Scenario: Start per Tippen oder Taste
 - **WHEN** der Spieler auf dem Startbildschirm tippt oder die Leertaste drückt
 - **THEN** ist oben die freie Fläche zu sehen, darunter quer der leere Ofen mit der Pizzaschaufel und ganz unten die Arbeitsfläche ohne Teig, und die ersten Zutaten fliegen
+
+#### Scenario: Versionsnummer
+- **WHEN** der Startbildschirm zu sehen ist
+- **THEN** steht unten „Version“ mit einer Nummer und dahinter in Klammern der kurze Commit, aus dem das Spiel gebaut wurde
 
 ### Requirement: Pizza überladen
 Mit der 9. Zutat SHALL die Pizza überladen sein und verloren gehen.

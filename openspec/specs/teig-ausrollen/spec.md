@@ -7,7 +7,7 @@ Beschreibt, wie der Spieler auf der Arbeitsfläche aus einem Teigballen einen Pi
 ## Requirements
 
 ### Requirement: Teigballen auf die Arbeitsfläche ziehen
-Unter dem Ofen SHALL eine waagerechte Arbeitsfläche liegen, mit einem Ausrollbereich und daneben einer Teigballenbox. Der Spieler zieht Teigballen mit dem Finger oder der Maus aus der Box in den Ausrollbereich.
+Unter dem Ofen SHALL eine waagerechte Arbeitsfläche liegen, mit einem Ausrollbereich und daneben einer Teigballenbox. Der Spieler zieht Teigballen mit dem Finger oder der Maus aus der Box in den Ausrollbereich. Ablegen lässt er sich nur, wenn das Konto mindestens 2 € zeigt.
 
 #### Scenario: Ballen ablegen
 - **WHEN** der Ausrollbereich leer ist und der Spieler einen Teigballen aus der Box dorthin zieht und loslässt
@@ -20,6 +20,10 @@ Unter dem Ofen SHALL eine waagerechte Arbeitsfläche liegen, mit einem Ausrollbe
 #### Scenario: Bereich belegt
 - **WHEN** im Ausrollbereich schon ein Teig liegt und der Spieler einen weiteren Ballen dorthin zieht
 - **THEN** kehrt der neue Ballen in die Box zurück, und der vorhandene Teig bleibt unverändert
+
+#### Scenario: Zu wenig Geld
+- **WHEN** das Konto unter 2 € liegt und der Spieler einen Teigballen in den leeren Ausrollbereich zieht
+- **THEN** kehrt der Ballen in die Box zurück, und das Konto ist kurz rot hervorgehoben
 
 ### Requirement: Teig durch Antippen ausrollen
 Jedes Antippen SHALL den Teig im Ausrollbereich sichtbar weiter ausrollen. Nach 3 Tipps SHALL er halb und nach 6 Tipps vollständig ausgerollt sein.

@@ -6,3 +6,9 @@ export type TextKey = keyof typeof de;
 export function t(key: TextKey): string {
   return de[key];
 }
+
+/** Betrag mit echtem Minuszeichen, auf Wunsch auch mit Plus. */
+export function euro(amount: number, signed = false): string {
+  const sign = amount < 0 ? '−' : signed ? '+' : '';
+  return `${sign}${Math.abs(amount)}\u00a0€`;
+}
