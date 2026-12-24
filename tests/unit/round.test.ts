@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { giveBase, rollOut } from './helpers';
-import { FALL_MS, INGREDIENTS, OVERLOAD_MS, Round, type RoundEvent } from '../../src/core/round';
+import { INGREDIENTS } from '../../src/core/ingredients';
+import { FALL_MS, OVERLOAD_MS, Round, type RoundEvent } from '../../src/core/round';
 
 /** Alle Zutaten fallen in der angegebenen Spalte, der Boden liegt in der Mitte. */
 const inColumn = (column: number) => giveBase(new Round(() => (column + 0.5) / 3));

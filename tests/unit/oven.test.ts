@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { createOrder } from '../../src/core/order';
 import { Oven, stageOf, type Stage } from '../../src/core/oven';
 import { FALL_MS, Round } from '../../src/core/round';
 import { giveBase } from './helpers';
@@ -114,11 +115,11 @@ describe('Backstufen', () => {
     [60_000, 'burnt', false],
   ])('nach %i ms: %s, verkauft: %s', (ms, stage, sold) => {
     const oven = new Oven();
-    const pizza = oven.insert(['cheese'])!;
+    const pizza = oven.insert(['cheese'], createOrder(Math.random))!;
     oven.advance(ms);
     expect(stageOf(pizza)).toBe(stage);
     expect(oven.pizzas).toHaveLength(1);
-    expect(oven.takeOut(pizza.id)).toEqual({ stage, sold });
+    expect(oven.takeOut(pizza.id)).toMatchObject({ stage, sold });
     expect(oven.pizzas).toHaveLength(0);
     expect(oven.takeOut(pizza.id)).toBeNull();
   });
