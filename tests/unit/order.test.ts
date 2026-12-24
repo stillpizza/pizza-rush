@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { createOrder, reviewPizza, slipEntries, type Order } from '../../src/core/order';
-import { OVERLOAD_MS, Round } from '../../src/core/round';
-import { giveBase } from './helpers';
+import type { Ingredient } from '../../src/core/ingredients';
+import { Round } from '../../src/core/round';
+import { bakeNext, giveDough, seeded } from './helpers';
 
 const ORDER: Order = {
   items: [
@@ -12,9 +13,7 @@ const ORDER: Order = {
 };
 
 test('100 Kunden bestellen zwei oder drei verschiedene Zutaten, je 1 oder 2 Stück', () => {
-  // Fester Zufall, damit der Test immer gleich ausgeht.
-  let seed = 1;
-  const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
+  const random = seeded();
   const orders = Array.from({ length: 100 }, () => createOrder(random));
   for (const { items } of orders) {
     expect([2, 3]).toContain(items.length);
@@ -73,17 +72,16 @@ describe('Pizza mit der Bestellung vergleichen', () => {
 });
 
 describe('Bestellung und Pizza gehören zusammen', () => {
-  const bakeNext = (round: Round) => {
-    if (!round.hasBase) giveBase(round);
-    round.toppings = round.order.items.flatMap((item) => Array(item.count).fill(item.kind));
-    round.moveTo(3);
-    return round.release();
-  };
+  const bakeOrdered = (round: Round) =>
+    bakeNext(
+      round,
+      round.order.items.flatMap(({ kind, count }) => Array<Ingredient>(count).fill(kind)),
+    );
 
   test('beim Einschieben geht sie mit, und der nächste Kunde bestellt', () => {
     const round = new Round(Math.random);
     const first = round.order;
-    const pizza = bakeNext(round)!;
+    const pizza = bakeOrdered(round)!;
     expect(pizza.order).toBe(first);
     expect(round.order).not.toBe(first);
     expect(round.toppings).toEqual([]);
@@ -91,7 +89,7 @@ describe('Bestellung und Pizza gehören zusammen', () => {
 
   test('die zweite von drei Pizzen wird mit ihrer eigenen Bestellung verglichen', () => {
     const round = new Round(Math.random);
-    const pizzas = [bakeNext(round)!, bakeNext(round)!, bakeNext(round)!];
+    const pizzas = [bakeOrdered(round)!, bakeOrdered(round)!, bakeOrdered(round)!];
     const orders = pizzas.map((pizza) => pizza.order);
     for (const pizza of pizzas) {
       pizza.bakedMs = { half: 4000, done: 8000, browned: 12_000 }[pizza.order.stage];
@@ -104,30 +102,19 @@ describe('Bestellung und Pizza gehören zusammen', () => {
   });
 
   test('bei vollem Ofen und leerem Boden bleibt sie auf dem Zettel', () => {
-    const round = giveBase(new Round(Math.random));
+    const round = giveDough(new Round(Math.random));
     const first = round.order;
-    round.moveTo(3);
-    round.release();
+    round.shovel();
     expect(round.order).toBe(first);
-    for (let i = 0; i < 3; i++) bakeNext(round);
+    for (let i = 0; i < 3; i++) bakeOrdered(round);
     const fourth = round.order;
-    expect(bakeNext(round)).toBeNull();
+    expect(bakeOrdered(round)).toBeNull();
     expect(round.order).toBe(fourth);
-  });
-
-  test('nach dem Überladen wartet derselbe Kunde', () => {
-    const round = giveBase(new Round(() => 0.5));
-    const { order } = round;
-    while (!round.overloaded) round.advance(10);
-    for (let time = 0; time <= OVERLOAD_MS; time += 10) round.advance(10);
-    expect(round.overloaded).toBe(false);
-    expect(round.toppings).toEqual([]);
-    expect(round.order).toBe(order);
   });
 
   test('roh bleibt gescheitert, auch wenn alle Zutaten stimmen', () => {
     const round = new Round(Math.random);
-    const pizza = bakeNext(round)!;
+    const pizza = bakeOrdered(round)!;
     expect(round.oven.takeOut(pizza.id)).toMatchObject({
       sold: false,
       review: { mistakes: [], stageHit: false, perfect: false },

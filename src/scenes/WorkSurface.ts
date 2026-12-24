@@ -1,13 +1,15 @@
 import { Renderer, Scenes, type GameObjects, type Scene } from 'phaser';
+import type { Ingredient } from '../core/ingredients';
 import type { Round } from '../core/round';
 import { t } from '../texts';
 import { FONT, PIZZA_SIZE, RAW_DOUGH, RAW_SAUCE, SAUCE_SIZE } from './look';
+import { createTopping, PIZZA_SPOT } from './pizza';
 
 /** Ab hier beginnt unten die Arbeitsfläche: Dose, Ausrollbereich, Teigballenbox. */
 const TOP = 712;
-const CENTER_Y = 772;
+const CENTER_Y = PIZZA_SPOT.y;
 const CAN = { x: 49, width: 82 };
-const ROLL_AREA = { x: 190, width: 184 };
+const ROLL_AREA = { x: PIZZA_SPOT.x, width: 184 };
 const DOUGH_BOX = { x: 336, width: 92 };
 /** Grenzen mitten in den Lücken, damit kein Finger dazwischen ins Leere trifft. */
 const CAN_EDGE = 94;
@@ -41,7 +43,7 @@ interface DoughView {
 }
 
 /** Was ein Finger gerade zieht. */
-type Grip = { kind: 'base' } | { kind: 'ladle' } | { kind: 'ball'; view: GameObjects.Container };
+type Grip = { kind: 'ladle' } | { kind: 'ball'; view: GameObjects.Container };
 
 /** Berührt die Kelle an dieser Stelle den ausgerollten Teig? */
 const touchesDough = (x: number, y: number) =>
@@ -50,7 +52,7 @@ const touchesDough = (x: number, y: number) =>
     (y - CENTER_Y) / ((PIZZA_SIZE[1] + LADLE_SIZE[1]) / 2),
   ) <= 1;
 
-/** Die Arbeitsfläche: Teigballen holen, ausrollen, Sauce verteilen, Boden wegziehen. */
+/** Die Arbeitsfläche: Teigballen holen, ausrollen, Sauce verteilen, Pizza belegen. */
 export class WorkSurface {
   private readonly grips = new Map<number, Grip>();
   private readonly ladle: GameObjects.Container;
@@ -59,9 +61,6 @@ export class WorkSurface {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
-    private readonly toColumn: (x: number) => number,
-    /** Der Boden liegt jetzt auf den Spalten und folgt weiter diesem Finger. */
-    private readonly onPlaced: (pointer: number) => void,
   ) {
     const { width, height } = scene.scale;
     const surface = scene.add
@@ -108,13 +107,6 @@ export class WorkSurface {
       }
       this.ladle.setPosition(x, y);
     }
-    if (grip.kind === 'base') {
-      this.dough?.root.setPosition(x, y);
-      if (y >= TOP || !this.round.placeBase(this.toColumn(x))) return;
-      this.grips.delete(pointer);
-      this.update();
-      this.onPlaced(pointer);
-    }
   }
 
   /** Ohne Punkt ist das Loslassen verloren gegangen, dann kehrt alles an seinen Platz zurück. */
@@ -123,10 +115,6 @@ export class WorkSurface {
     if (!grip) return;
     if (point && grip.kind === 'ladle') this.move(pointer, point);
     this.grips.delete(pointer);
-    if (grip.kind === 'base' && this.dough) {
-      this.dough.root.setDepth(4);
-      this.glide(this.dough.root, ROLL_AREA.x, CENTER_Y);
-    }
     if (grip.kind === 'ladle') {
       this.glide(this.ladle, CAN.x, CENTER_Y - 16);
     }
@@ -135,6 +123,15 @@ export class WorkSurface {
       if (inArea && this.round.dough.place()) grip.view.destroy();
       else this.glide(grip.view, DOUGH_BOX.x, CENTER_Y, () => grip.view.destroy());
     }
+  }
+
+  /** Eine Zutat ist angekommen. Inzwischen kann die Pizza schon weg sein, dann passiert nichts. */
+  land(kind: Ingredient, index: number): void {
+    const { dough, lost, toppings } = this.round;
+    if (!this.dough || !dough.ready || lost || toppings[index] !== kind) return;
+    const { root } = this.dough;
+    root.add(createTopping(this.scene, kind, index));
+    this.scene.tweens.add({ targets: root, scaleY: { from: 0.8, to: 1 }, duration: 110 });
   }
 
   releaseAll(): void {
@@ -170,12 +167,6 @@ export class WorkSurface {
       if (this.holds('ladle')) return null;
       this.scene.tweens.killTweensOf(this.ladle);
       return { kind: 'ladle' };
-    }
-    if (this.round.dough.ready && this.dough) {
-      if (this.holds('base')) return null;
-      this.scene.tweens.killTweensOf(this.dough.root);
-      this.dough.root.setDepth(6).setScale(1);
-      return { kind: 'base' };
     }
     this.round.dough.tap();
     return null;
