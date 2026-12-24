@@ -22,6 +22,7 @@ Keine.
 ### Modified Capabilities
 
 - `ton`: Hintergrundmusik mit eigenem Schalter, auch sie verstummt beim App-Wechsel
+- `geld`: Am Spielende startet auch ein Tipp auf den Musikschalter kein neues Spiel
 
 ## Impact
 
