@@ -1,0 +1,8 @@
+html, body { margin: 0; height: 100%; background: #7a1f12; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, sans-serif; color: #ffe9c7; }
+#game { height: 100dvh; }
+#back { position: fixed; left: 4px; bottom: 10px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; background: #5c150bcc; color: #ffe9c7; font-size: 24px; line-height: 33px; text-align: center; text-decoration: none; }
+#hint { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 28px; background: #7a1f12; }
+#hint h1 { margin: 0 0 8px; font-size: 28px; text-align: center; }
+#hint ul { max-width: 340px; padding-left: 20px; font-size: 18px; line-height: 1.45; }
+#hint li { margin: 8px 0; }
+#hint button { margin-top: 12px; padding: 16px 36px; border: 0; border-radius: 14px; background: #ffb36b; color: #5c150b; font: bold 22px system-ui, sans-serif; }
