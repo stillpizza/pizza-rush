@@ -2,8 +2,23 @@
 
 ## MODIFIED Requirements
 
+### Requirement: Bestellung gehört zur Pizza
+Kommt eine Pizza in den Ofen, SHALL die Bestellung zu dieser Pizza gehören und sofort der nächste Kunde bestellen.
+
+#### Scenario: Ab in den Ofen
+- **WHEN** der Spieler die belegte Pizza mit der Schaufel in den Ofen bringt
+- **THEN** ist an ihr die gewünschte Backstufe dieser Bestellung zu sehen, und auf dem Zettel steht eine neue Bestellung
+
+#### Scenario: Mehrere Pizzen im Ofen
+- **WHEN** drei Pizzen im Ofen liegen und der Spieler die zweite zuerst abfertigt
+- **THEN** wird sie mit ihrer eigenen Bestellung verglichen, und die Wünsche an den beiden anderen bleiben
+
+#### Scenario: Ofen voll
+- **WHEN** der Ofen voll ist und der Spieler die Schaufel für eine vierte Pizza benutzt
+- **THEN** bleibt ihre Bestellung auf dem Zettel
+
 ### Requirement: Ergebnis zeigen
-Fertigt der Spieler eine Pizza ab, SHALL das Spiel 2 Sekunden lang zeigen, welche Zutaten fehlen, falsch oder zu viel sind und ob die gewünschte Backstufe getroffen ist. Es SHALL immer nur ein Ergebnis rechts unter den Backleisten stehen. Das Spiel läuft dabei weiter.
+Fertigt der Spieler eine Pizza ab, SHALL das Spiel 2 Sekunden lang zeigen, welche Zutaten fehlen, falsch oder zu viel sind und ob die gewünschte Backstufe getroffen ist. Es SHALL immer nur ein Ergebnis rechts unter dem Konto stehen. Das Spiel läuft dabei weiter.
 
 #### Scenario: Alles richtig
 - **WHEN** Zutaten, Mengen und Backstufe genau zur Bestellung passen

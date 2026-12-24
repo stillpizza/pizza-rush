@@ -12,8 +12,8 @@
 
 ## 3. Ofen
 
-- [ ] 3.1 Belegte Pizza per Doppeltipp in den Ofen; Browser-Tests
-- [ ] 3.2 Backleisten oben, Ergebnis darunter; Browser-Tests
+- [ ] 3.1 Schaufel ziehen oder doppelt antippen, belegte Pizza doppelt antippen; Browser-Tests
+- [ ] 3.2 Backleisten über den Ofenplätzen, Konto und Ergebnis rechts; Browser-Tests
 
 ## 4. Gesamtprüfung
 

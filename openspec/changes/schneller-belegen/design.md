@@ -16,7 +16,8 @@ Nach einer einfachen Rechnung (ein Treffer alle 0,6 Sekunden) dauert das Belegen
 - **Drei Bahnen.** Zutaten eines Wurfs können sich nicht überdecken, und auch die Mitte wird genutzt.
 - **Schimmel nach 13 bis 20 statt 6 bis 10 Zutaten.** Bei doppelter Menge bleibt es bei rund einem Schimmel alle 8 Sekunden.
 - **Beim Doppeltipp zählt die Zutat des ersten Tipps.** Sie fliegt zwischen den Tipps weiter, niemand muss ihr mit dem Finger folgen.
-- **Backleiste statt zweiter Pizza oben.** Eine Leiste zeigt auch, wie lange es noch dauert. Ein kleines Pizzabild zeigt nur den Augenblick. Die Reihenfolge ist dieselbe wie im Ofen.
+- **Backleiste statt zweiter Pizza oben.** Eine Leiste zeigt auch, wie lange es noch dauert. Ein kleines Pizzabild zeigt nur den Augenblick. Jede Leiste steht genau über ihrem Ofenplatz und fehlt, wenn er leer ist. So ist ohne Nachdenken klar, welche Pizza gemeint ist.
+- **Konto nach rechts.** Links liegen jetzt die Leisten.
 
 ## Risks / Trade-offs
 
