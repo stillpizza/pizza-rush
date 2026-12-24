@@ -4,6 +4,8 @@ import type { TakenOut } from '../core/oven';
 import { t } from '../texts';
 import { FONT, ICONS } from './look';
 
+const RIGHT = 378;
+const TOP = 116;
 const SHOW_MS = 2000;
 const GOOD = '#b9f28a';
 const BAD = '#ff8f7a';
@@ -17,16 +19,14 @@ export function reviewKey({ mistakes, stageHit, perfect }: Review): string {
   return [...parts, ...(stageHit ? [] : ['stage'])].join(' ');
 }
 
-/** Zeigt neben dem Ofen, was an der Pizza gestimmt hat. Fallende Zutaten bleiben dahinter sichtbar. */
+/** Zeigt rechts unter dem Bestellzettel, was an der Pizza gestimmt hat. Zutaten fliegen dahinter weiter. */
 export function showResult(
   scene: Scene,
-  right: number,
-  centerY: number,
   { sold, stage, review }: TakenOut,
   wish: WishStage,
   onDone: () => void,
-): void {
-  const root = scene.add.container(right, centerY).setDepth(4);
+): GameObjects.Container {
+  const root = scene.add.container(RIGHT, TOP).setDepth(7);
   let y = 0;
   const line = (text: string, color: string, height: number, icon?: string) => {
     const parts: GameObjects.Text[] = [
@@ -58,7 +58,6 @@ export function showResult(
   for (const { type, kind, count } of review.mistakes) {
     line(`${t(`result.${type}`)} ${count}`, BAD, LINE_HEIGHT, ICONS[kind]);
   }
-  root.y -= y / 2;
 
   scene.tweens.add({
     targets: root,
@@ -68,4 +67,5 @@ export function showResult(
     onStart: onDone,
     onComplete: () => root.destroy(),
   });
+  return root;
 }

@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Teigballen auf die Arbeitsfläche ziehen
-Unter den Spalten SHALL eine waagerechte Arbeitsfläche liegen, mit einem Ausrollbereich und daneben einer Teigballenbox. Der Spieler zieht Teigballen mit dem Finger oder der Maus aus der Box in den Ausrollbereich. Ablegen lässt er sich nur, wenn das Konto mindestens 2 € zeigt.
+Unter dem Ofen SHALL eine waagerechte Arbeitsfläche liegen, mit einem Ausrollbereich und daneben einer Teigballenbox. Der Spieler zieht Teigballen mit dem Finger oder der Maus aus der Box in den Ausrollbereich. Ablegen lässt er sich nur, wenn das Konto mindestens 2 € zeigt.
 
 #### Scenario: Ballen ablegen
 - **WHEN** der Ausrollbereich leer ist und der Spieler einen Teigballen aus der Box dorthin zieht und loslässt

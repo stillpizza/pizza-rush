@@ -40,7 +40,7 @@ Der Bestellzettel SHALL zu jeder bestellten Zutat zeigen, wie viele davon auf de
 Kommt eine Pizza in den Ofen, SHALL die Bestellung zu dieser Pizza gehören und sofort der nächste Kunde bestellen.
 
 #### Scenario: Ab in den Ofen
-- **WHEN** der Spieler die belegte Pizza in den Ofen schiebt
+- **WHEN** der Spieler die belegte Pizza mit der Schaufel in den Ofen bringt
 - **THEN** ist an ihr die gewünschte Backstufe dieser Bestellung zu sehen, und auf dem Zettel steht eine neue Bestellung
 
 #### Scenario: Mehrere Pizzen im Ofen
@@ -48,11 +48,11 @@ Kommt eine Pizza in den Ofen, SHALL die Bestellung zu dieser Pizza gehören und 
 - **THEN** wird sie mit ihrer eigenen Bestellung verglichen, und die Wünsche an den beiden anderen bleiben
 
 #### Scenario: Ofen voll
-- **WHEN** eine vierte Pizza aus dem vollen Ofen zurückrutscht
+- **WHEN** der Ofen voll ist und der Spieler die Schaufel für eine vierte Pizza antippt
 - **THEN** bleibt ihre Bestellung auf dem Zettel
 
 ### Requirement: Ergebnis zeigen
-Fertigt der Spieler eine Pizza ab, SHALL das Spiel 2 Sekunden lang zeigen, welche Zutaten fehlen, falsch oder zu viel sind und ob die gewünschte Backstufe getroffen ist. Das Spiel läuft dabei weiter.
+Fertigt der Spieler eine Pizza ab, SHALL das Spiel 2 Sekunden lang zeigen, welche Zutaten fehlen, falsch oder zu viel sind und ob die gewünschte Backstufe getroffen ist. Es SHALL immer nur ein Ergebnis rechts unter dem Bestellzettel stehen. Das Spiel läuft dabei weiter.
 
 #### Scenario: Alles richtig
 - **WHEN** Zutaten, Mengen und Backstufe genau zur Bestellung passen
@@ -69,3 +69,7 @@ Fertigt der Spieler eine Pizza ab, SHALL das Spiel 2 Sekunden lang zeigen, welch
 #### Scenario: Gescheitert
 - **WHEN** der Spieler eine rohe oder verkohlte Pizza abfertigt
 - **THEN** ist die Bestellung gescheitert, auch wenn alle Zutaten stimmen
+
+#### Scenario: Zwei kurz nacheinander
+- **WHEN** der Spieler innerhalb von 2 Sekunden zwei Pizzen abfertigt
+- **THEN** ersetzt das zweite Ergebnis das erste

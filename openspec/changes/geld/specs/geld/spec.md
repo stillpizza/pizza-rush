@@ -28,13 +28,17 @@ Ein Boden SHALL 2 € kosten, sobald sein Teigballen im Ausrollbereich liegt, un
 - **WHEN** das Konto 18 € zeigt und drei Zutaten auf der Pizza landen
 - **THEN** zeigt es 15 €
 
-#### Scenario: Vorbeigefallen
-- **WHEN** eine Zutat an der Pizza vorbeifällt
+#### Scenario: Nicht auf der Pizza
+- **WHEN** eine Zutat vorbeifliegt, oder der Spieler durch eine wischt, während kein Boden mit Sauce bereitliegt
 - **THEN** ändert sich das Konto nicht
 
 #### Scenario: Überladen
 - **WHEN** die Pizza mit der 9. Zutat überladen ist
 - **THEN** sind Boden und alle 9 Zutaten bezahlt, und es kommt nichts dazu
+
+#### Scenario: Schimmel
+- **WHEN** auf der Pizza 3 Zutaten liegen und der Spieler durch Schimmel wischt
+- **THEN** sind Boden und 3 Zutaten bezahlt, und es kommt nichts dazu
 
 #### Scenario: Ins Minus
 - **WHEN** das Konto 0 € zeigt und eine Zutat auf der Pizza landet
@@ -60,19 +64,19 @@ Eine verkaufte Pizza SHALL 4 € plus 2 € je bestelltem Stück einbringen, abz
 - **THEN** ändert sich das Konto nicht
 
 ### Requirement: Spielende
-Liegt das Konto unter 2 € und ist weder ein Teig im Ausrollbereich noch eine Pizza auf den Spalten oder im Ofen, SHALL das Spiel vorbei sein und zeigen, wie viele Pizzen verkauft wurden.
+Liegt das Konto unter 2 € und ist weder ein Teig im Ausrollbereich noch eine Pizza im Ofen, SHALL das Spiel vorbei sein und zeigen, wie viele Pizzen verkauft wurden.
 
 #### Scenario: Kein Geld mehr
 - **WHEN** das Konto 1 € zeigt und der Spieler die letzte Pizza roh abfertigt
-- **THEN** fallen keine Zutaten mehr, und es erscheinen „Spiel vorbei“ und die Zahl der verkauften Pizzen
+- **THEN** fliegen keine Zutaten mehr, und es erscheinen „Spiel vorbei“ und die Zahl der verkauften Pizzen
 
 #### Scenario: Noch eine Pizza im Ofen
 - **WHEN** das Konto −2 € zeigt und noch eine Pizza im Ofen liegt
 - **THEN** geht das Spiel weiter, bis sie abgefertigt ist
 
-#### Scenario: Durch Überladen
-- **WHEN** die letzte Pizza überladen wird und das Konto danach unter 2 € liegt
-- **THEN** ist das Spiel vorbei, sobald der Hinweis „Überladen!“ verschwunden ist
+#### Scenario: Pizza verloren
+- **WHEN** die letzte Pizza überladen wird oder verdirbt und das Konto danach unter 2 € liegt
+- **THEN** ist das Spiel vorbei, sobald der Hinweis „Überladen!“ oder „Verdorben!“ verschwunden ist
 
 #### Scenario: Neu starten
 - **WHEN** das Spiel seit mindestens 1 Sekunde vorbei ist und der Spieler tippt oder die Leertaste drückt

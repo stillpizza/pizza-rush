@@ -11,6 +11,10 @@
 - [ ] 2.2 Preis und Trinkgeld im Ergebnis beim Abfertigen; Browser-Tests
 - [ ] 2.3 Endbild mit verkauften Pizzen und Neustart per Tippen oder Leertaste; Browser-Tests
 
-## 3. Gesamtprüfung
+## 3. Startbildschirm
 
-- [ ] 3.1 In Handygröße und am Desktop selbst spielen; `npm run check` und `npm run test:e2e` sind grün
+- [ ] 3.1 Versionsnummer anzeigen, in `/feature` das Hochzählen ergänzen; Browser-Test
+
+## 4. Gesamtprüfung
+
+- [ ] 4.1 In Handygröße und am Desktop selbst spielen; `npm run check` und `npm run test:e2e` sind grün

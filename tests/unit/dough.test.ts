@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Dough, type DoughStage } from '../../src/core/dough';
-import { Round } from '../../src/core/round';
-import { giveBase, rollOut } from './helpers';
+import { rollOut } from './helpers';
 
 function rolled(taps: number): Dough {
   const dough = new Dough();
@@ -66,36 +65,5 @@ describe('Tomatensauce', () => {
     dough.addSauce();
     dough.place();
     expect([dough.taps, dough.sauced, dough.stage]).toEqual([0, false, 'ball']);
-  });
-});
-
-describe('Boden auf die Spalten legen', () => {
-  test('macht den Ausrollbereich frei', () => {
-    const round = giveBase(new Round(Math.random));
-    expect(round.hasBase).toBe(true);
-    expect(round.base).toBe(1);
-    expect(round.toppings).toEqual([]);
-    expect(round.dough.present).toBe(false);
-  });
-
-  test('geht nicht ohne Sauce', () => {
-    const round = new Round(Math.random);
-    round.dough.place();
-    rollOut(round.dough);
-    expect(round.placeBase(0)).toBe(false);
-    expect(round.hasBase).toBe(false);
-    expect(round.dough.present).toBe(true);
-  });
-
-  test('geht nicht, wenn dort schon eine Pizza liegt', () => {
-    const round = giveBase(new Round(Math.random));
-    round.toppings = ['cheese'];
-    round.dough.place();
-    rollOut(round.dough);
-    round.dough.addSauce();
-    expect(round.placeBase(0)).toBe(false);
-    expect(round.base).toBe(1);
-    expect(round.toppings).toEqual(['cheese']);
-    expect(round.dough.ready).toBe(true);
   });
 });
