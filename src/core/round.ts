@@ -1,8 +1,7 @@
 import { Dough } from './dough';
+import { INGREDIENTS, type Ingredient } from './ingredients';
+import { createOrder, type Order } from './order';
 import { Oven, type BakingPizza } from './oven';
-
-export const INGREDIENTS = ['tomato', 'mushroom', 'cheese', 'bacon'] as const;
-export type Ingredient = (typeof INGREDIENTS)[number];
 
 /** Spalten, in denen Zutaten fallen. */
 export const COLUMNS = 3;
@@ -38,12 +37,16 @@ export class Round {
   base = 0;
   falling: FallingIngredient[] = [];
   toppings: Ingredient[] = [];
+  /** Bestellung des wartenden Kunden. */
+  order: Order;
   private nextId = 0;
   private untilSpawn = 0;
   private untilCleared = 0;
 
   /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
-  constructor(private readonly random: () => number) {}
+  constructor(private readonly random: () => number) {
+    this.order = createOrder(random);
+  }
 
   get overloaded(): boolean {
     return this.untilCleared > 0;
@@ -112,12 +115,13 @@ export class Round {
 
   private enterOven(): BakingPizza | null {
     if (!this.hasBase || this.base !== OVEN_COLUMN) return null;
-    const pizza = this.toppings.length === 0 ? null : this.oven.insert(this.toppings);
+    const pizza = this.toppings.length === 0 ? null : this.oven.insert(this.toppings, this.order);
     if (!pizza) {
       this.base = COLUMNS - 1;
       return null;
     }
     this.toppings = [];
+    this.order = createOrder(this.random);
     this.hasBase = false;
     return pizza;
   }

@@ -1,63 +1,23 @@
 import { Math as PhaserMath, Scene, Scenes, type GameObjects } from 'phaser';
+import type { Ingredient } from '../core/ingredients';
 import { OVEN_SLOTS, stageOf, type BakingPizza, type Stage } from '../core/oven';
-import { COLUMNS, FALL_MS, MAX_TOPPINGS, OVEN_COLUMN, Round, type Ingredient } from '../core/round';
+import { COLUMNS, FALL_MS, OVEN_COLUMN, Round } from '../core/round';
 import { t } from '../texts';
-import { FONT, PIZZA_SIZE, RAW_DOUGH, RAW_SAUCE, SAUCE_SIZE } from './look';
+import {
+  createBadge,
+  FONT,
+  ICONS,
+  PIZZA_SIZE,
+  RAW_DOUGH,
+  RAW_SAUCE,
+  SAUCE_SIZE,
+  STAGE_LOOK,
+  type StageBadge,
+} from './look';
+import { OrderSlip } from './OrderSlip';
+import { reviewKey, showResult } from './result';
 import { WorkSurface } from './WorkSurface';
 
-// Platzhalter, bis es eigene Bilder gibt.
-const ICONS: Record<Ingredient, string> = {
-  tomato: '🍅',
-  mushroom: '🍄',
-  cheese: '🧀',
-  bacon: '🥓',
-};
-/** Platzhalter für Bräunung und Symbol. Ein Kreuz heißt: so nicht zu verkaufen. */
-const STAGE_LOOK: Record<
-  Stage,
-  { dough: number; sauce: number; tint: number; badge: number; symbol: string; ink: string }
-> = {
-  raw: {
-    dough: RAW_DOUGH,
-    sauce: RAW_SAUCE,
-    tint: 0xffffff,
-    badge: 0xfff4dc,
-    symbol: '✕',
-    ink: '#5c150b',
-  },
-  half: {
-    dough: 0xe6bd78,
-    sauce: 0xdc4a38,
-    tint: 0xf2e0c8,
-    badge: 0xf5cf7a,
-    symbol: '½',
-    ink: '#5c150b',
-  },
-  done: {
-    dough: 0xc98a45,
-    sauce: 0xb93a26,
-    tint: 0xd9b48c,
-    badge: 0xd98a2b,
-    symbol: '✓',
-    ink: '#ffffff',
-  },
-  browned: {
-    dough: 0x8a5426,
-    sauce: 0x84291a,
-    tint: 0xa87a50,
-    badge: 0x7a3f14,
-    symbol: '✓✓',
-    ink: '#ffffff',
-  },
-  burnt: {
-    dough: 0x2b1c14,
-    sauce: 0x1d110c,
-    tint: 0x3a2a22,
-    badge: 0x111111,
-    symbol: '✕',
-    ink: '#ff8f7a',
-  },
-};
 const COLUMN_WIDTH = 94;
 const FIRST_COLUMN_X = 54;
 const HEADER_HEIGHT = 110;
@@ -88,8 +48,7 @@ interface PizzaView {
 }
 
 interface BakingView extends PizzaView {
-  badge: GameObjects.Arc;
-  symbol: GameObjects.Text;
+  badge: StageBadge;
   arrow: GameObjects.Container;
   stage: Stage | null;
 }
@@ -116,7 +75,7 @@ export class PlayScene extends Scene {
   private work!: WorkSurface;
   private baking = new Map<number, BakingView>();
   private falling = new Map<number, GameObjects.Text>();
-  private loadLabel!: GameObjects.Text;
+  private slip!: OrderSlip;
   private message!: GameObjects.Text;
   private dragPointer: number | null = null;
   /** Berührungen, die im Ofen oder auf der Arbeitsfläche begonnen haben und den Boden nicht bewegen. */
@@ -125,6 +84,8 @@ export class PlayScene extends Scene {
   private pushes = new Map<number, Push>();
   private lastOvenTap: OvenTap | null = null;
   private result = '';
+  /** Bewertung, solange sie zu sehen ist. */
+  private review = '';
 
   constructor() {
     super('play');
@@ -141,6 +102,7 @@ export class PlayScene extends Scene {
     this.pushes.clear();
     this.lastOvenTap = null;
     this.result = '';
+    this.review = '';
 
     for (let column = 0; column < COLUMNS; column++) {
       this.add.rectangle(columnX(column), height / 2, COLUMN_WIDTH - 12, height, 0x8f2a1a);
@@ -152,15 +114,12 @@ export class PlayScene extends Scene {
       this.dragPointer = pointer;
     });
     this.add.rectangle(width / 2, HEADER_HEIGHT / 2, width, HEADER_HEIGHT, 0x5c150b).setDepth(3);
-    this.loadLabel = this.add
-      .text(width / 2, HEADER_HEIGHT / 2, '', { ...FONT, fontSize: '26px', color: '#ffe9c7' })
-      .setOrigin(0.5)
-      .setDepth(4);
+    this.slip = new OrderSlip(this);
     this.message = this.add
       .text(width / 2, 330, '', { ...FONT, fontSize: '40px', color: '#ffe9c7' })
       .setOrigin(0.5)
       .setDepth(4);
-    this.showLoad();
+    this.showOrder();
     this.listen();
     document.documentElement.dataset.scene = 'play';
   }
@@ -188,6 +147,10 @@ export class PlayScene extends Scene {
         .map((pizza) => pizza.slot)
         .join(' '),
       result: this.result,
+      order: this.slip.key,
+      wish: this.round.order.stage,
+      wishes: this.round.oven.pizzas.map((pizza) => `${pizza.slot}:${pizza.order.stage}`).join(' '),
+      review: this.review,
     });
   }
 
@@ -350,21 +313,31 @@ export class PlayScene extends Scene {
       duration: 180,
       ease: 'Quad.easeOut',
     });
-    const badge = this.add.circle(-20, 38, 14).setStrokeStyle(2, 0xffe9c7);
-    const symbol = this.add
-      .text(-20, 38, '', { ...FONT, fontSize: '15px', color: '#ffffff' })
-      .setOrigin(0.5);
+    const badge = createBadge(this, -20, 38);
     const arrow = this.add
       .container(18, 38, [
         this.add.rectangle(-7, 0, 20, 9, 0xffe14d),
         this.add.triangle(10, 0, 0, 0, 0, 24, 16, 12, 0xffe14d),
       ])
       .setVisible(false);
-    root.add([badge, symbol, arrow]);
-    this.baking.set(pizza.id, { ...this.pizza, badge, symbol, arrow, stage: null });
+    root.add([...badge.parts, arrow, ...this.createWish(pizza.order.stage)]);
+    this.baking.set(pizza.id, { ...this.pizza, badge, arrow, stage: null });
     this.pizza = null;
     this.dragPointer = null;
-    this.showLoad();
+    this.showOrder();
+  }
+
+  /** Kleiner Zettel über der Pizza mit der Backstufe, die ihr Kunde möchte. */
+  private createWish(stage: Stage): GameObjects.GameObject[] {
+    const badge = createBadge(this, 28, -64, 10);
+    badge.show(stage);
+    return [
+      this.add.rectangle(0, -64, 82, 26, 0xfff4dc),
+      this.add
+        .text(-38, -64, t('play.wish'), { ...FONT, fontSize: '12px', color: '#5c150b' })
+        .setOrigin(0, 0.5),
+      ...badge.parts,
+    ];
   }
 
   private showBaking(): void {
@@ -380,9 +353,8 @@ export class PlayScene extends Scene {
       view.dough.setFillStyle(look.dough);
       view.sauce.setFillStyle(look.sauce);
       for (const topping of view.toppings) topping.setTint(look.tint);
-      view.arrow.setVisible(stage === 'done' || stage === 'browned');
-      view.badge.setFillStyle(look.badge);
-      view.symbol.setText(look.symbol).setColor(look.ink);
+      view.arrow.setVisible(stage === pizza.order.stage);
+      view.badge.show(stage);
     }
   }
 
@@ -400,24 +372,11 @@ export class PlayScene extends Scene {
       duration: 200,
       onComplete: () => view.root.destroy(),
     });
-    const text = `${t(taken.sold ? 'play.sold' : 'play.failed')}\n${t(`stage.${taken.stage}`)}`;
-    const label = this.add
-      .text(columnX(OVEN_COLUMN) - COLUMN_WIDTH / 2 - 8, slotY(pizza.slot), text, {
-        ...FONT,
-        fontSize: '26px',
-        align: 'right',
-        color: taken.sold ? '#b9f28a' : '#ff8f7a',
-        stroke: '#5c150b',
-        strokeThickness: 6,
-      })
-      .setOrigin(1, 0.5)
-      .setDepth(4);
-    this.tweens.add({
-      targets: label,
-      alpha: 0,
-      delay: 1000,
-      duration: 300,
-      onComplete: () => label.destroy(),
+    const review = reviewKey(taken.review);
+    this.review = review;
+    const right = columnX(OVEN_COLUMN) - COLUMN_WIDTH / 2 - 8;
+    showResult(this, right, slotY(pizza.slot), taken, pizza.order.stage, () => {
+      if (this.review === review) this.review = '';
     });
   }
 
@@ -453,7 +412,7 @@ export class PlayScene extends Scene {
     this.pizza.root.add(topping);
     this.pizza.toppings.push(topping);
     this.tweens.add({ targets: this.pizza.root, scaleY: { from: 0.86, to: 1 }, duration: 120 });
-    this.showLoad();
+    this.showOrder();
   }
 
   private dropPizza(): void {
@@ -475,13 +434,10 @@ export class PlayScene extends Scene {
 
   private clearMessage(): void {
     this.message.setText('');
-    this.showLoad();
+    this.showOrder();
   }
 
-  private showLoad(): void {
-    const count = this.round.toppings.length;
-    this.loadLabel
-      .setText(`${t('play.load')} ${count}/${MAX_TOPPINGS}`)
-      .setColor(count >= MAX_TOPPINGS - 1 ? '#ff8f7a' : '#ffe9c7');
+  private showOrder(): void {
+    this.slip.show(this.round.order, this.round.toppings);
   }
 }

@@ -10,6 +10,40 @@ async function open(page: Page, column = 1): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-scene', 'start');
 }
 
+type Kind = 'tomato' | 'mushroom' | 'cheese' | 'bacon';
+
+/** Drei verpasste Zutaten vorweg, damit Zeit bleibt, einen Boden zu holen. */
+const MISSES = 3;
+
+/**
+ * Startet mit fester Bestellung (2 Tomaten, 1 Käse, fertig) und festen Zutaten in der mittleren
+ * Spalte. Danach fällt alles links vorbei, und jeder weitere Kunde will 1 Tomate, 1 Pilz, halbfertig.
+ */
+async function startOrder(page: Page, kinds: readonly Kind[]): Promise<void> {
+  const order = [0, 0, 0.9, 0.4, 0, 0.5];
+  const spawns = kinds.flatMap((kind) => [
+    ['tomato', 'mushroom', 'cheese', 'bacon'].indexOf(kind) / 4 + 0.1,
+    0.5,
+  ]);
+  await page.addInitScript(
+    (values) => {
+      const random = Math.random;
+      // Nur die Spielregeln rufen den Zufall losgelöst von Math auf. Phaser braucht echten Zufall.
+      Math.random = function (this: unknown) {
+        return this === Math ? random() : (values.shift() ?? 0);
+      };
+    },
+    [...order, ...Array<number>(MISSES * 2).fill(0), ...spawns],
+  );
+  await page.goto('./');
+  await expectState(page, 'scene', 'start');
+  await page.keyboard.press('Space');
+  await expectState(page, 'scene', 'play');
+  await expectState(page, 'order', 'tomato:0/2 cheese:0/1');
+  await expectState(page, 'wish', 'done');
+  await giveBase(page);
+}
+
 /** Startet das Spiel, ohne dass schon ein Boden auf den Spalten liegt. */
 async function startEmpty(page: Page, column = 1): Promise<void> {
   await open(page, column);
@@ -373,20 +407,44 @@ test.describe('Ofen', () => {
     await expectState(page, 'base', '1.00');
   });
 
-  test('der Pfeil ist nur bei fertig und gut gebräunt zu sehen', async ({ page }, info) => {
+  test('der Pfeil ist nur bei der gewünschten Backstufe „Fertig“ zu sehen', async ({
+    page,
+  }, info) => {
     test.slow();
     await bakeOne(page);
+    await expectState(page, 'wishes', '0:done');
     await expectState(page, 'arrows', '');
     await expectState(page, 'oven', '0:done');
     await expectState(page, 'arrows', '0');
     await page.screenshot({ path: info.outputPath('pfeil.png') });
     await expectState(page, 'oven', '0:browned');
-    await expectState(page, 'arrows', '0');
+    await expectState(page, 'arrows', '');
     await expectState(page, 'oven', '0:burnt');
     await expectState(page, 'arrows', '');
     await push(page, 40);
     await expectState(page, 'result', 'failed:burnt');
   });
+
+  for (const { column, wish, before, after } of [
+    { column: 0, wish: 'half', before: 'raw', after: 'done' },
+    { column: 2, wish: 'browned', before: 'done', after: 'burnt' },
+  ]) {
+    test(`der Pfeil richtet sich nach dem Wunsch: ${wish}`, async ({ page }) => {
+      test.slow();
+      await start(page, column);
+      await expectState(page, 'wish', wish);
+      await page.keyboard.press(column === 0 ? 'ArrowLeft' : 'ArrowRight');
+      await expectState(page, 'toppings', '1');
+      for (let i = column; i < 3; i++) await page.keyboard.press('ArrowRight');
+      await expectState(page, 'wishes', `0:${wish}`);
+      await expectState(page, 'oven', `0:${before}`);
+      await expectState(page, 'arrows', '');
+      await expectState(page, 'oven', `0:${wish}`);
+      await expectState(page, 'arrows', '0');
+      await expectState(page, 'oven', `0:${after}`);
+      await expectState(page, 'arrows', '');
+    });
+  }
 
   test('ein Tipp auf die Pizza beendet ein Ziehen, dessen Loslassen verloren ging', async ({
     page,
@@ -409,6 +467,95 @@ test.describe('Ofen', () => {
     // Ein zweiter Finger zieht, während der erste auf der Pizza liegt.
     await send('pointerdown', await columnX(page, 0.4), 400, 7, false);
     await expectBaseNear(page, 0.4);
+  });
+});
+
+test.describe('Bestellung', () => {
+  const intoOven = async (page: Page) => {
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+  };
+  const serve = (page: Page, slot = 0) =>
+    drag(page, [336, 525 - slot * 150], [376, 525 - slot * 150]);
+
+  test('alles richtig: Zettel zählt mit, der Nächste bestellt, Ergebnis ist perfekt', async ({
+    page,
+  }, info) => {
+    test.slow();
+    await startOrder(page, ['tomato', 'cheese', 'tomato']);
+    await expectState(page, 'order', 'tomato:1/2 cheese:0/1');
+    await expectState(page, 'order', 'tomato:2/2 cheese:1/1');
+    await page.screenshot({ path: info.outputPath('zettel.png') });
+    await intoOven(page);
+    await expectState(page, 'wishes', '0:done');
+    await expectState(page, 'order', 'tomato:0/1 mushroom:0/1');
+    await expectState(page, 'wish', 'half');
+    await expectState(page, 'arrows', '0');
+    await serve(page);
+    await expectState(page, 'result', 'sold:done');
+    await expectState(page, 'review', 'perfect');
+    await page.screenshot({ path: info.outputPath('perfekt.png') });
+    // Rund 2 Sekunden sichtbar, und das Spiel läuft weiter.
+    await page.waitForTimeout(1200);
+    await expectState(page, 'review', 'perfect');
+    await expectState(page, 'review', '');
+    await giveBase(page);
+  });
+
+  test('Fehler und andere Backstufe: verkauft, und das Ergebnis nennt sie', async ({
+    page,
+  }, info) => {
+    test.slow();
+    await startOrder(page, ['tomato', 'cheese', 'bacon', 'cheese']);
+    await expectState(page, 'order', 'tomato:1/2 cheese:2/1 bacon:1/0');
+    await page.screenshot({ path: info.outputPath('fehler.png') });
+    await intoOven(page);
+    await expectState(page, 'oven', '0:half');
+    await serve(page);
+    await expectState(page, 'result', 'sold:half');
+    await expectState(page, 'review', 'missing:tomato:1 extra:cheese:1 wrong:bacon:1 stage');
+    await page.screenshot({ path: info.outputPath('ergebnis.png') });
+  });
+
+  test('roh ist sie gescheitert, auch wenn alle Zutaten stimmen', async ({ page }) => {
+    await startOrder(page, ['tomato', 'cheese', 'tomato']);
+    await expectState(page, 'order', 'tomato:2/2 cheese:1/1');
+    await intoOven(page);
+    await serve(page);
+    await expectState(page, 'result', 'failed:raw');
+    await expectState(page, 'review', 'stage');
+  });
+
+  test('nach dem Überladen wartet derselbe Kunde', async ({ page }) => {
+    test.slow();
+    await startOrder(page, Array<Kind>(9).fill('bacon'));
+    await expectState(page, 'overloaded', 'true');
+    await expectState(page, 'overloaded', 'false');
+    await expectState(page, 'order', 'tomato:0/2 cheese:0/1');
+    await expectState(page, 'wish', 'done');
+  });
+
+  test('von drei Pizzen geht die zweite zuerst, die vierte behält ihren Zettel', async ({
+    page,
+  }, info) => {
+    test.slow();
+    await start(page);
+    for (let slot = 0; slot < 4; slot++) {
+      if (slot > 0) await giveBase(page);
+      await expectState(page, 'toppings', '1');
+      if (slot < 3) {
+        await intoOven(page);
+        await expectState(page, 'toppings', '0');
+      }
+    }
+    await expectState(page, 'wishes', '0:done 1:done 2:done');
+    await intoOven(page);
+    await expectState(page, 'base', '2.00');
+    await expectState(page, 'toppings', '1');
+    await page.screenshot({ path: info.outputPath('voll.png') });
+    await serve(page, 1);
+    await expectState(page, 'wishes', '0:done 2:done');
+    await expectState(page, 'review', /missing/);
   });
 });
 

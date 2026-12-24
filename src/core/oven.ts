@@ -1,4 +1,5 @@
-import type { Ingredient } from './round';
+import type { Ingredient } from './ingredients';
+import { reviewPizza, type Order, type Review } from './order';
 
 export const OVEN_SLOTS = 3;
 export const STAGE_MS = 4000;
@@ -10,12 +11,14 @@ export interface BakingPizza {
   /** Platz im Ofen, 0 bis 2. */
   readonly slot: number;
   readonly toppings: readonly Ingredient[];
+  readonly order: Order;
   bakedMs: number;
 }
 
 export interface TakenOut {
   readonly stage: Stage;
   readonly sold: boolean;
+  readonly review: Review;
 }
 
 export function stageOf(pizza: BakingPizza): Stage {
@@ -28,10 +31,10 @@ export class Oven {
   private nextId = 0;
 
   /** Liefert null, wenn kein Platz frei ist. */
-  insert(toppings: readonly Ingredient[]): BakingPizza | null {
+  insert(toppings: readonly Ingredient[], order: Order): BakingPizza | null {
     for (let slot = 0; slot < OVEN_SLOTS; slot++) {
       if (this.pizzas.some((pizza) => pizza.slot === slot)) continue;
-      const pizza = { id: this.nextId++, slot, toppings, bakedMs: 0 };
+      const pizza = { id: this.nextId++, slot, toppings, order, bakedMs: 0 };
       this.pizzas.push(pizza);
       return pizza;
     }
@@ -47,6 +50,10 @@ export class Oven {
     if (!pizza) return null;
     this.pizzas = this.pizzas.filter((candidate) => candidate !== pizza);
     const stage = stageOf(pizza);
-    return { stage, sold: stage !== 'raw' && stage !== 'burnt' };
+    return {
+      stage,
+      sold: stage !== 'raw' && stage !== 'burnt',
+      review: reviewPizza(pizza.order, pizza.toppings, stage),
+    };
   }
 }
