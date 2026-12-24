@@ -67,7 +67,7 @@ export class SliceScene extends ShovelScene {
   slice(from: any, to: any) {
     for (const item of [...this.round.falling]) {
       const view = this.falling.get(item.id);
-      if (!view || view.y < 118 || view.y > TOP + 10) continue;
+      if (!view || view.y < 118 || view.y > (this.sliceBottom ?? TOP + 10)) continue;
       if (distance(view.x, view.y, from, to) > HIT) continue;
       this.round.falling = this.round.falling.filter((other: any) => other !== item);
       this.cut(item.kind, view, Math.abs(to.x - from.x) > Math.abs(to.y - from.y));
@@ -170,6 +170,6 @@ export class SliceScene extends ShovelScene {
     const { root } = this.pizza;
     this.bake(round.release());
     root.setDepth(6);
-    this.time.delayedCall(190, () => root.active && root.setDepth(1));
+    this.time.delayedCall(190, () => root.active && root.setDepth(this.ovenDepth ?? 1));
   }
 }
