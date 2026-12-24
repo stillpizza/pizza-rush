@@ -12,7 +12,7 @@ const SLOT_WIDTH = 94;
 const FIRST_SLOT_X = 54;
 const PIZZA_Y = 650;
 /** Rechts vom letzten Platz liegt die Schaufel. */
-const SHOVEL = { x: 336, y: 666, edge: 289 };
+const SHOVEL = { x: 336, y: 666, edge: 289, top: 618 };
 /** So weit muss eine Pizza nach oben geschoben werden, um den Ofen zu verlassen. */
 const PUSH_OUT = PIZZA_SIZE[0] / 2;
 /** Bewegt sich der Finger weniger, ist es ein Tipp und kein Schieben. */
@@ -79,6 +79,8 @@ export class OvenView {
   press(event: PointerEvent, point: Point): boolean {
     if (point.y < TOP || point.y >= BOTTOM) return false;
     if (point.x > SHOVEL.edge) {
+      // Darüber ist nichts zu sehen, dort beginnt ein Wisch.
+      if (point.y < SHOVEL.top) return false;
       this.useShovel();
       return true;
     }

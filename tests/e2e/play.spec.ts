@@ -106,37 +106,59 @@ async function makeDough(page: Page): Promise<void> {
   await expectState(page, 'sauce', 'true');
 }
 
-/** Wartet, bis eine passende Zutat gut sichtbar ist, und liefert ihren Ort. */
-const waitForFlying = (page: Page, kind?: Kind): Promise<Point> =>
-  page.evaluate(
-    (kind) =>
+/**
+ * Wartet, bis eine passende Zutat gut sichtbar ist, und liefert ihren Ort. Auf Wunsch wischt sie im
+ * selben Schritt hindurch: Bis zu einem zweiten Aufruf wäre die Zutat auf langsamen Rechnern weitergeflogen.
+ */
+async function waitForFlying(page: Page, kind?: Kind, swipe = false): Promise<Point> {
+  const box = (await page.locator('canvas').boundingBox())!;
+  return page.evaluate(
+    ([kind, swipe, box]) =>
       new Promise<[number, number]>((resolve, reject) => {
         const end = Date.now() + 20_000;
+        const send = (type: string, x: number, y: number, buttons: number) =>
+          window.dispatchEvent(
+            new PointerEvent(type, {
+              clientX: box.x + (x / 390) * box.width,
+              clientY: box.y + (y / 844) * box.height,
+              buttons,
+              pointerId: 99,
+              isPrimary: true,
+            }),
+          );
         const look = () => {
-          for (const entry of (document.documentElement.dataset.flying ?? '').split(' ')) {
-            const [, name, x, y] = entry.split(':');
+          const entries = (document.documentElement.dataset.flying ?? '').split(' ');
+          const mold = entries.find((entry) => entry.includes(':mold:'))?.split(':');
+          for (const entry of entries) {
+            const [, name, left, top] = entry.split(':');
             if (!name || (kind ? name !== kind : name === 'mold')) continue;
-            if (Number(y) > 200 && Number(y) < 520) return resolve([Number(x), Number(y)]);
+            const [x, y] = [Number(left), Number(top)];
+            if (y <= 200 || y >= 520) continue;
+            // Schimmel dicht daneben würde die Pizza verderben.
+            if (
+              name !== 'mold' &&
+              mold &&
+              Math.hypot(Number(mold[2]) - x, Number(mold[3]) - y) < 90
+            )
+              continue;
+            if (swipe) {
+              send('pointerdown', x - 40, y, 1);
+              send('pointermove', x + 40, y, 1);
+              send('pointerup', x + 40, y, 0);
+            }
+            return resolve([x, y]);
           }
           if (Date.now() > end) return reject(new Error('Keine passende Zutat'));
           requestAnimationFrame(look);
         };
         look();
       }),
-    kind,
+    [kind, swipe, box] as const,
   );
+}
 
 /** Wischt schnell durch die nächste passende Zutat. */
-async function sliceNext(page: Page, kind?: Kind): Promise<void> {
-  const [x, y] = await waitForFlying(page, kind);
-  // Senkrecht, denn dorthin bewegt sie sich bis zum Wischen noch ein Stück.
-  await strokeAtOnce(page, [
-    [
-      [x, y - 80],
-      [x, y + 60],
-    ],
-  ]);
-}
+const sliceNext = (page: Page, kind?: Kind) => waitForFlying(page, kind, true);
 
 /** Belegt den Boden mit so vielen Zutaten. */
 async function slice(page: Page, kinds: readonly (Kind | undefined)[]): Promise<void> {
@@ -163,6 +185,28 @@ function push(page: Page, dy: number, { slot = 0, dx = 0 } = {}): Promise<void> 
 
 const serve = (page: Page, slot = 0) => push(page, -60, { slot });
 
+/**
+ * Misst im Browser, wie lange jedes Ergebnis zu sehen ist. Nachsehen von außen wäre auf langsamen
+ * Rechnern zu spät. Liefert die Dauer des letzten Ergebnisses, sobald es verschwunden ist.
+ */
+async function watchReview(page: Page): Promise<() => Promise<number>> {
+  await page.evaluate(() => {
+    const { dataset } = document.documentElement;
+    const watch = { value: dataset.review ?? '', since: 0, lasted: 0 };
+    Object.assign(window, { watch });
+    new MutationObserver(() => {
+      const value = dataset.review ?? '';
+      if (value === watch.value) return;
+      if (watch.value) watch.lasted = performance.now() - watch.since;
+      Object.assign(watch, { value, since: performance.now() });
+    }).observe(document.documentElement, { attributeFilter: ['data-review'] });
+  });
+  return async () => {
+    await expectState(page, 'review', '');
+    return page.evaluate(() => (window as unknown as { watch: { lasted: number } }).watch.lasted);
+  };
+}
+
 test('startet per Tippen ohne Teig, und Zutaten fliegen', async ({ page }) => {
   await page.goto('./');
   await expectState(page, 'scene', 'start');
@@ -183,24 +227,38 @@ test('startet per Leertaste ohne Teig', async ({ page }) => {
 
 test.describe('Slicen', () => {
   test('ein Wisch lässt die Zutat erst auf fertigem Boden landen', async ({ page }, info) => {
-    await start(page);
+    await startOrder(page);
+    // Die Tomaten fliegen hier senkrecht: Ein Zug über die ganze Höhe trifft sie auch auf langsamen Rechnern.
     const swipe = async () => {
-      const [x, y] = await waitForFlying(page);
-      await drag(page, [x - 60, y + 10], [x + 60, y - 10]);
+      const [x] = await waitForFlying(page);
+      await drag(page, [x, 130], [x, 560]);
     };
-    // Der Finger kann knapp danebengehen, weil sie weiterfliegt. Dann noch einmal.
-    const count = async () => (await page.locator('html').getAttribute('data-toppings'))!;
     await swipe();
-    await swipe();
-    expect(await count()).toBe('0');
+    await expectState(page, 'toppings', '0');
     await makeDough(page);
-    await expect(async () => {
-      await swipe();
-      expect(Number(await count())).toBeGreaterThan(0);
-    }).toPass({ timeout: 15_000 });
+    await swipe();
+    await expectState(page, 'toppings', /^[1-9]$/);
     await page.screenshot({ path: info.outputPath('wisch.png') });
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath('belegt.png') });
+  });
+
+  test('ein Wisch darf direkt über der Schaufel beginnen', async ({ page }) => {
+    await startOrder(page);
+    await makeDough(page);
+    await slice(page, [undefined]);
+    await expect(async () => {
+      const [x, y] = await waitForFlying(page);
+      await strokeAtOnce(page, [
+        [
+          [330, 600],
+          [x, y + 40],
+          [x, y - 60],
+        ],
+      ]);
+      await expectState(page, 'toppings', /^[2-9]$/, 500);
+    }).toPass({ timeout: 15_000 });
+    await expectState(page, 'oven', '');
   });
 
   test('ein ruhender Finger trifft nichts', async ({ page }) => {
@@ -440,14 +498,13 @@ test.describe('Bestellung', () => {
     await expectState(page, 'wishes', '0:done');
     await expectState(page, 'order', /:0\/\d \w+:0\/\d/);
     await expectState(page, 'arrows', '0');
+    const shownFor = await watchReview(page);
     await serve(page);
     await expectState(page, 'result', 'sold:done');
     await expectState(page, 'review', 'perfect');
     await page.screenshot({ path: info.outputPath('perfekt.png') });
     // Rund 2 Sekunden sichtbar, und das Spiel läuft weiter.
-    await page.waitForTimeout(1200);
-    await expectState(page, 'review', 'perfect');
-    await expectState(page, 'review', '');
+    expect(await shownFor()).toBeGreaterThan(1800);
     await makeDough(page);
   });
 
@@ -487,11 +544,11 @@ test.describe('Bestellung', () => {
     await expectState(page, 'wishes', '0:done 2:half');
     await expectState(page, 'review', /^missing:mushroom:1/);
     // Das nächste Ergebnis ersetzt das erste sofort und bleibt selbst 2 Sekunden stehen.
+    const shownFor = await watchReview(page);
     await serve(page, 0);
     await expectState(page, 'review', /^missing:tomato:1 missing:cheese:1/);
-    await page.waitForTimeout(1200);
-    await expectState(page, 'review', /^missing:tomato:1 missing:cheese:1/);
     await page.screenshot({ path: info.outputPath('ersetzt.png') });
+    expect(await shownFor()).toBeGreaterThan(1800);
     await tap(page, SHOVEL);
     await expectState(page, 'wishes', '2:half 0:half');
   });
@@ -544,7 +601,7 @@ test.describe('Arbeitsfläche', () => {
   });
 
   test('ein zweiter Finger wischt, während der erste die Kelle hält', async ({ page }) => {
-    await start(page);
+    await startOrder(page);
     await makeDough(page);
     const send = async (type: string, point: Point, pointerId: number, isPrimary: boolean) => {
       const [clientX, clientY] = await at(page, point);
