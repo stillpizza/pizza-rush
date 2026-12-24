@@ -1,0 +1,1 @@
+import"./PlayScene-DNAgx2kD.js";import{n as e,t}from"./start-CEdONpM4.js";t(e,`A: Auffangen`,[`Boden wie bisher vorbereiten und auf die Spalten ziehen.`,`Bewege ihn unter die bestellten Zutaten.`,`Tippe auf die <b>Schaufel</b>: Die Pizza kommt aus jeder Spalte in den Ofen.`]);
