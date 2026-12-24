@@ -25,31 +25,31 @@ describe('Teigballen ablegen', () => {
 describe('Teig ausrollen', () => {
   test.each<[number, DoughStage]>([
     [0, 'ball'],
-    [2, 'ball'],
-    [3, 'half'],
-    [5, 'half'],
-    [6, 'full'],
-    [9, 'full'],
+    [1, 'ball'],
+    [2, 'half'],
+    [3, 'full'],
+    [5, 'full'],
   ])('nach %i Tipps: %s', (taps, stage) => {
     const dough = rolled(taps);
     expect(dough.stage).toBe(stage);
-    expect(dough.taps).toBe(Math.min(6, taps));
+    expect(dough.taps).toBe(Math.min(3, taps));
     expect(dough.take()).toBe(false);
   });
 });
 
 describe('Tomatensauce', () => {
   test('macht den ausgerollten Teig sofort fertig', () => {
-    const dough = rolled(6);
-    dough.addSauce();
+    const dough = rolled(3);
+    expect(dough.addSauce()).toBe(true);
+    expect(dough.addSauce()).toBe(false);
     expect(dough.sauced).toBe(true);
     expect(dough.take()).toBe(true);
     expect(dough.present).toBe(false);
   });
 
-  test.each([0, 2, 3, 5])('nicht auf Teig mit %i Tipps', (taps) => {
+  test.each([0, 1, 2])('nicht auf Teig mit %i Tipps', (taps) => {
     const dough = rolled(taps);
-    dough.addSauce();
+    expect(dough.addSauce()).toBe(false);
     expect(dough.sauced).toBe(false);
     expect(dough.taps).toBe(taps);
   });

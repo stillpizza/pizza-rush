@@ -13,17 +13,17 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 ## Arbeitsfläche
 
 - Ganz unten liegt waagerecht die Arbeitsfläche, von links nach rechts: eine geöffnete Dose Tomatensauce mit Kelle, ein Bereich zum Ausrollen und eine Teigballenbox.
-- Der Spieler zieht einen Teigballen aus der Box in diesen Bereich und tippt ihn mehrfach an. Mit jedem Antippen wird der Teig weiter ausgerollt.
+- Der Spieler zieht einen Teigballen aus der Box in diesen Bereich und tippt ihn dreimal an. Mit jedem Antippen wird der Teig weiter ausgerollt.
 - Stufe 1: noch ein Ballen. Stufe 2: flach und rund, aber nur halb so groß und ohne Rand. Stufe 3: vollständig ausgerollt, mit Rand.
 - Dann zieht er die gefüllte Kelle aus der Dose zum Teig. Sobald sie ihn erreicht, ist die Sauce fertig verteilt.
 - Erst mit Sauce kann der Spieler den Boden belegen. Er bleibt dabei liegen. Von selbst kommt kein neuer Boden.
 
 ## Ofen
 
-- Der Ofen liegt quer über der Arbeitsfläche. Ist die Pizza fertig belegt, tippt der Spieler auf die Pizzaschaufel daneben, und sie kommt hinein.
+- Der Ofen liegt quer über der Arbeitsfläche. Ist die Pizza fertig belegt, zieht der Spieler die Pizzaschaufel von daneben auf die Pizza, und sie kommt hinein.
 - Sie backt, solange er sie liegen lässt, und durchläuft fünf Stufen: roh, halbfertig, fertig, gut gebräunt, verkohlt.
 - Währenddessen belegt er schon die nächste Pizza. Im Ofen können mehrere Pizzen gleichzeitig backen.
-- Die Pizza verändert ihr Aussehen, und ein Symbol an jeder Pizza zeigt ihren Bräunungsgrad.
+- Die Pizza verändert ihr Aussehen, und ein Symbol an jeder Pizza zeigt ihren Bräunungsgrad. Über jedem belegten Platz steht oben im Bild zusätzlich eine Backleiste, denn beim Wischen verdeckt die Hand oft den Ofen.
 - Hat eine Pizza die gewünschte Backstufe, fordert ein blinkender Pfeil dazu auf, sie nach oben zum Kunden zu schieben. Doppeltes Antippen geht genauso. So wird die Bestellung abgefertigt.
 
 ## Verkauf
@@ -62,6 +62,7 @@ Liegt zu viel auf dem Pizzaboden, ist der Versuch sofort gescheitert: Die Pizza 
 
 ## Rahmen
 
+- Jeder Handgriff geht auf zwei Arten: ziehen oder wischen, oder doppelt antippen.
 - Handgriffe sind kurz: ein Zug oder ein paar schnelle Tipps. Wiederholte Kreisbewegungen haben wir ausprobiert, sie dauern zu lange und machen keinen Spaß.
 - Gespielt wird auf dem Handy im Hochformat und am Desktop. Start auf Deutsch, weitere Sprachen später.
 - Grafiken entstehen mit einem Bildgenerator, Geschmacksfragen klären wir über spielbare Varianten.

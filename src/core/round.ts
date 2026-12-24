@@ -87,8 +87,13 @@ export class Round {
 
   /** Wischt von einem Punkt zum nächsten und liefert, was dabei getroffen wurde. */
   slice(from: Point, to: Point): Slice[] {
+    return this.cut(this.flying.filter((item) => isHit(item, from, to)));
+  }
+
+  /** Schneidet diese Zutaten der Reihe nach, bis die Pizza verloren ist. */
+  cut(items: readonly Flying[]): Slice[] {
     const slices: Slice[] = [];
-    for (const item of this.flying.filter((candidate) => isHit(candidate, from, to))) {
+    for (const item of items) {
       const { kind } = item;
       this.flying = this.flying.filter((other) => other !== item);
       const landed = kind !== 'mold' && this.dough.ready;

@@ -7,7 +7,7 @@ Beschreibt, was Pizzen kosten und einbringen, wie sich das Konto des Spielers ä
 ## Requirements
 
 ### Requirement: Konto anzeigen
-Der Spieler SHALL ein Konto in ganzen Euro haben, das mit 20 € beginnt und immer oben im Bild steht.
+Der Spieler SHALL ein Konto in ganzen Euro haben, das mit 20 € beginnt und immer oben rechts im Bild steht.
 
 #### Scenario: Spielbeginn
 - **WHEN** das Spiel beginnt
@@ -15,7 +15,7 @@ Der Spieler SHALL ein Konto in ganzen Euro haben, das mit 20 € beginnt und imm
 
 #### Scenario: Änderung
 - **WHEN** sich das Konto ändert
-- **THEN** zeigt es sofort den neuen Stand, und daneben ist kurz der Betrag zu sehen, zum Beispiel „−1 €“ oder „+13 €“
+- **THEN** zeigt es sofort den neuen Stand, und darunter ist kurz der Betrag zu sehen, zum Beispiel „−1 €“ oder „+13 €“
 
 ### Requirement: Boden und Zutaten kosten Geld
 Ein Boden SHALL 2 € kosten, sobald sein Teigballen im Ausrollbereich liegt, und jede Zutat 1 €, sobald sie auf der Pizza landet.

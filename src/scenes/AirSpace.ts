@@ -1,5 +1,13 @@
 import type { GameObjects, Scene } from 'phaser';
-import { FIELD, positionOf, type FlyingKind, type Point } from '../core/flight';
+import { DoubleTap, Press } from '../core/doubleTap';
+import {
+  FIELD,
+  itemAt,
+  positionOf,
+  type Flying,
+  type FlyingKind,
+  type Point,
+} from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
 import type { Round, Slice } from '../core/round';
 import { ICONS } from './look';
@@ -8,6 +16,8 @@ import { PIZZA_SPOT, TOPPING_SIZE, toppingSpot } from './pizza';
 const ICON_SIZE = 48;
 /** Kleinere Bewegungen sind das Zittern eines ruhenden Fingers. */
 const MIN_MOVE = 4;
+/** So weit darf der zweite Tipp neben dem ersten liegen. */
+const SAME_SPOT = 60;
 const TRAIL_MS = 140;
 const SPLIT_MS = 110;
 const DROP_MS = 260;
@@ -18,11 +28,20 @@ interface TrailPoint extends Point {
   time: number;
 }
 
+interface Swipe {
+  /** Bis hierher ist schon geschnitten. */
+  from: Point;
+  press: Press;
+  /** Die Zutat, auf die der Finger aufgesetzt hat. */
+  item: Flying | null;
+}
+
 /** Die freie Fläche: fliegende Zutaten, Wischspur und Hälften, die auf die Pizza fallen. */
 export class AirSpace {
   private readonly views = new Map<number, GameObjects.Text>();
-  /** Finger, die gerade wischen, mit der Stelle, bis zu der schon geschnitten ist. */
-  private readonly swipes = new Map<number, Point>();
+  private readonly swipes = new Map<number, Swipe>();
+  private readonly doubleTap = new DoubleTap<Flying>();
+  private lastTap: Point = { x: 0, y: 0 };
   private trails: TrailPoint[][] = [];
   private readonly current = new Map<number, TrailPoint[]>();
   private readonly trail: GameObjects.Graphics;
@@ -39,21 +58,32 @@ export class AirSpace {
     this.trail = scene.add.graphics().setDepth(6);
   }
 
-  press(pointer: number, point: Point): void {
-    this.swipes.set(pointer, point);
+  press({ pointerId: pointer, timeStamp }: PointerEvent, point: Point): void {
+    this.swipes.set(pointer, {
+      from: point,
+      press: new Press(point, timeStamp),
+      item: this.itemAt(point, timeStamp),
+    });
     const points = [{ ...point, time: this.scene.time.now }];
     this.current.set(pointer, points);
     this.trails.push(points);
   }
 
   move(pointer: number, point: Point): void {
-    const from = this.swipes.get(pointer);
-    if (!from || Math.hypot(point.x - from.x, point.y - from.y) < MIN_MOVE) return;
-    this.swipes.set(pointer, point);
+    const swipe = this.swipes.get(pointer);
+    if (!swipe) return;
+    const { from } = swipe;
+    swipe.press.move(point);
+    // Ein leicht verrutschter Tipp schneidet nicht. Wird es ein Wisch, zählt er ab dem Aufsetzpunkt.
+    if (swipe.press.isTap || Math.hypot(point.x - from.x, point.y - from.y) < MIN_MOVE) return;
+    swipe.from = point;
     this.current.get(pointer)?.push({ ...point, time: this.scene.time.now });
-    const slices = this.round.slice(from, point);
-    if (slices.length === 0) return;
     const across = Math.abs(point.x - from.x) > Math.abs(point.y - from.y);
+    this.show(this.round.slice(from, point), across);
+  }
+
+  private show(slices: Slice[], across: boolean): void {
+    if (slices.length === 0) return;
     // Die Zutaten dieses Zugs liegen schon in der Runde, die erste davon an dieser Stelle.
     let index = this.round.toppings.length - slices.filter((slice) => slice.landed).length;
     for (const slice of slices) this.cut(slice, across, slice.landed ? index++ : null);
@@ -62,8 +92,23 @@ export class AirSpace {
 
   release(pointer: number, point: Point | null): void {
     if (point) this.move(pointer, point);
+    const swipe = this.swipes.get(pointer);
     this.swipes.delete(pointer);
     this.current.delete(pointer);
+    if (!point || !swipe?.item || !swipe.press.isTap) return;
+    const { item, press } = swipe;
+    this.lastTap = press.start;
+    // Inzwischen kann sie ein anderer Finger geschnitten haben.
+    if (!this.round.flying.includes(item)) return;
+    if (this.doubleTap.tap(item, press.time)) this.show(this.round.cut([item]), true);
+  }
+
+  /** Beim zweiten Tipp an derselben Stelle zählt die Zutat des ersten, auch wenn sie weitergeflogen ist. */
+  private itemAt(point: Point, time: number): Flying | null {
+    const first = this.doubleTap.pending(time);
+    const near = Math.hypot(point.x - this.lastTap.x, point.y - this.lastTap.y) <= SAME_SPOT;
+    if (first && near && this.round.flying.includes(first)) return first;
+    return itemAt(this.round.flying, point);
   }
 
   releaseAll(): void {

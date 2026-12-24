@@ -5,6 +5,7 @@ import { Round, type LostReason, type Served } from '../core/round';
 import { t } from '../texts';
 import { AirSpace } from './AirSpace';
 import { showGameOver } from './gameOver';
+import { BakeBars } from './BakeBars';
 import { FONT } from './look';
 import { MoneyView } from './MoneyView';
 import { OrderSlip } from './OrderSlip';
@@ -21,6 +22,7 @@ export class PlayScene extends Scene {
   private round!: Round;
   private air!: AirSpace;
   private oven!: OvenView;
+  private bars!: BakeBars;
   private work!: WorkSurface;
   private slip!: OrderSlip;
   private money!: MoneyView;
@@ -63,7 +65,13 @@ export class PlayScene extends Scene {
       () => this.shovel(),
       (pizza, served) => this.showServed(pizza, served),
     );
-    this.work = new WorkSurface(this, this.round, () => this.money.alarm());
+    this.bars = new BakeBars(this, this.round);
+    this.work = new WorkSurface(
+      this,
+      this.round,
+      () => this.money.alarm(),
+      () => this.oven.useShovel(),
+    );
     this.add.rectangle(width / 2, HEADER_HEIGHT / 2, width, HEADER_HEIGHT, 0x5c150b).setDepth(3);
     this.slip = new OrderSlip(this);
     this.money = new MoneyView(this, this.round);
@@ -85,6 +93,7 @@ export class PlayScene extends Scene {
     }
     this.air.update();
     this.oven.update();
+    this.bars.update();
     this.work.update();
     this.money.update();
     if (this.round.over && this.overSince === null) {
@@ -111,6 +120,7 @@ export class PlayScene extends Scene {
       lost: round.lost ?? '',
       oven: oven.pizzas.map((pizza) => `${pizza.slot}:${stageOf(pizza)}`).join(' '),
       arrows: this.oven.arrows,
+      bars: this.bars.key,
       result: this.result,
       order: this.slip.key,
       wish: round.order.stage,
@@ -144,8 +154,8 @@ export class PlayScene extends Scene {
         this.air.releaseAll();
       }
       const point = this.pointAt(event);
-      if (this.oven.press(event, point) || this.work.press(event.pointerId, point)) return;
-      this.air.press(event.pointerId, point);
+      if (this.oven.press(event, point) || this.work.press(event, point)) return;
+      this.air.press(event, point);
     };
     const move = (event: PointerEvent) => {
       // Das Loslassen kann verloren gehen, etwa bei einem Fensterwechsel oder Anruf.
@@ -197,11 +207,12 @@ export class PlayScene extends Scene {
     });
   }
 
-  private shovel(): void {
+  private shovel(): boolean {
     const pizza = this.round.shovel();
-    if (!pizza) return;
+    if (!pizza) return false;
     this.oven.insert(pizza);
     this.showOrder();
+    return true;
   }
 
   private showServed(pizza: BakingPizza, served: Served): void {

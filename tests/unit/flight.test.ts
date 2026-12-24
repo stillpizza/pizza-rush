@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   FIELD,
   isHit,
+  itemAt,
   MOLD_GAP,
   positionOf,
   Thrower,
@@ -28,32 +29,42 @@ const at = (item: Flying, age: number) => positionOf({ ...item, age });
 describe('Zutaten fliegen in Bögen', () => {
   test('100 Zutaten bleiben zwischen den Rändern, dem Zettel und dem Ofen', () => {
     for (const item of throwMany(100).flat()) {
-      expect(item.duration).toBeGreaterThanOrEqual(2400);
+      expect(item.duration).toBeGreaterThanOrEqual(2000);
       expect(item.duration).toBeLessThanOrEqual(3001);
       const peak = at(item, item.duration / 2).y;
       expect(peak).toBeGreaterThan(FIELD.top + 40);
       expect(peak).toBeLessThan(FIELD.bottom - 100);
       for (const age of [0, item.duration]) {
         const { x, y } = at(item, age);
-        expect(x).toBeGreaterThanOrEqual(50);
-        expect(x).toBeLessThanOrEqual(340);
+        expect(x).toBeGreaterThanOrEqual(40);
+        expect(x).toBeLessThanOrEqual(350);
         expect(y).toBeGreaterThan(FIELD.bottom + 30);
       }
     }
   });
 
-  test('ein oder zwei je Wurf, und zwei bleiben in getrennten Hälften', () => {
+  test('nutzen alle drei Drittel und fliegen unterschiedlich hoch', () => {
+    const peaks = throwMany(100)
+      .flat()
+      .map((item) => at(item, item.duration / 2));
+    expect(new Set(peaks.map(({ x }) => Math.floor(x / 130)))).toEqual(new Set([0, 1, 2]));
+    const height = FIELD.bottom - FIELD.top;
+    expect(peaks.some(({ y }) => y > FIELD.top + height / 2)).toBe(true);
+    expect(peaks.some(({ y }) => y < FIELD.top + height / 4)).toBe(true);
+  });
+
+  test('zwei oder drei je Wurf, und jede bleibt in ihrem Drittel', () => {
     const throws = throwMany(100);
-    expect(new Set(throws.map((items) => items.length))).toEqual(new Set([1, 2]));
-    for (const [first, second] of throws) {
-      if (!second) continue;
-      for (let age = 0; age < 3000; age += 100) {
-        expect(Math.abs(at(first!, age).x - at(second, age).x)).toBeGreaterThan(50);
+    expect(new Set(throws.map((items) => items.length))).toEqual(new Set([2, 3]));
+    for (const items of throws) {
+      for (let age = 0; age < 2000; age += 100) {
+        const xs = items.map((item) => at(item, age).x).sort((a, b) => a - b);
+        for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThan(50);
       }
     }
   });
 
-  test('der nächste Wurf kommt nach 1,15 bis 1,55 Sekunden', () => {
+  test('der nächste Wurf kommt nach 1 bis 1,3 Sekunden', () => {
     const thrower = new Thrower(seeded());
     let last = 0;
     for (let time = 10; time < 60_000; time += 10) {
@@ -95,10 +106,10 @@ describe('Zutaten fliegen in Bögen', () => {
   });
 });
 
-test('zwischen zwei Mal Schimmel fliegen immer 6 bis 10 Zutaten', () => {
+test('zwischen zwei Mal Schimmel fliegen immer 13 bis 20 Zutaten', () => {
   const gaps: number[] = [];
   let gap = 0;
-  for (const { kind } of throwMany(230).flat()) {
+  for (const { kind } of throwMany(500).flat()) {
     if (kind !== 'mold') gap++;
     else {
       gaps.push(gap);
@@ -108,6 +119,23 @@ test('zwischen zwei Mal Schimmel fliegen immer 6 bis 10 Zutaten', () => {
   expect(gaps.length).toBeGreaterThan(15);
   expect(Math.min(...gaps)).toBe(MOLD_GAP.min);
   expect(Math.max(...gaps)).toBe(MOLD_GAP.max);
+});
+
+describe('Tipp auf eine Zutat', () => {
+  const left = flying('tomato', 100);
+  const right = flying('cheese', 150);
+  const { y } = positionOf(left);
+
+  test('trifft die nächste in Reichweite', () => {
+    expect(itemAt([left, right], { x: 118, y })).toBe(left);
+    expect(itemAt([left, right], { x: 132, y })).toBe(right);
+    expect(itemAt([left, right], { x: 100, y: y + 60 })).toBeNull();
+  });
+
+  test('nicht hinter dem Ofen', () => {
+    const hidden = { ...left, age: 0 };
+    expect(itemAt([hidden], positionOf(hidden))).toBeNull();
+  });
 });
 
 describe('Treffer', () => {
