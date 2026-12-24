@@ -4,12 +4,11 @@ Stand: 23.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klär
 
 ## Spielkern
 
-- Zutaten fallen in mehreren Spalten von oben nach unten.
-- Der Spieler bewegt die ganze Zeit einen Pizzaboden zwischen den Spalten hin und her.
-- Was in der Spalte des Pizzabodens unten ankommt, landet von selbst auf der Pizza. Bleibt er dort stehen, werden es immer mehr Zutaten.
-- Ausweichen ist deshalb genauso wichtig wie Auffangen.
+- Zutaten fliegen in Bögen durch die freie Fläche.
+- Die Pizza liegt auf der Arbeitsfläche. Der Spieler wischt durch die Zutaten, die er braucht, und ihre Hälften fallen auf die Pizza.
+- Ab und zu fliegt Schimmel mit. Wer ihn trifft, verliert die Pizza.
 
-Es gibt kein Tippen im Takt. Die Ähnlichkeit zu Guitar Hero liegt nur in den Spalten und dem Fallen.
+Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegten Boden auf. Das Slicen hat im Vergleich mehr Spaß gemacht und macht den Weg zum Ofen einfach.
 
 ## Arbeitsfläche
 
@@ -17,15 +16,15 @@ Es gibt kein Tippen im Takt. Die Ähnlichkeit zu Guitar Hero liegt nur in den Sp
 - Der Spieler zieht einen Teigballen aus der Box in diesen Bereich und tippt ihn mehrfach an. Mit jedem Antippen wird der Teig weiter ausgerollt.
 - Stufe 1: noch ein Ballen. Stufe 2: flach und rund, aber nur halb so groß und ohne Rand. Stufe 3: vollständig ausgerollt, mit Rand.
 - Dann zieht er die gefüllte Kelle aus der Dose zum Teig. Sobald sie ihn erreicht, ist die Sauce fertig verteilt.
-- Erst mit Sauce kann der Spieler den Boden auf die Spalten mit den Zutaten ziehen. Von selbst kommt kein neuer Boden.
+- Erst mit Sauce kann der Spieler den Boden belegen. Er bleibt dabei liegen. Von selbst kommt kein neuer Boden.
 
 ## Ofen
 
-- Neben den Zutatenspalten gibt es eine weitere Spalte: den Ofen. Findet der Spieler die Pizza fertig belegt, bewegt er sie dorthin.
+- Der Ofen liegt quer über der Arbeitsfläche. Ist die Pizza fertig belegt, tippt der Spieler auf die Pizzaschaufel daneben, und sie kommt hinein.
 - Sie backt, solange er sie liegen lässt, und durchläuft fünf Stufen: roh, halbfertig, fertig, gut gebräunt, verkohlt.
 - Währenddessen belegt er schon die nächste Pizza. Im Ofen können mehrere Pizzen gleichzeitig backen.
 - Die Pizza verändert ihr Aussehen, und ein Symbol an jeder Pizza zeigt ihren Bräunungsgrad.
-- Ist eine Pizza fertig, fordert ein blinkender Pfeil dazu auf, sie nach rechts aus dem Ofen zu schieben. Doppeltes Antippen geht genauso. So wird die Bestellung abgefertigt.
+- Hat eine Pizza die gewünschte Backstufe, fordert ein blinkender Pfeil dazu auf, sie nach oben zum Kunden zu schieben. Doppeltes Antippen geht genauso. So wird die Bestellung abgefertigt.
 
 ## Verkauf
 
@@ -62,4 +61,4 @@ Liegt zu viel auf dem Pizzaboden, ist der Versuch sofort gescheitert: Die Pizza 
 
 - Wie viel kostet ein Fehler?
 - Womit startet das Konto, und was passiert bei null?
-- Wie wird es schwerer: Tempo, mehr Spalten, mehr Zutaten, mehr Bestellungen?
+- Wie wird es schwerer: Tempo, mehr Zutaten, mehr Schimmel, mehr Bestellungen?
