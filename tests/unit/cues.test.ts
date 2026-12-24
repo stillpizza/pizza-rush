@@ -1,0 +1,173 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import { CUES, type Cue, type CueDetail } from '../../src/core/cues';
+import type { Order } from '../../src/core/order';
+import { STAGE_MS } from '../../src/core/oven';
+import { LOST_MS, MAX_TOPPINGS, Round } from '../../src/core/round';
+import { bakeNext, flying, rollOut, run, seeded, sliceThrough } from './helpers';
+
+const TOMATO: Order = { items: [{ kind: 'tomato', count: 1 }], stage: 'done' };
+
+function listen() {
+  const heard: Cue[] = [];
+  const details: (CueDetail | undefined)[] = [];
+  const round = new Round(seeded(), (cue, detail) => {
+    heard.push(cue);
+    details.push(detail);
+  });
+  /** Liefert, was seit dem letzten Aufruf zu hören war. */
+  const since = () => {
+    details.length = 0;
+    return heard.splice(0);
+  };
+  return { round, since, details };
+}
+
+function prepare(round: Round): void {
+  round.placeDough();
+  rollOut(round.dough);
+  round.dough.addSauce();
+}
+
+describe('Handgriffe', () => {
+  test('Ablegen, drei Tipps und Sauce klingen je einmal, weitere Versuche nicht', () => {
+    const { round, since } = listen();
+    prepare(round);
+    expect(since()).toEqual(['place', 'tap1', 'tap2', 'tap3', 'sauce']);
+    round.placeDough();
+    round.dough.tap();
+    round.dough.addSauce();
+    expect(since()).toEqual([]);
+  });
+
+  test('jede Zutat hat ihren Klang, zwei auf einmal kommen nacheinander', () => {
+    const { round, since, details } = listen();
+    prepare(round);
+    since();
+    sliceThrough(round, ['tomato', 'mushroom', 'cheese', 'bacon']);
+    expect(since()).toEqual(['tomato', 'mushroom', 'cheese', 'bacon']);
+    round.cut([flying('tomato'), flying('cheese')]);
+    expect(details).toEqual([
+      { order: 0, missed: false },
+      { order: 1, missed: false },
+    ]);
+  });
+
+  test('ohne fertigen Boden klingt der Schnitt leiser, Schimmel gar nicht', () => {
+    const { round, since, details } = listen();
+    round.cut([flying('bacon')]);
+    expect(details).toEqual([{ order: 0, missed: true }]);
+    since();
+    round.cut([flying('mold')]);
+    expect(since()).toEqual([]);
+  });
+
+  test('nur eine belegte Pizza ist auf dem Weg in den Ofen zu hören', () => {
+    const { round, since } = listen();
+    prepare(round);
+    since();
+    round.shovel();
+    expect(since()).toEqual([]);
+    sliceThrough(round, ['tomato']);
+    round.shovel();
+    expect(since()).toEqual(['tomato', 'oven']);
+  });
+});
+
+describe('Ofen', () => {
+  test('die Glocke läutet einmal bei der gewünschten Stufe, danach meldet sich das Verkohlen', () => {
+    const { round, since, details } = listen();
+    round.order = TOMATO;
+    bakeNext(round, ['tomato']);
+    since();
+    run(round, 2 * STAGE_MS - 100);
+    expect(since()).toEqual([]);
+    run(round, 200);
+    expect(details).toEqual([{ slot: 0 }]);
+    expect(since()).toEqual(['ready']);
+    run(round, 2 * STAGE_MS - 200);
+    expect(since()).toEqual([]);
+    run(round, 2 * STAGE_MS);
+    expect(since()).toEqual(['burnt']);
+  });
+
+  test('jeder Platz meldet sich mit seiner Nummer', () => {
+    const { round, since, details } = listen();
+    for (let i = 0; i < 2; i++) {
+      round.order = TOMATO;
+      bakeNext(round, ['tomato']);
+    }
+    since();
+    run(round, 2 * STAGE_MS + 100);
+    expect(details).toEqual([{ slot: 0 }, { slot: 1 }]);
+  });
+});
+
+describe('Ergebnisse', () => {
+  test.each([
+    [0, 'failed'],
+    [1, 'sold'],
+    [2, 'tip'],
+    [3, 'sold'],
+    [4, 'failed'],
+  ] as const)('Stufe %i klingt nach „%s“', (stage, cue) => {
+    const { round, since } = listen();
+    round.order = TOMATO;
+    const pizza = bakeNext(round, ['tomato'])!;
+    pizza.bakedMs = stage * STAGE_MS;
+    since();
+    round.serve(pizza.id);
+    expect(since()).toEqual([cue]);
+  });
+
+  test('eine verlorene Pizza ist einmal zu hören', () => {
+    const { round, since } = listen();
+    prepare(round);
+    sliceThrough(round, Array(MAX_TOPPINGS).fill('cheese'));
+    since();
+    sliceThrough(round, ['cheese']);
+    run(round, LOST_MS);
+    expect(since()).toEqual(['cheese', 'lost']);
+    prepare(round);
+    since();
+    round.cut([flying('mold')]);
+    expect(since()).toEqual(['lost']);
+  });
+
+  test('zu wenig Geld warnt, das Spielende ist einmal zu hören', () => {
+    const { round, since } = listen();
+    round.order = TOMATO;
+    const pizza = bakeNext(round, ['tomato'])!;
+    round.money = 1;
+    since();
+    round.placeDough();
+    expect(since()).toEqual(['broke']);
+    round.serve(pizza.id);
+    run(round, 500);
+    expect(since()).toEqual(['failed', 'over']);
+  });
+});
+
+describe('Dateien', () => {
+  const folder = 'src/sounds/';
+  const files = readdirSync(folder);
+
+  test('zu jedem Ereignis gibt es genau einen Klang', () => {
+    expect(files.sort()).toEqual([...CUES, 'whoosh', 'land'].map((name) => `${name}.wav`).sort());
+  });
+
+  test('zusammen höchstens 1 MB, keiner übersteuert oder ist leer', () => {
+    let size = 0;
+    for (const file of files) {
+      const data = readFileSync(folder + file);
+      size += data.length;
+      let peak = 0;
+      for (let at = 44; at < data.length; at += 2) {
+        peak = Math.max(peak, Math.abs(data.readInt16LE(at)));
+      }
+      expect(peak, file).toBeGreaterThan(3000);
+      expect(peak, file).toBeLessThan(32000);
+    }
+    expect(size).toBeLessThan(1024 * 1024);
+  });
+});

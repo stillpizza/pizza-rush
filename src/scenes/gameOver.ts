@@ -1,9 +1,18 @@
 import type { Scene } from 'phaser';
+import type { Point } from '../core/flight';
 import { t } from '../texts';
 import { FONT } from './look';
+import { createSoundSwitch } from './soundSwitch';
 
-/** Endbild über dem laufenden Bild. Der Hinweis zum Neustart erscheint erst, wenn er auch wirkt. */
-export function showGameOver(scene: Scene, sold: number, restartAfterMs: number): void {
+/**
+ * Endbild über dem laufenden Bild. Der Hinweis zum Neustart erscheint erst, wenn er auch wirkt.
+ * Liefert die Prüfung des Schalters für die Geräusche.
+ */
+export function showGameOver(
+  scene: Scene,
+  sold: number,
+  restartAfterMs: number,
+): (point: Point) => boolean {
   const x = scene.scale.width / 2;
   const line = (y: number, text: string, size: number, color = '#ffe9c7') =>
     scene.add
@@ -17,4 +26,5 @@ export function showGameOver(scene: Scene, sold: number, restartAfterMs: number)
   line(408, `${t('over.sold')} ${sold}`, 24);
   const hint = line(468, t('over.restart'), 15, '#ffcf8a').setAlpha(0);
   scene.tweens.add({ targets: hint, alpha: 1, delay: restartAfterMs, duration: 200 });
+  return createSoundSwitch(scene, x, 555);
 }

@@ -1,7 +1,9 @@
 import { AUTO, Game, Scale } from 'phaser';
+import { speaker } from './sound';
 import { PlayScene } from './scenes/PlayScene';
 import { StartScene } from './scenes/StartScene';
 
+speaker.init();
 new Game({
   type: AUTO,
   parent: 'game',

@@ -1,4 +1,5 @@
 import { Renderer, Scenes, type GameObjects, type Scene } from 'phaser';
+import { speaker } from '../sound';
 import { DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
@@ -119,6 +120,7 @@ export class WorkSurface {
     if (!this.dough || !dough.ready || lost || toppings[index] !== kind) return;
     const { root } = this.dough;
     root.add(createTopping(this.scene, kind, index));
+    speaker.play('land');
     this.scene.tweens.add({ targets: root, scaleY: { from: 0.8, to: 1 }, duration: 110 });
   }
 

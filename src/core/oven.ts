@@ -1,3 +1,4 @@
+import { SILENT, type OnCue } from './cues';
 import type { Ingredient } from './ingredients';
 import { reviewPizza, type Order, type Review } from './order';
 
@@ -30,6 +31,8 @@ export class Oven {
   pizzas: BakingPizza[] = [];
   private nextId = 0;
 
+  constructor(private readonly onCue: OnCue = SILENT) {}
+
   /** Liefert null, wenn kein Platz frei ist. */
   insert(toppings: readonly Ingredient[], order: Order): BakingPizza | null {
     for (let slot = 0; slot < OVEN_SLOTS; slot++) {
@@ -42,7 +45,14 @@ export class Oven {
   }
 
   advance(ms: number): void {
-    for (const pizza of this.pizzas) pizza.bakedMs += ms;
+    for (const pizza of this.pizzas) {
+      const before = stageOf(pizza);
+      pizza.bakedMs += ms;
+      const stage = stageOf(pizza);
+      if (stage === before) continue;
+      if (stage === pizza.order.stage) this.onCue('ready', { slot: pizza.slot });
+      if (stage === 'burnt') this.onCue('burnt');
+    }
   }
 
   takeOut(id: number): TakenOut | null {

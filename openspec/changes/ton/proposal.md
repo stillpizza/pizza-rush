@@ -9,31 +9,25 @@ Das Spiel ist stumm. Geräusche machen Handgriffe griffiger, und eine Glocke mel
 - **Geräusche einer echten Küche** für jeden Handgriff: Teig, Sauce, Wischen, Schneiden je Zutat, Landen, Ofen.
 - **Ofenglocke**, sobald eine Pizza die gewünschte Backstufe erreicht, mit eigener Tonhöhe je Ofenplatz. Ein anderes Geräusch meldet eine verkohlte Pizza.
 - **Ergebnisse hörbar:** verkauft, mit Trinkgeld, nicht verkauft, verdorben oder überladen, Geld reicht nicht, Spiel vorbei.
-- **Ofen im Hintergrund:** leise, nur solange eine Pizza darin liegt.
-- **Hintergrundmusik** während des Spiels, leiser als die Geräusche.
-- **Zwei Schalter** für Musik und Geräusche auf dem Startbildschirm und am Spielende. Die Wahl bleibt gespeichert.
+- **Schalter** für die Geräusche auf dem Startbildschirm und am Spielende. Die Wahl bleibt gespeichert.
 
-**Nicht dabei:** bessere Aufnahmen (Issue #27), Lautstärkeregler, Musik, die sich dem Spieltempo anpasst.
+**Nicht dabei:** Hintergrundmusik samt eigenem Schalter (folgt als eigener Change, sobald ein Stück gewählt ist), Dauergeräusch des Ofens, bessere Aufnahmen (Issue #27), Lautstärkeregler.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `ton`: Geräusche, Musik und ihre Schalter
+- `ton`: Geräusche und ihr Schalter
 
 ### Modified Capabilities
 
-- `geld`: Am Spielende startet ein Tipp auf einen Schalter kein neues Spiel
+- `geld`: Am Spielende startet ein Tipp auf den Schalter kein neues Spiel
 
 ## Impact
 
-Spielszenen, Start- und Endbild, `docs/stil.md`, `docs/quellen.md`, Unit- und Browser-Tests. Die Spielregeln bleiben gleich.
+Spielregeln melden Ereignisse, verhalten sich aber gleich. Dazu Spielszenen, Start- und Endbild, `docs/stil.md`, `docs/quellen.md`, Unit- und Browser-Tests.
 
 ## Annahmen
 
 - Der Stummmodus des iPhones schaltet auch das Spiel stumm.
-- Musik gibt es erst ab Spielbeginn: Browser erlauben Ton erst nach der ersten Berührung.
-
-## Offene Fragen
-
-- Welche Musik und welches Ofengeräusch? Entscheidet die zweite Hörrunde. Fällt die Wahl beim Ofen auf „Still“, entfällt das Ofengeräusch.
+- Weil weder das alte noch die neuen Ofengeräusche gefielen, bleibt der Ofen zwischen Klappe und Glocke still.

@@ -612,6 +612,12 @@ test.describe('Bestellung', () => {
     await expectState(page, 'result', 'sold:done');
     await expectState(page, 'review', 'perfect');
     await page.screenshot({ path: info.outputPath('perfekt.png') });
+    await expectState(
+      page,
+      'sounds',
+      // Eine Zutat landet manchmal erst nach dem nächsten Schnitt.
+      /^place tap1 tap2 tap3 sauce tomato( land)* cheese( land)* tomato( land)* oven ready tip$/,
+    );
     // Rund 2 Sekunden sichtbar, und das Spiel läuft weiter.
     expect(await shownFor()).toBeGreaterThan(1800);
     await makeDough(page);
@@ -729,6 +735,14 @@ test.describe('Geld', () => {
     await expectState(page, 'early', 'ignored');
     await page.waitForTimeout(700);
     await page.screenshot({ path: info.outputPath('vorbei.png') });
+    await expectState(page, 'sounds', /^(?!.*over.*over).* over$/);
+    // Der Schalter ändert nur den Ton und beginnt kein Spiel.
+    for (const state of ['off', 'on']) {
+      if (hasTouch) await page.touchscreen.tap(...(await at(page, [195, 555])));
+      else await tap(page, [195, 555]);
+      await expectState(page, 'sound', state);
+      await expectState(page, 'over', 'sold:0');
+    }
     if (hasTouch) await page.touchscreen.tap(...(await at(page, [190, 300])));
     else await page.keyboard.press('Space');
     await expectState(page, 'over', '');

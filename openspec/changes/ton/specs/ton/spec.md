@@ -1,6 +1,6 @@
 ## Purpose
 
-Beschreibt, welche Geräusche und welche Musik der Spieler wann hört und wie er beides abschaltet.
+Beschreibt, welche Geräusche der Spieler wann hört und wie er sie abschaltet.
 
 ## ADDED Requirements
 
@@ -29,7 +29,7 @@ Jeder gelungene Handgriff SHALL sofort ein eigenes Geräusch auslösen.
 
 #### Scenario: In den Ofen
 - **WHEN** die belegte Pizza in den Ofen kommt
-- **THEN** ist die Ofenklappe zu hören
+- **THEN** ist zu hören, wie sie hineingeschoben wird
 
 ### Requirement: Die Ofenglocke meldet die gewünschte Backstufe
 Erreicht eine Pizza die gewünschte Backstufe, SHALL einmal eine Glocke läuten. Jeder Ofenplatz SHALL eine eigene Tonhöhe haben.
@@ -69,50 +69,28 @@ Verkauf, Verlust und Spielende SHALL sich im Klang unterscheiden.
 - **WHEN** das Spiel vorbei ist
 - **THEN** ist der Schlussklang einmal zu hören
 
-### Requirement: Der Ofen ist im Hintergrund zu hören
-Solange mindestens eine Pizza im Ofen liegt, SHALL leise ein Pizzaofen zu hören sein. Er MUST NOT nach Pfanne oder Fritteuse klingen.
+### Requirement: Geräusche abschalten
+Der Startbildschirm und das Endbild SHALL einen Schalter für die Geräusche zeigen. Anfangs sind sie an.
 
-#### Scenario: Pizza im Ofen
-- **WHEN** die erste Pizza in den Ofen kommt
-- **THEN** setzt das Ofengeräusch ein
-
-#### Scenario: Ofen leer
-- **WHEN** der Spieler die letzte Pizza abfertigt
-- **THEN** verstummt es innerhalb von 1 Sekunde
-
-### Requirement: Hintergrundmusik
-Während des Spiels SHALL Musik in einer Schleife ohne hörbare Lücke laufen, leiser als die Geräusche.
-
-#### Scenario: Spielbeginn
-- **WHEN** ein Spiel beginnt
-- **THEN** beginnt die Musik
-
-#### Scenario: Spielende
-- **WHEN** das Spiel vorbei ist
-- **THEN** verstummt die Musik innerhalb von 1 Sekunde und beginnt mit dem nächsten Spiel von vorn
-
-### Requirement: Musik und Geräusche abschalten
-Der Startbildschirm und das Endbild SHALL je einen Schalter für Musik und für Geräusche zeigen. Beide sind anfangs an. Das Ofengeräusch gehört zu den Geräuschen.
-
-#### Scenario: Nur Musik aus
-- **WHEN** der Spieler auf dem Startbildschirm die Musik ausschaltet und ein Spiel beginnt
-- **THEN** sind Geräusche zu hören, aber keine Musik
+#### Scenario: Ausschalten
+- **WHEN** der Spieler auf dem Startbildschirm die Geräusche ausschaltet und ein Spiel beginnt
+- **THEN** ist nichts zu hören
 
 #### Scenario: Schalter startet kein Spiel
-- **WHEN** der Spieler auf dem Startbildschirm oder dem Endbild einen Schalter antippt
+- **WHEN** der Spieler auf dem Startbildschirm oder dem Endbild den Schalter antippt
 - **THEN** ändert sich nur der Schalter, und es beginnt kein Spiel
 
 #### Scenario: Wahl bleibt gespeichert
-- **WHEN** der Spieler die Musik ausschaltet und die Seite neu lädt
-- **THEN** ist die Musik weiterhin aus
+- **WHEN** der Spieler die Geräusche ausschaltet und die Seite neu lädt
+- **THEN** sind sie weiterhin aus
 
 ### Requirement: Stille, wenn das Spiel nicht zu sehen ist
 Ist das Spiel nicht zu sehen, SHALL es stumm sein.
 
 #### Scenario: App gewechselt
 - **WHEN** der Spieler während des Spiels zu einer anderen App oder einem anderen Tab wechselt
-- **THEN** verstummen Musik und Geräusche
+- **THEN** verstummen die Geräusche
 
 #### Scenario: Zurück im Spiel
 - **WHEN** er zurückkehrt und den Bildschirm berührt
-- **THEN** sind Musik und Geräusche wieder zu hören, ohne dass Verpasstes nachgeholt wird
+- **THEN** sind Geräusche wieder zu hören, ohne dass Verpasstes nachgeholt wird

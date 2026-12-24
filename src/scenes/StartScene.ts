@@ -1,5 +1,6 @@
 import { Scene, Scenes } from 'phaser';
 import { t } from '../texts';
+import { createSoundSwitch } from './soundSwitch';
 
 export class StartScene extends Scene {
   constructor() {
@@ -31,10 +32,19 @@ export class StartScene extends Scene {
       })
       .setOrigin(0.5);
 
+    const switched = createSoundSwitch(this, width / 2, height * 0.64);
+
     const listeners = new AbortController();
     const { signal } = listeners;
     const start = () => this.scene.start('play');
-    window.addEventListener('pointerdown', start, { signal });
+    window.addEventListener(
+      'pointerdown',
+      ({ pageX, pageY }) => {
+        const point = { x: this.scale.transformX(pageX), y: this.scale.transformY(pageY) };
+        if (!switched(point)) start();
+      },
+      { signal },
+    );
     window.addEventListener('keydown', (event) => event.code === 'Space' && start(), { signal });
     this.events.once(Scenes.Events.SHUTDOWN, () => listeners.abort());
 

@@ -10,6 +10,7 @@ import {
 } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
 import type { Round, Slice } from '../core/round';
+import { speaker } from '../sound';
 import { ICONS } from './look';
 import { PIZZA_SPOT, TOPPING_SIZE, toppingSpot } from './pizza';
 
@@ -18,6 +19,10 @@ const ICON_SIZE = 48;
 const MIN_MOVE = 4;
 /** So weit darf der zweite Tipp neben dem ersten liegen. */
 const SAME_SPOT = 60;
+/** Ab dieser Länge ist ein Wisch zu hören. */
+const WHOOSH_LENGTH = 45;
+/** Nach einer Pause dieser Dauer beginnt ein neuer Wisch, auch ohne den Finger zu heben. */
+const WHOOSH_PAUSE_MS = 120;
 const TRAIL_MS = 140;
 const SPLIT_MS = 110;
 const DROP_MS = 260;
@@ -32,6 +37,9 @@ interface Swipe {
   /** Bis hierher ist schon geschnitten. */
   from: Point;
   press: Press;
+  /** Länge des laufenden Wischs und Zeit der letzten Bewegung. */
+  length: number;
+  movedAt: number;
   /** Die Zutat, auf die der Finger aufgesetzt hat. */
   item: Flying | null;
 }
@@ -62,6 +70,8 @@ export class AirSpace {
     this.swipes.set(pointer, {
       from: point,
       press: new Press(point, timeStamp),
+      length: 0,
+      movedAt: 0,
       item: this.itemAt(point, timeStamp),
     });
     const points = [{ ...point, time: this.scene.time.now }];
@@ -77,9 +87,19 @@ export class AirSpace {
     // Ein leicht verrutschter Tipp schneidet nicht. Wird es ein Wisch, zählt er ab dem Aufsetzpunkt.
     if (swipe.press.isTap || Math.hypot(point.x - from.x, point.y - from.y) < MIN_MOVE) return;
     swipe.from = point;
+    this.whoosh(swipe, Math.hypot(point.x - from.x, point.y - from.y));
     this.current.get(pointer)?.push({ ...point, time: this.scene.time.now });
     const across = Math.abs(point.x - from.x) > Math.abs(point.y - from.y);
     this.show(this.round.slice(from, point), across);
+  }
+
+  private whoosh(swipe: Swipe, distance: number): void {
+    const { now } = this.scene.time;
+    if (now - swipe.movedAt > WHOOSH_PAUSE_MS) swipe.length = 0;
+    swipe.movedAt = now;
+    const before = swipe.length;
+    swipe.length += distance;
+    if (before < WHOOSH_LENGTH && swipe.length >= WHOOSH_LENGTH) speaker.play('whoosh');
   }
 
   private show(slices: Slice[], across: boolean): void {
