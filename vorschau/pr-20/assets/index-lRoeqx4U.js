@@ -1,1 +1,0 @@
-import"./PlayScene-DNAgx2kD.js";import{t as e}from"./start-CEdONpM4.js";import{t}from"./slicen-Bp136tbn.js";e(t,`B: Slicen in Spalten`,[`Boden vorbereiten und liegen lassen.`,`<b>Wische</b> durch die bestellten Zutaten: Sie fallen auf die Pizza.`,`Tippe auf die <b>Schaufel</b>: Die Pizza kommt in den Ofen.`]);
