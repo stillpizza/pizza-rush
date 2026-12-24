@@ -150,7 +150,7 @@ describe('Ergebnisse', () => {
 
 describe('Dateien', () => {
   const folder = 'src/sounds/';
-  const files = readdirSync(folder);
+  const files = readdirSync(folder).filter((file) => file.endsWith('.wav'));
 
   test('zu jedem Ereignis gibt es genau einen Klang', () => {
     expect(files.sort()).toEqual([...CUES, 'whoosh', 'land'].map((name) => `${name}.wav`).sort());

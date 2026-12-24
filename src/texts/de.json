@@ -4,6 +4,8 @@
   "start.version": "Version",
   "sound.on": "Geräusche: an",
   "sound.off": "Geräusche: aus",
+  "music.on": "Musik: an",
+  "music.off": "Musik: aus",
   "play.load": "Beladen:",
   "play.wish": "Wunsch",
   "play.overloaded": "Überladen!",

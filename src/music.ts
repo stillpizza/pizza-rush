@@ -1,0 +1,94 @@
+import { readSwitch, saveSwitch } from './settings';
+import url from './sounds/music.mp3?url';
+
+const STORAGE_KEY = 'music';
+/** Vom PO gewählt: Glocke und Handgriffe bleiben gut hörbar. */
+const VOLUME = 0.26;
+const FADE_SECONDS = 0.6;
+/** Vor und hinter der Schleife liegt Reserve, weil MP3 am Anfang eine kurze Pause einfügt. */
+const LOOP_START = 0.5;
+/** 36 Takte bei 125 Schlägen pro Minute, auf die Naht genau ausgemessen. */
+const LOOP_SECONDS = 3048180 / 44100;
+
+/** Hintergrundmusik. Sie läuft über dieselbe Tonausgabe wie die Geräusche, aber mit eigenem Regler. */
+class Music {
+  enabled = readSwitch(STORAGE_KEY);
+  private context: AudioContext | null = null;
+  private buffer: AudioBuffer | null = null;
+  private loading = false;
+  /** Ob gerade ein Spiel läuft, zu dem Musik gehört. */
+  private wanted = false;
+  private playing: { source: AudioBufferSourceNode; volume: GainNode } | null = null;
+
+  attach(context: AudioContext): void {
+    this.context = context;
+    void this.load();
+  }
+
+  /** Beginnt von vorn, oder sobald das Stück geladen ist. */
+  start(): void {
+    this.stop();
+    this.wanted = this.enabled;
+    this.report();
+    this.begin();
+    void this.load();
+  }
+
+  stop(): void {
+    this.wanted = false;
+    this.report();
+    if (!this.context || !this.playing) return;
+    const { source, volume } = this.playing;
+    const now = this.context.currentTime;
+    volume.gain.setValueAtTime(VOLUME, now);
+    volume.gain.linearRampToValueAtTime(0, now + FADE_SECONDS);
+    source.stop(now + FADE_SECONDS);
+    this.playing = null;
+  }
+
+  toggle(): void {
+    this.enabled = !this.enabled;
+    saveSwitch(STORAGE_KEY, this.enabled);
+    if (this.enabled) void this.load();
+    else this.stop();
+  }
+
+  private begin(): void {
+    const { context, buffer } = this;
+    if (!this.wanted || !context || !buffer || this.playing) return;
+    const source = context.createBufferSource();
+    const volume = context.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    source.loopStart = LOOP_START;
+    source.loopEnd = LOOP_START + LOOP_SECONDS;
+    volume.gain.value = VOLUME;
+    source.connect(volume).connect(context.destination);
+    source.start(0, LOOP_START);
+    this.playing = { source, volume };
+  }
+
+  /** Lädt nur, wenn Musik gewünscht ist, und versucht es nach einem Fehler beim nächsten Spiel neu. */
+  private async load(): Promise<void> {
+    const { context } = this;
+    if (!context || !this.enabled || this.buffer || this.loading) return;
+    this.loading = true;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      this.buffer = await context.decodeAudioData(await response.arrayBuffer());
+      this.begin();
+    } catch (error) {
+      console.warn('Musik fehlt:', error);
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  /** Für Browser-Tests, auch wenn der Browser keinen Ton hat. */
+  private report(): void {
+    document.documentElement.dataset.track = this.wanted ? 'playing' : 'silent';
+  }
+}
+
+export const music = new Music();
