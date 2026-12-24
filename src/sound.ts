@@ -33,6 +33,8 @@ const files = import.meta.glob<string>('./sounds/*.wav', {
 class Speaker {
   enabled = this.readSetting();
   private context: AudioContext | null = null;
+  /** Alles läuft hier durch, damit auch schon laufende Klänge sofort verstummen. */
+  private output: GainNode | null = null;
   private readonly buffers = new Map<Sound, AudioBuffer>();
   /** Die letzten Klänge für Browser-Tests, auch wenn der Browser keinen Ton hat. */
   private readonly recent: string[] = [];
@@ -44,6 +46,9 @@ class Speaker {
     if (typeof AudioContext === 'undefined') return;
     const context = new AudioContext({ latencyHint: 'interactive' });
     this.context = context;
+    this.output = context.createGain();
+    this.output.gain.value = this.enabled ? 1 : 0;
+    this.output.connect(context.destination);
     const report = () => (document.documentElement.dataset.audio = context.state);
     context.addEventListener('statechange', report);
     report();
@@ -66,10 +71,10 @@ class Speaker {
     this.recent.push(sound);
     if (this.recent.length > 60) this.recent.shift();
     document.documentElement.dataset.sounds = this.recent.join(' ');
-    const { context } = this;
+    const { context, output } = this;
     const buffer = this.buffers.get(sound);
     // Vor der Freigabe Gespieltes käme sonst später auf einmal.
-    if (!context || !buffer || context.state !== 'running') return;
+    if (!context || !output || !buffer || context.state !== 'running') return;
     const source = context.createBufferSource();
     const volume = context.createGain();
     source.buffer = buffer;
@@ -77,12 +82,13 @@ class Speaker {
       ? 0.95 + Math.random() * 0.1
       : (SLOT_RATES[slot] ?? 1);
     volume.gain.value = missed ? MISSED_VOLUME : 1;
-    source.connect(volume).connect(context.destination);
+    source.connect(volume).connect(output);
     source.start(context.currentTime + order * NEXT_DELAY + (sound === 'over' ? OVER_DELAY : 0));
   }
 
   toggle(): void {
     this.enabled = !this.enabled;
+    if (this.output) this.output.gain.value = this.enabled ? 1 : 0;
     try {
       localStorage.setItem(STORAGE_KEY, this.enabled ? 'on' : 'off');
     } catch {

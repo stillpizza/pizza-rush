@@ -76,6 +76,10 @@ Der Startbildschirm und das Endbild SHALL einen Schalter für die Geräusche zei
 - **WHEN** der Spieler auf dem Startbildschirm die Geräusche ausschaltet und ein Spiel beginnt
 - **THEN** ist nichts zu hören
 
+#### Scenario: Schlussklang abschalten
+- **WHEN** der Schlussklang läuft und der Spieler die Geräusche ausschaltet
+- **THEN** verstummt er sofort
+
 #### Scenario: Schalter startet kein Spiel
 - **WHEN** der Spieler auf dem Startbildschirm oder dem Endbild den Schalter antippt
 - **THEN** ändert sich nur der Schalter, und es beginnt kein Spiel

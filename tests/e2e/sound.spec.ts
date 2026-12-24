@@ -72,6 +72,34 @@ test('ein langer Wisch ist zu hören, ein kurzer nicht', async ({ page }) => {
   await expectState(page, 'sounds', 'whoosh');
 });
 
+test('Ausschalten lässt auch laufende Klänge sofort verstummen', async ({ page, hasTouch }) => {
+  await page.addInitScript(() => {
+    if (typeof AudioContext === 'undefined') return;
+    // Merkt sich den Regler, durch den alles läuft: Nur er hängt direkt am Ausgang.
+    const connect = AudioNode.prototype.connect as (this: AudioNode, to: AudioNode) => AudioNode;
+    const outputs: AudioNode[] = [];
+    Object.assign(window, { outputs });
+    AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode) {
+      if (to instanceof AudioDestinationNode) outputs.push(this);
+      return connect.call(this, to);
+    } as typeof AudioNode.prototype.connect;
+  });
+  await page.goto('./');
+  const audio = await page.evaluate(() => typeof AudioContext !== 'undefined');
+  test.skip(!audio, 'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.');
+  const volumes = () =>
+    page.evaluate(() =>
+      (window as unknown as { outputs: GainNode[] }).outputs.map(({ gain }) => gain.value),
+    );
+  await expectState(page, 'sound', 'on');
+  expect(await volumes()).toEqual([1]);
+  await tapSwitch(page, hasTouch);
+  await expectState(page, 'sound', 'off');
+  await expect.poll(volumes).toEqual([0]);
+  await tapSwitch(page, hasTouch);
+  await expect.poll(volumes).toEqual([1]);
+});
+
 test('Ton läuft nach der ersten Berührung und schweigt, wenn das Spiel verdeckt ist', async ({
   page,
   hasTouch,
