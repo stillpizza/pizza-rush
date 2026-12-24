@@ -554,6 +554,105 @@ test.describe('Bestellung', () => {
   });
 });
 
+test.describe('Geld', () => {
+  /** Gibt das Geld für Zutaten aus, bis weniger als 2 € übrig sind, und wirft dabei jede Pizza roh hinaus. */
+  async function goBroke(page: Page): Promise<void> {
+    for (const count of [8, 7]) {
+      await makeDough(page);
+      await slice(page, Array<Kind>(count).fill('tomato'));
+      if (count === 7) await expectState(page, 'over', '');
+      await tap(page, SHOVEL);
+      await expectState(page, 'oven', '0:raw');
+      await serve(page);
+      await expectState(page, 'result', 'failed:raw');
+    }
+  }
+
+  test('Boden und Zutaten kosten, ein perfekter Verkauf bringt Preis und Trinkgeld', async ({
+    page,
+  }, info) => {
+    test.slow();
+    await startOrder(page, { kinds: ['tomato', 'cheese', 'tomato', 'cheese', 'tomato'] });
+    await expectState(page, 'money', '20');
+    await sliceNext(page);
+    await page.waitForTimeout(100);
+    await expectState(page, 'money', '20');
+    await drag(page, DOUGH_BOX, ROLL_AREA);
+    await expectState(page, 'change', /^−2\s€$/);
+    await expectState(page, 'money', '18');
+    await strokeAtOnce(page, [...SIX_TAPS, [CAN, ROLL_AREA]]);
+    await slice(page, ['tomato', 'cheese', 'tomato']);
+    await expectState(page, 'money', '15');
+    await expectState(page, 'change', '');
+    await tap(page, SHOVEL);
+    await expectState(page, 'arrows', '0');
+    await serve(page);
+    await expectState(page, 'income', '10+3');
+    await expectState(page, 'change', /^\+13\s€$/);
+    await expectState(page, 'money', '28');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: info.outputPath('verkauft.png') });
+  });
+
+  test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', async ({
+    page,
+    hasTouch,
+  }, info) => {
+    test.slow();
+    await startOrder(page);
+    // Tippt sofort beim Spielende und merkt sich, ob das Spiel danach noch vorbei ist.
+    await page.evaluate(() => {
+      new MutationObserver((_, observer) => {
+        const { dataset } = document.documentElement;
+        if (!dataset.over) return;
+        observer.disconnect();
+        const press = () =>
+          window.dispatchEvent(new PointerEvent('pointerdown', { isPrimary: true, buttons: 1 }));
+        press();
+        setTimeout(press, 400);
+        setTimeout(() => (dataset.early = dataset.over ? 'ignored' : 'restarted'), 700);
+      }).observe(document.documentElement, { attributeFilter: ['data-over'] });
+    });
+    await goBroke(page);
+    await expectState(page, 'money', '1');
+    await expectState(page, 'over', 'sold:0');
+    await expectState(page, 'flying', '');
+    await expectState(page, 'early', 'ignored');
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: info.outputPath('vorbei.png') });
+    if (hasTouch) await page.touchscreen.tap(...(await at(page, [190, 300])));
+    else await page.keyboard.press('Space');
+    await expectState(page, 'over', '');
+    await expectState(page, 'money', '20');
+    await expectState(page, 'oven', '');
+    await expectState(page, 'result', '');
+    await expectState(page, 'order', /^\w+:0\/\d \w+:0\/\d/);
+    await makeDough(page);
+    await slice(page, [undefined]);
+    await expectState(page, 'money', '17');
+  });
+
+  test('mit zu wenig Geld kehrt der Ballen in die Box zurück', async ({ page }, info) => {
+    test.slow();
+    await startOrder(page);
+    await makeDough(page);
+    await slice(page, Array<Kind>(8).fill('tomato'));
+    await tap(page, SHOVEL);
+    await makeDough(page);
+    await slice(page, Array<Kind>(7).fill('tomato'));
+    await tap(page, SHOVEL);
+    await expectState(page, 'money', '1');
+    await expectState(page, 'oven', /^0:\w+ 1:\w+$/);
+    await drag(page, DOUGH_BOX, ROLL_AREA);
+    await expectState(page, 'alarm', 'true');
+    await page.screenshot({ path: info.outputPath('zu-wenig.png') });
+    await expectState(page, 'alarm', 'false');
+    await expectState(page, 'dough', '');
+    await expectState(page, 'money', '1');
+    await expectState(page, 'over', '');
+  });
+});
+
 test.describe('Arbeitsfläche', () => {
   test('Teigballen landet nur im leeren Ausrollbereich', async ({ page }, info) => {
     await start(page);

@@ -1,0 +1,20 @@
+import type { Scene } from 'phaser';
+import { t } from '../texts';
+import { FONT } from './look';
+
+/** Endbild über dem laufenden Bild. Der Hinweis zum Neustart erscheint erst, wenn er auch wirkt. */
+export function showGameOver(scene: Scene, sold: number, restartAfterMs: number): void {
+  const x = scene.scale.width / 2;
+  const line = (y: number, text: string, size: number, color = '#ffe9c7') =>
+    scene.add
+      .text(x, y, text, { ...FONT, fontSize: `${size}px`, color })
+      .setOrigin(0.5)
+      .setDepth(9);
+
+  scene.add.rectangle(x, 422, 390, 844, 0x000000, 0.45).setDepth(8);
+  scene.add.rectangle(x, 400, 346, 210, 0x5c150b).setStrokeStyle(3, 0xffe9c7).setDepth(8);
+  line(345, t('over.title'), 40);
+  line(408, `${t('over.sold')} ${sold}`, 24);
+  const hint = line(468, t('over.restart'), 15, '#ffcf8a').setAlpha(0);
+  scene.tweens.add({ targets: hint, alpha: 1, delay: restartAfterMs, duration: 200 });
+}

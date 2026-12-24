@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+        # Derselbe Commit wie im Vorschau- und Live-Link
+        env: { COMMIT: '${{ github.event.pull_request.head.sha || github.sha }}' }
       - uses: actions/upload-artifact@v7
         with: { name: dist, path: dist, retention-days: 3 }
 

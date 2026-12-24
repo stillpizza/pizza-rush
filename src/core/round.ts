@@ -1,8 +1,9 @@
 import { Dough } from './dough';
 import { isHit, Thrower, type Flying, type Point } from './flight';
 import type { Ingredient } from './ingredients';
+import { DOUGH_COST, priceOf, START_MONEY, TIP, TOPPING_COST } from './money';
 import { createOrder, type Order } from './order';
-import { Oven, type BakingPizza } from './oven';
+import { Oven, type BakingPizza, type TakenOut } from './oven';
 
 export const MAX_TOPPINGS = 8;
 /** So lange fliegt nichts, nachdem eine Pizza verloren ging. */
@@ -18,6 +19,12 @@ export interface Slice {
   readonly landed: boolean;
 }
 
+export interface Served extends TakenOut {
+  /** Einnahmen in Euro. Beides ist 0, wenn die Pizza nicht verkauft ist. */
+  readonly price: number;
+  readonly tip: number;
+}
+
 /** Spielregeln ohne Darstellung. */
 export class Round {
   readonly dough = new Dough();
@@ -29,6 +36,10 @@ export class Round {
   order: Order;
   /** Warum die Pizza gerade verloren ging, solange der Hinweis dazu steht. */
   lost: LostReason | null = null;
+  /** Konto in Euro. Zutaten dürfen es ins Minus bringen. */
+  money = START_MONEY;
+  /** Zahl der verkauften Pizzen. */
+  sold = 0;
   private untilCleared = 0;
   private readonly thrower: Thrower;
 
@@ -36,6 +47,13 @@ export class Round {
   constructor(private readonly random: () => number) {
     this.order = createOrder(random);
     this.thrower = new Thrower(random);
+  }
+
+  /** Reicht das Geld für keinen Boden und ist nichts mehr in Arbeit, ist das Spiel vorbei. */
+  get over(): boolean {
+    return (
+      this.money < DOUGH_COST && !this.lost && !this.dough.present && this.oven.pizzas.length === 0
+    );
   }
 
   advance(elapsedMs: number): void {
@@ -49,9 +67,22 @@ export class Round {
       this.thrower.restart();
       return;
     }
+    if (this.over) {
+      this.flying = [];
+      return;
+    }
     for (const item of this.flying) item.age += ms;
     this.flying = this.flying.filter((item) => item.age < item.duration);
     this.flying.push(...this.thrower.advance(ms));
+  }
+
+  /** Legt einen Teigballen in den Ausrollbereich und bezahlt den Boden. */
+  placeDough(): 'placed' | 'occupied' | 'broke' {
+    if (this.dough.present) return 'occupied';
+    if (this.money < DOUGH_COST) return 'broke';
+    this.dough.place();
+    this.money -= DOUGH_COST;
+    return 'placed';
   }
 
   /** Wischt von einem Punkt zum nächsten und liefert, was dabei getroffen wurde. */
@@ -62,7 +93,10 @@ export class Round {
       this.flying = this.flying.filter((other) => other !== item);
       const landed = kind !== 'mold' && this.dough.ready;
       slices.push({ item, landed });
-      if (landed) this.toppings.push(kind);
+      if (landed) {
+        this.toppings.push(kind);
+        this.money -= TOPPING_COST;
+      }
       if (this.toppings.length > MAX_TOPPINGS) this.lose('overloaded');
       if (kind === 'mold' && this.dough.ready) this.lose('spoiled');
       if (this.lost) break;
@@ -79,6 +113,19 @@ export class Round {
     this.toppings = [];
     this.order = createOrder(this.random);
     return pizza;
+  }
+
+  /** Fertigt eine Pizza aus dem Ofen ab. Der Kunde zahlt nur, wenn sie verkäuflich ist. */
+  serve(id: number): Served | null {
+    const order = this.oven.pizzas.find((pizza) => pizza.id === id)?.order;
+    const taken = this.oven.takeOut(id);
+    if (!order || !taken) return null;
+    const { sold, review } = taken;
+    const price = sold ? priceOf(order, review) : 0;
+    const tip = sold && review.stageHit ? TIP : 0;
+    this.money += price + tip;
+    if (sold) this.sold++;
+    return { ...taken, price, tip };
   }
 
   private lose(reason: LostReason): void {

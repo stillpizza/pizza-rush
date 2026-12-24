@@ -1,10 +1,12 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
 import { positionOf, type Point } from '../core/flight';
-import { stageOf, type BakingPizza, type TakenOut } from '../core/oven';
-import { Round, type LostReason } from '../core/round';
+import { stageOf, type BakingPizza } from '../core/oven';
+import { Round, type LostReason, type Served } from '../core/round';
 import { t } from '../texts';
 import { AirSpace } from './AirSpace';
+import { showGameOver } from './gameOver';
 import { FONT } from './look';
+import { MoneyView } from './MoneyView';
 import { OrderSlip } from './OrderSlip';
 import { OvenView } from './OvenView';
 import { createPizza } from './pizza';
@@ -12,6 +14,8 @@ import { reviewKey, showResult } from './result';
 import { WorkSurface } from './WorkSurface';
 
 const HEADER_HEIGHT = 110;
+/** Wer beim Spielende noch tippt oder wischt, soll das Ergebnis nicht wegtippen. */
+const RESTART_LOCK_MS = 1000;
 
 export class PlayScene extends Scene {
   private round!: Round;
@@ -19,6 +23,7 @@ export class PlayScene extends Scene {
   private oven!: OvenView;
   private work!: WorkSurface;
   private slip!: OrderSlip;
+  private money!: MoneyView;
   private message!: GameObjects.Text;
   /** Hinweis, der gerade zu sehen ist. */
   private lost: LostReason | null = null;
@@ -27,6 +32,10 @@ export class PlayScene extends Scene {
   private result = '';
   /** Bewertung, solange sie zu sehen ist. */
   private review = '';
+  /** Preis und Trinkgeld, solange die Bewertung zu sehen ist. */
+  private income = '';
+  /** Seit wann das Endbild steht. */
+  private overSince: number | null = null;
 
   constructor() {
     super('play');
@@ -39,6 +48,8 @@ export class PlayScene extends Scene {
     this.shownResult = null;
     this.result = '';
     this.review = '';
+    this.income = '';
+    this.overSince = null;
 
     this.air = new AirSpace(
       this,
@@ -50,11 +61,12 @@ export class PlayScene extends Scene {
       this,
       this.round,
       () => this.shovel(),
-      (pizza, taken) => this.showServed(pizza, taken),
+      (pizza, served) => this.showServed(pizza, served),
     );
-    this.work = new WorkSurface(this, this.round);
+    this.work = new WorkSurface(this, this.round, () => this.money.alarm());
     this.add.rectangle(width / 2, HEADER_HEIGHT / 2, width, HEADER_HEIGHT, 0x5c150b).setDepth(3);
     this.slip = new OrderSlip(this);
+    this.money = new MoneyView(this, this.round);
     this.message = this.add
       .text(width / 2, 330, '', { ...FONT, fontSize: '40px', color: '#ffe9c7' })
       .setOrigin(0.5)
@@ -74,6 +86,11 @@ export class PlayScene extends Scene {
     this.air.update();
     this.oven.update();
     this.work.update();
+    this.money.update();
+    if (this.round.over && this.overSince === null) {
+      this.overSince = this.time.now;
+      showGameOver(this, this.round.sold, RESTART_LOCK_MS);
+    }
     this.report();
   }
 
@@ -99,6 +116,11 @@ export class PlayScene extends Scene {
       wish: round.order.stage,
       wishes: oven.pizzas.map((pizza) => `${pizza.slot}:${pizza.order.stage}`).join(' '),
       review: this.review,
+      income: this.income,
+      money: round.money,
+      change: this.money.change,
+      alarm: this.money.alarmed,
+      over: this.overSince === null ? '' : `sold:${round.sold}`,
     });
   }
 
@@ -114,6 +136,7 @@ export class PlayScene extends Scene {
       this.air.release(event.pointerId, point);
     };
     const press = (event: PointerEvent) => {
+      if (this.round.over) return this.restart();
       // Ein neuer erster Finger heißt: Kein anderer liegt mehr auf, auch wenn sein Loslassen fehlt.
       if (event.isPrimary) {
         this.work.releaseAll();
@@ -139,11 +162,18 @@ export class PlayScene extends Scene {
     window.addEventListener(
       'keydown',
       (event) => {
-        if (event.code === 'Space' && !event.repeat) this.oven.useShovel();
+        if (event.code !== 'Space' || event.repeat) return;
+        if (this.round.over) this.restart();
+        else this.oven.useShovel();
       },
       { signal },
     );
     this.events.once(Scenes.Events.SHUTDOWN, () => listeners.abort());
+  }
+
+  private restart(): void {
+    if (this.overSince === null || this.time.now - this.overSince < RESTART_LOCK_MS) return;
+    this.scene.restart();
   }
 
   private pointAt(event: PointerEvent): Point {
@@ -174,15 +204,17 @@ export class PlayScene extends Scene {
     this.showOrder();
   }
 
-  private showServed(pizza: BakingPizza, taken: TakenOut): void {
-    this.result = `${taken.sold ? 'sold' : 'failed'}:${taken.stage}`;
-    this.review = reviewKey(taken.review);
+  private showServed(pizza: BakingPizza, served: Served): void {
+    this.result = `${served.sold ? 'sold' : 'failed'}:${served.stage}`;
+    this.review = reviewKey(served.review);
+    this.income = `${served.price}+${served.tip}`;
     if (this.shownResult) {
       this.tweens.killTweensOf(this.shownResult);
       this.shownResult.destroy();
     }
-    this.shownResult = showResult(this, taken, pizza.order.stage, () => {
+    this.shownResult = showResult(this, served, pizza.order.stage, () => {
       this.review = '';
+      this.income = '';
     });
   }
 

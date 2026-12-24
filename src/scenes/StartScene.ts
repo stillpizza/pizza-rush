@@ -23,6 +23,13 @@ export class StartScene extends Scene {
         color: '#ffcf8a',
       })
       .setOrigin(0.5);
+    this.add
+      .text(width / 2, height - 28, `${t('start.version')} ${__VERSION__}`, {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '15px',
+        color: '#ffcf8a',
+      })
+      .setOrigin(0.5);
 
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -33,5 +40,6 @@ export class StartScene extends Scene {
 
     // Browser-Tests lesen hier ab, welche Szene läuft, weil der Canvas selbst keine Struktur hat.
     document.documentElement.dataset.scene = 'start';
+    document.documentElement.dataset.version = __VERSION__;
   }
 }

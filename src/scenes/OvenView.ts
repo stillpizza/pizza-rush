@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
-import { OVEN_SLOTS, stageOf, type BakingPizza, type Stage, type TakenOut } from '../core/oven';
-import type { Round } from '../core/round';
+import { OVEN_SLOTS, stageOf, type BakingPizza, type Stage } from '../core/oven';
+import type { Round, Served } from '../core/round';
 import { t } from '../texts';
 import { createBadge, FONT, PIZZA_SIZE, STAGE_LOOK, type StageBadge } from './look';
 import { createPizza, type PizzaView } from './pizza';
@@ -49,7 +49,7 @@ export class OvenView {
     private readonly scene: Scene,
     private readonly round: Round,
     private readonly onShovel: () => void,
-    private readonly onServed: (pizza: BakingPizza, taken: TakenOut) => void,
+    private readonly onServed: (pizza: BakingPizza, served: Served) => void,
   ) {
     const { add } = scene;
     const label = { ...FONT, fontSize: '16px', color: '#c29a80' };
@@ -204,9 +204,9 @@ export class OvenView {
   }
 
   private serve(pizza: BakingPizza): void {
-    const taken = this.round.oven.takeOut(pizza.id);
+    const served = this.round.serve(pizza.id);
     const root = this.views.get(pizza.id)?.root;
-    if (!taken || !root) return;
+    if (!served || !root) return;
     this.views.delete(pizza.id);
     this.scene.tweens.killTweensOf(root);
     this.scene.tweens.add({
@@ -219,6 +219,6 @@ export class OvenView {
       ease: 'Quad.easeIn',
       onComplete: () => root.destroy(),
     });
-    this.onServed(pizza, taken);
+    this.onServed(pizza, served);
   }
 }
