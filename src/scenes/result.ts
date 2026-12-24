@@ -5,7 +5,8 @@ import { euro, t } from '../texts';
 import { FONT, ICONS } from './look';
 
 const RIGHT = 378;
-const TOP = 116;
+/** Darüber stehen das Konto und seine letzte Änderung. */
+const TOP = 176;
 const SHOW_MS = 2000;
 const GOOD = '#b9f28a';
 const BAD = '#ff8f7a';
@@ -19,7 +20,7 @@ export function reviewKey({ mistakes, stageHit, perfect }: Review): string {
   return [...parts, ...(stageHit ? [] : ['stage'])].join(' ');
 }
 
-/** Zeigt rechts unter dem Bestellzettel, was an der Pizza gestimmt hat. Zutaten fliegen dahinter weiter. */
+/** Zeigt rechts unter dem Konto, was an der Pizza gestimmt hat. Zutaten fliegen dahinter weiter. */
 export function showResult(
   scene: Scene,
   { sold, stage, review, price, tip }: Served,

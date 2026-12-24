@@ -1,9 +1,11 @@
 import { Renderer, Scenes, type GameObjects, type Scene } from 'phaser';
+import { DoubleTap, Press } from '../core/doubleTap';
+import type { Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
 import type { Round } from '../core/round';
 import { t } from '../texts';
 import { FONT, PIZZA_SIZE, RAW_DOUGH, RAW_SAUCE, SAUCE_SIZE } from './look';
-import { createTopping, PIZZA_SPOT } from './pizza';
+import { createTopping, PIZZA_SPOT, touchesPizza } from './pizza';
 
 /** Ab hier beginnt unten die Arbeitsfläche: Dose, Ausrollbereich, Teigballenbox. */
 const TOP = 712;
@@ -15,22 +17,9 @@ const DOUGH_BOX = { x: 336, width: 92 };
 const CAN_EDGE = 94;
 const BOX_EDGE = 286;
 /** Breite und Höhe des Teigs nach jedem Tipp. Halb ausgerollt hat er die halbe Fläche. */
-const DOUGH_SIZES = [
-  [42, 38],
-  [48, 35],
-  [54, 32],
-  [62, 30],
-  [70, 34],
-  [78, 38],
-  PIZZA_SIZE,
-] as const;
+const DOUGH_SIZES = [[42, 38], [52, 34], [62, 30], PIZZA_SIZE] as const;
 const BALL_SIZE = DOUGH_SIZES[0];
 const LADLE_SIZE = [36, 28] as const;
-
-interface Point {
-  x: number;
-  y: number;
-}
 
 interface DoughView {
   root: GameObjects.Container;
@@ -42,19 +31,13 @@ interface DoughView {
   taps: number;
 }
 
-/** Was ein Finger gerade zieht. */
-type Grip = { kind: 'ladle' } | { kind: 'ball'; view: GameObjects.Container };
-
-/** Berührt die Kelle an dieser Stelle den ausgerollten Teig? */
-const touchesDough = (x: number, y: number) =>
-  Math.hypot(
-    (x - ROLL_AREA.x) / ((PIZZA_SIZE[0] + LADLE_SIZE[0]) / 2),
-    (y - CENTER_Y) / ((PIZZA_SIZE[1] + LADLE_SIZE[1]) / 2),
-  ) <= 1;
+/** Was ein Finger gerade zieht. Die belegte Pizza bleibt liegen und lässt sich nur antippen. */
+type Grip = { kind: 'ladle' } | { kind: 'pizza' } | { kind: 'ball'; view: GameObjects.Container };
 
 /** Die Arbeitsfläche: Teigballen holen, ausrollen, Sauce verteilen, Pizza belegen. */
 export class WorkSurface {
-  private readonly grips = new Map<number, Grip>();
+  private readonly grips = new Map<number, Grip & { press: Press }>();
+  private readonly doubleTap = new DoubleTap<Grip['kind']>();
   private readonly ladle: GameObjects.Container;
   private dough: DoughView | null = null;
 
@@ -63,6 +46,8 @@ export class WorkSurface {
     private readonly round: Round,
     /** Das Geld reicht nicht für einen Boden. */
     private readonly onBroke: () => void,
+    /** Doppeltipp auf die belegte Pizza. */
+    private readonly onPizza: () => void,
   ) {
     const { width, height } = scene.scale;
     const surface = scene.add
@@ -86,27 +71,22 @@ export class WorkSurface {
   }
 
   /** Liefert true, wenn die Berührung auf der Arbeitsfläche beginnt. */
-  press(pointer: number, point: Point): boolean {
+  press({ pointerId: pointer, timeStamp }: PointerEvent, point: Point): boolean {
     if (point.y < TOP) return false;
     const grip = this.gripAt(point);
-    if (grip) this.grips.set(pointer, grip);
+    if (grip) this.grips.set(pointer, { ...grip, press: new Press(point, timeStamp) });
     this.move(pointer, point);
     return true;
   }
 
-  move(pointer: number, { x, y }: Point): void {
+  move(pointer: number, point: Point): void {
     const grip = this.grips.get(pointer);
     if (!grip) return;
+    const { x, y } = point;
+    grip.press.move(point);
     if (grip.kind === 'ball') grip.view.setPosition(x, y);
     if (grip.kind === 'ladle') {
-      // Auch den Weg prüfen: Ein schneller Zug überspringt den Teig sonst zwischen zwei Meldungen.
-      const { x: fromX, y: fromY } = this.ladle;
-      for (let part = 1; part <= 10; part++) {
-        const share = part / 10;
-        if (touchesDough(fromX + (x - fromX) * share, fromY + (y - fromY) * share)) {
-          this.round.dough.addSauce();
-        }
-      }
+      if (touchesPizza(this.ladle, point, LADLE_SIZE)) this.round.dough.addSauce();
       this.ladle.setPosition(x, y);
     }
   }
@@ -117,12 +97,16 @@ export class WorkSurface {
     if (!grip) return;
     if (point && grip.kind === 'ladle') this.move(pointer, point);
     this.grips.delete(pointer);
+    const { kind, press } = grip;
+    const twice = point !== null && press.isTap && this.doubleTap.tap(kind, press.time);
+    if (kind === 'pizza' && twice) this.onPizza();
     if (grip.kind === 'ladle') {
+      if (twice && this.round.dough.addSauce()) this.ladle.setPosition(ROLL_AREA.x, CENTER_Y);
       this.glide(this.ladle, CAN.x, CENTER_Y - 16);
     }
     if (grip.kind === 'ball') {
       const inArea = point && point.y >= TOP && point.x > CAN_EDGE && point.x <= BOX_EDGE;
-      const placed = inArea ? this.round.placeDough() : null;
+      const placed = inArea || twice ? this.round.placeDough() : null;
       if (placed === 'broke') this.onBroke();
       if (placed === 'placed') grip.view.destroy();
       else this.glide(grip.view, DOUGH_BOX.x, CENTER_Y, () => grip.view.destroy());
@@ -172,7 +156,9 @@ export class WorkSurface {
       this.scene.tweens.killTweensOf(this.ladle);
       return { kind: 'ladle' };
     }
-    this.round.dough.tap();
+    const { dough, toppings } = this.round;
+    if (dough.ready && toppings.length > 0) return { kind: 'pizza' };
+    dough.tap();
     return null;
   }
 

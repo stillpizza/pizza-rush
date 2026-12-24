@@ -1,7 +1,7 @@
-export const TAPS_PER_STAGE = 3;
-export const DOUGH_STAGES = ['ball', 'half', 'full'] as const;
-export type DoughStage = (typeof DOUGH_STAGES)[number];
-export const FULL_TAPS = TAPS_PER_STAGE * (DOUGH_STAGES.length - 1);
+export type DoughStage = 'ball' | 'half' | 'full';
+/** Stufe nach 0, 1, 2 und 3 Tipps. */
+const STAGE_AFTER = ['ball', 'ball', 'half', 'full'] as const satisfies readonly DoughStage[];
+export const FULL_TAPS = STAGE_AFTER.length - 1;
 
 /** Der Ausrollbereich ohne Darstellung. Er hat Platz für einen Teig. */
 export class Dough {
@@ -10,7 +10,7 @@ export class Dough {
   sauced = false;
 
   get stage(): DoughStage {
-    return DOUGH_STAGES[Math.floor(this.taps / TAPS_PER_STAGE)]!;
+    return STAGE_AFTER[this.taps]!;
   }
 
   /** Ausgerollt und mit Sauce. */
@@ -31,9 +31,11 @@ export class Dough {
     if (this.present) this.taps = Math.min(FULL_TAPS, this.taps + 1);
   }
 
-  /** Die Kelle berührt den Teig. Nur vollständig ausgerollt nimmt er Sauce an. */
-  addSauce(): void {
-    if (this.present && this.stage === 'full') this.sauced = true;
+  /** Nur vollständig ausgerollter Teig nimmt Sauce an. Liefert false, wenn keine dazukam. */
+  addSauce(): boolean {
+    if (!this.present || this.stage !== 'full' || this.sauced) return false;
+    this.sauced = true;
+    return true;
   }
 
   /** Nimmt einen fertigen Boden weg. Liefert false, wenn keiner da ist. */

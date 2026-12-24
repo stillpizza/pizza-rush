@@ -1,10 +1,11 @@
 import type { GameObjects, Scene } from 'phaser';
+import { DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import { OVEN_SLOTS, stageOf, type BakingPizza, type Stage } from '../core/oven';
 import type { Round, Served } from '../core/round';
 import { t } from '../texts';
 import { createBadge, FONT, PIZZA_SIZE, STAGE_LOOK, type StageBadge } from './look';
-import { createPizza, type PizzaView } from './pizza';
+import { createPizza, PIZZA_SPOT, touchesPizza, type PizzaView } from './pizza';
 
 const TOP = 582;
 const BOTTOM = 712;
@@ -12,15 +13,13 @@ const SLOT_WIDTH = 94;
 const FIRST_SLOT_X = 54;
 const PIZZA_Y = 650;
 /** Rechts vom letzten Platz liegt die Schaufel. */
-const SHOVEL = { x: 336, y: 666, edge: 289, top: 618 };
+const SHOVEL = { x: 336, y: 666, edge: 289, top: 618, bladeY: 648 };
+const BLADE_SIZE = [52, 36] as const;
 /** So weit muss eine Pizza nach oben geschoben werden, um den Ofen zu verlassen. */
 const PUSH_OUT = PIZZA_SIZE[0] / 2;
-/** Bewegt sich der Finger weniger, ist es ein Tipp und kein Schieben. */
-const TAP_SLOP = 12;
-const DOUBLE_TAP_MS = 400;
 const BLINK_MS = 1000;
 
-const slotX = (slot: number) => FIRST_SLOT_X + slot * SLOT_WIDTH;
+export const slotX = (slot: number) => FIRST_SLOT_X + slot * SLOT_WIDTH;
 
 interface BakingView extends PizzaView {
   badge: StageBadge;
@@ -28,27 +27,25 @@ interface BakingView extends PizzaView {
   stage: Stage | null;
 }
 
+/** Woran ein Finger gerade schiebt oder zieht. */
 interface Push {
-  pizza: BakingPizza;
-  start: Point;
-  time: number;
-  /** Weiteste Entfernung vom Aufsetzpunkt. */
-  moved: number;
+  target: BakingPizza | 'shovel';
+  press: Press;
 }
 
 /** Der Ofen quer über der Arbeitsfläche und daneben die Pizzaschaufel. */
 export class OvenView {
   private readonly views = new Map<number, BakingView>();
-  /** Pizzen, auf denen gerade ein Finger liegt. */
   private readonly pushes = new Map<number, Push>();
-  /** Letzter Tipp auf eine Pizza. Die Zeit ist die des Aufsetzens. */
-  private lastTap: { id: number; time: number } | null = null;
+  private readonly doubleTap = new DoubleTap<Push['target']>();
   private readonly shovel: GameObjects.Container;
+  private readonly shovelPlace: GameObjects.Container;
 
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
-    private readonly onShovel: () => void,
+    /** Liefert true, wenn die Pizza in den Ofen gekommen ist. */
+    private readonly onShovel: () => boolean,
     private readonly onServed: (pizza: BakingPizza, served: Served) => void,
   ) {
     const { add } = scene;
@@ -64,10 +61,14 @@ export class OvenView {
         .setDepth(3);
     }
     this.shovel = add
+      .container(SHOVEL.x, SHOVEL.bladeY, [
+        add.rectangle(0, 26, 9, 26, 0x8a5a33),
+        add.ellipse(0, 0, ...BLADE_SIZE, 0xe3b778).setStrokeStyle(2, 0x8a5a33),
+      ])
+      .setDepth(6);
+    this.shovelPlace = add
       .container(SHOVEL.x, SHOVEL.y, [
         add.rectangle(0, 0, 86, 86, 0xffb36b).setStrokeStyle(3, 0xffe9c7),
-        add.rectangle(0, 8, 9, 26, 0x8a5a33),
-        add.ellipse(0, -18, 52, 36, 0xe3b778).setStrokeStyle(2, 0x8a5a33),
         add
           .text(0, 32, t('play.shovel'), { ...FONT, fontSize: '14px', color: '#5c150b' })
           .setOrigin(0.5),
@@ -81,7 +82,7 @@ export class OvenView {
     if (point.x > SHOVEL.edge) {
       // Darüber ist nichts zu sehen, dort beginnt ein Wisch.
       if (point.y < SHOVEL.top) return false;
-      this.useShovel();
+      this.hold(event, 'shovel', point);
       return true;
     }
     const slot = Math.min(
@@ -90,45 +91,55 @@ export class OvenView {
     );
     const pizza = this.round.oven.pizzas.find((candidate) => candidate.slot === slot);
     if (!pizza) return false;
-    if (![...this.pushes.values()].some((push) => push.pizza === pizza)) {
-      this.pushes.set(event.pointerId, { pizza, start: point, time: event.timeStamp, moved: 0 });
-    }
+    this.hold(event, pizza, point);
     return true;
   }
 
-  move(pointer: number, { x, y }: Point): void {
+  move(pointer: number, point: Point): void {
     const push = this.pushes.get(pointer);
-    const root = push && this.views.get(push.pizza.id)?.root;
-    if (!push || !root) return;
-    push.moved = Math.max(push.moved, Math.hypot(x - push.start.x, y - push.start.y));
+    if (!push) return;
+    const { target, press } = push;
+    press.move(point);
+    if (target === 'shovel') {
+      // Erst beim Ziehen, sonst zuckt sie bei jedem Tipp zum Finger.
+      if (press.isTap) return;
+      this.scene.tweens.killTweensOf(this.shovel);
+      if (touchesPizza(this.shovel, point, BLADE_SIZE)) this.onShovel();
+      this.shovel.setPosition(point.x, point.y);
+      return;
+    }
+    const root = this.views.get(target.id)?.root;
+    if (!root) return;
     this.scene.tweens.killTweensOf(root);
-    root.setPosition(slotX(push.pizza.slot), PIZZA_Y + Math.min(0, y - push.start.y));
+    root.setPosition(slotX(target.slot), PIZZA_Y + Math.min(0, point.y - press.start.y));
   }
 
-  /** Ohne Punkt ist das Loslassen verloren gegangen, dann kehrt die Pizza an ihren Platz zurück. */
+  /** Ohne Punkt ist das Loslassen verloren gegangen, dann kehrt alles an seinen Platz zurück. */
   release(pointer: number, point: Point | null): void {
     const push = this.pushes.get(pointer);
     if (!push) return;
     if (point) this.move(pointer, point);
     this.pushes.delete(pointer);
-    if (point && push.start.y - point.y >= PUSH_OUT) return this.serve(push.pizza);
-    if (point && push.moved <= TAP_SLOP) {
-      const { id } = push.pizza;
-      const last = this.lastTap;
-      this.lastTap = { id, time: push.time };
-      if (last?.id === id && push.time - last.time <= DOUBLE_TAP_MS) return this.serve(push.pizza);
-    }
-    this.toSlot(push.pizza);
+    const { target, press } = push;
+    const twice = point !== null && press.isTap && this.doubleTap.tap(target, press.time);
+    if (target === 'shovel') {
+      if (twice) this.useShovel();
+      else this.returnShovel();
+    } else if (twice || (point && press.start.y - point.y >= PUSH_OUT)) this.serve(target);
+    else this.toSlot(target);
   }
 
   releaseAll(): void {
     for (const pointer of [...this.pushes.keys()]) this.release(pointer, null);
   }
 
+  /** Ohne Ziehen: Die Schaufel holt die Pizza selbst. */
   useShovel(): void {
-    this.scene.tweens.killTweensOf(this.shovel);
-    this.scene.tweens.add({ targets: this.shovel, scale: { from: 0.88, to: 1 }, duration: 140 });
-    this.onShovel();
+    if (this.onShovel() && !this.isHeld('shovel')) {
+      this.scene.tweens.killTweensOf(this.shovel);
+      this.shovel.setPosition(PIZZA_SPOT.x, PIZZA_SPOT.y);
+    }
+    this.returnShovel();
   }
 
   /** Die Pizza kommt von der Arbeitsfläche auf ihren Platz. */
@@ -150,7 +161,9 @@ export class OvenView {
 
   update(): void {
     const { round, scene } = this;
-    this.shovel.setAlpha(round.toppings.length > 0 && !round.lost ? 1 : 0.4);
+    const ready = round.toppings.length > 0 && !round.lost;
+    this.shovelPlace.setAlpha(ready ? 1 : 0.4);
+    this.shovel.setAlpha(ready || this.shovel.x !== SHOVEL.x ? 1 : 0.4);
     for (const pizza of round.oven.pizzas) {
       const view = this.views.get(pizza.id);
       const stage = stageOf(pizza);
@@ -174,6 +187,27 @@ export class OvenView {
       .filter((pizza) => this.views.get(pizza.id)?.arrow.visible)
       .map((pizza) => pizza.slot)
       .join(' ');
+  }
+
+  private isHeld(target: Push['target']): boolean {
+    return [...this.pushes.values()].some((push) => push.target === target);
+  }
+
+  /** Ein zweiter Finger am selben Ziel zählt nicht. */
+  private hold(event: PointerEvent, target: Push['target'], point: Point): void {
+    if (this.isHeld(target)) return;
+    this.pushes.set(event.pointerId, { target, press: new Press(point, event.timeStamp) });
+  }
+
+  private returnShovel(): void {
+    if (this.isHeld('shovel')) return;
+    this.scene.tweens.add({
+      targets: this.shovel,
+      x: SHOVEL.x,
+      y: SHOVEL.bladeY,
+      duration: 180,
+      ease: 'Quad.easeOut',
+    });
   }
 
   /** Kleiner Zettel über der Pizza mit der Backstufe, die ihr Kunde möchte. */

@@ -31,7 +31,7 @@ describe('Zutat slicen', () => {
     expect(round.flying.map((item) => item.kind)).toEqual(['cheese']);
   });
 
-  test.each([0, 3, 6])('landet nicht auf Teig mit %i Tipps ohne Sauce', (taps) => {
+  test.each([0, 2, 3])('landet nicht auf Teig mit %i Tipps ohne Sauce', (taps) => {
     const round = new Round(seeded());
     round.dough.place();
     rollOut(round.dough, taps);
@@ -39,6 +39,21 @@ describe('Zutat slicen', () => {
     expect(round.toppings).toEqual([]);
     expect(round.flying).toEqual([]);
   });
+});
+
+test('einzeln geschnitten landet nur diese Zutat, und Schimmel verdirbt die Pizza', () => {
+  const round = giveDough(new Round(seeded()));
+  const [tomato, cheese, mold] = [
+    flying('tomato', 100),
+    flying('cheese', 110),
+    flying('mold', 120),
+  ];
+  round.flying = [tomato!, cheese!, mold!];
+  expect(round.cut([tomato!])).toMatchObject([{ landed: true }]);
+  expect(round.toppings).toEqual(['tomato']);
+  expect(round.flying).toEqual([cheese, mold]);
+  round.cut([mold!]);
+  expect(round.lost).toBe('spoiled');
 });
 
 describe('Pizza verlieren', () => {

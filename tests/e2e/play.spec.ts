@@ -21,16 +21,17 @@ async function start(page: Page): Promise<void> {
 }
 
 /**
- * Startet mit fester Bestellung (2 Tomaten, 1 Käse) und wirft diese Zutaten einzeln nacheinander.
- * Danach kommen nur noch Tomaten, und jeder weitere Kunde will 1 Tomate, 1 Pilz, halbfertig.
+ * Startet mit fester Bestellung (2 Tomaten, 1 Käse) und wirft diese Zutaten rund 20 Sekunden lang
+ * reihum, je zwei auf einmal. Ohne Angabe und danach kommen nur noch Tomaten, und jeder weitere Kunde will 1 Tomate, 1 Pilz, halbfertig.
  */
 async function startOrder(
   page: Page,
-  { kinds = [], wish = 'done', moldAfter = 10 }: Partial<Script> = {},
+  { kinds = [], wish = 'done', moldAfter = 20 }: Partial<Script> = {},
 ): Promise<void> {
   const stage = { half: 0, done: 0.5, browned: 0.9 }[wish];
-  const throws = kinds.flatMap((kind) => [
-    ...[0, 0], // kürzeste Pause, eine Zutat
+  const queue = kinds.length ? Array.from({ length: 40 }, (_, i) => kinds[i % kinds.length]!) : [];
+  const throws = queue.flatMap((kind, i) => [
+    ...(i % 2 ? [] : [0, 0]), // kürzeste Pause, zwei Zutaten
     ['tomato', 'mushroom', 'cheese', 'bacon'].indexOf(kind) / 4 + 0.1,
     ...[0.5, 0.5, 0.5, 0.5], // Start, Ziel, Höhe, Drehung
   ]);
@@ -42,7 +43,7 @@ async function startOrder(
         return this === Math ? random() : (values.shift() ?? 0);
       };
     },
-    [0, 0, 0.9, 0.4, 0, stage, (moldAfter - 6) / 5 + 0.1, ...throws],
+    [0, 0, 0.9, 0.4, 0, stage, (moldAfter - 13) / 8 + 0.05, ...throws],
   );
   await start(page);
   await expectState(page, 'order', 'tomato:0/2 cheese:0/1');
@@ -98,12 +99,23 @@ async function strokeAtOnce(page: Page, strokes: readonly Point[][]): Promise<vo
   );
 }
 
-const SIX_TAPS: Point[][] = Array.from({ length: 6 }, () => [ROLL_AREA]);
+const THREE_TAPS: Point[][] = [[ROLL_AREA], [ROLL_AREA], [ROLL_AREA]];
 
 /** Teigballen holen, ausrollen und mit Sauce bestreichen. Echte Züge prüft „Arbeitsfläche“. */
 async function makeDough(page: Page): Promise<void> {
-  await strokeAtOnce(page, [[DOUGH_BOX, ROLL_AREA], ...SIX_TAPS, [CAN, ROLL_AREA]]);
+  await strokeAtOnce(page, [[DOUGH_BOX, ROLL_AREA], ...THREE_TAPS, [CAN, ROLL_AREA]]);
   await expectState(page, 'sauce', 'true');
+}
+
+/** Doppeltipp auf die Schaufel. Das Ziehen prüft „Ofen“. */
+const useShovel = (page: Page) => strokeAtOnce(page, [[SHOVEL], [SHOVEL]]);
+
+/** Doppeltipp, wie ihn der Browser auf diesem Gerät meldet. */
+async function doubleTap(page: Page, point: Point, hasTouch: boolean): Promise<void> {
+  const [x, y] = await at(page, point);
+  if (!hasTouch) return page.mouse.dblclick(x, y);
+  await page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);
 }
 
 /**
@@ -128,23 +140,21 @@ async function waitForFlying(page: Page, kind?: Kind, swipe = false): Promise<Po
           );
         const look = () => {
           const entries = (document.documentElement.dataset.flying ?? '').split(' ');
-          const mold = entries.find((entry) => entry.includes(':mold:'))?.split(':');
           for (const entry of entries) {
             const [, name, left, top] = entry.split(':');
             if (!name || (kind ? name !== kind : name === 'mold')) continue;
             const [x, y] = [Number(left), Number(top)];
             if (y <= 200 || y >= 520) continue;
-            // Schimmel dicht daneben würde die Pizza verderben.
-            if (
-              name !== 'mold' &&
-              mold &&
-              Math.hypot(Number(mold[2]) - x, Number(mold[3]) - y) < 90
-            )
-              continue;
+            // Der Wisch darf nichts anderes treffen, das dicht daneben fliegt.
+            const crowded = entries.some((other) => {
+              const [, , otherX, otherY] = other.split(':');
+              return other !== entry && Math.hypot(Number(otherX) - x, Number(otherY) - y) < 60;
+            });
+            if (crowded) continue;
             if (swipe) {
-              send('pointerdown', x - 40, y, 1);
-              send('pointermove', x + 40, y, 1);
-              send('pointerup', x + 40, y, 0);
+              send('pointerdown', x - 12, y, 1);
+              send('pointermove', x + 12, y, 1);
+              send('pointerup', x + 12, y, 0);
             }
             return resolve([x, y]);
           }
@@ -173,7 +183,7 @@ async function slice(page: Page, kinds: readonly (Kind | undefined)[]): Promise<
 async function bakeOne(page: Page, slot = 0): Promise<void> {
   await makeDough(page);
   await slice(page, [undefined]);
-  await tap(page, SHOVEL);
+  await useShovel(page);
   await expectState(page, 'oven', new RegExp(`${slot}:raw`));
 }
 
@@ -261,6 +271,47 @@ test.describe('Slicen', () => {
     await expectState(page, 'oven', '');
   });
 
+  test('doppelt angetippt landet die Zutat des ersten Tipps, einmal genügt nicht', async ({
+    page,
+  }) => {
+    await startOrder(page);
+    await makeDough(page);
+    const box = (await page.locator('canvas').boundingBox())!;
+    // Tippt im Browser, weil die Zutat zwischen zwei Aufrufen von außen zu weit fliegt.
+    const tapFlying = (pauses: number[]) =>
+      page.evaluate(
+        async ([pauses, box]) => {
+          const find = () =>
+            (document.documentElement.dataset.flying ?? '')
+              .split(' ')
+              .map((entry) => entry.split(':').map(Number))
+              .find(([, , , y]) => y! > 220 && y! < 480);
+          while (!find()) await new Promise((resolve) => requestAnimationFrame(resolve));
+          const [id, , x, y] = find()!;
+          const point = {
+            clientX: box.x + (x! / 390) * box.width,
+            clientY: box.y + (y! / 844) * box.height,
+            pointerId: 99,
+            isPrimary: true,
+          };
+          for (const pause of pauses) {
+            await new Promise((resolve) => setTimeout(resolve, pause));
+            window.dispatchEvent(new PointerEvent('pointerdown', { ...point, buttons: 1 }));
+            window.dispatchEvent(new PointerEvent('pointerup', { ...point, buttons: 0 }));
+          }
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          const { flying, toppings } = document.documentElement.dataset;
+          return { stillFlying: flying!.split(' ').some((e) => e.startsWith(`${id}:`)), toppings };
+        },
+        [pauses, box] as const,
+      );
+    expect(await tapFlying([0])).toEqual({ stillFlying: true, toppings: '0' });
+    await page.waitForTimeout(500);
+    expect(await tapFlying([0, 500])).toMatchObject({ toppings: '0' });
+    await page.waitForTimeout(500);
+    expect(await tapFlying([0, 150])).toEqual({ stillFlying: false, toppings: '1' });
+  });
+
   test('ein ruhender Finger trifft nichts', async ({ page }) => {
     await startOrder(page);
     await makeDough(page);
@@ -319,7 +370,7 @@ test.describe('Slicen', () => {
 
   test('Schimmel verdirbt nur eine Pizza mit Sauce', async ({ page }, info) => {
     test.slow();
-    await startOrder(page, { moldAfter: 6 });
+    await startOrder(page, { moldAfter: 13 });
     await sliceNext(page, 'mold');
     await page.waitForTimeout(100);
     await expectState(page, 'lost', '');
@@ -334,7 +385,7 @@ test.describe('Slicen', () => {
     await expectState(page, 'order', 'tomato:0/2 cheese:0/1');
   });
 
-  test('ein Flug dauert auch bei 30 Bildern pro Sekunde 2,4 bis 3 Sekunden', async ({ page }) => {
+  test('ein Flug dauert auch bei 30 Bildern pro Sekunde 2 bis 3 Sekunden', async ({ page }) => {
     await page.addInitScript(() => {
       // Wie ein iPhone im Stromsparmodus: höchstens 30 Bilder pro Sekunde.
       const request = window.requestAnimationFrame.bind(window);
@@ -359,7 +410,7 @@ test.describe('Slicen', () => {
     const read = () =>
       page.evaluate(() => (window as unknown as { times: { gone: number } }).times.gone);
     await expect.poll(read, { timeout: 15_000 }).toBeGreaterThan(0);
-    expect(await read()).toBeGreaterThan(2300);
+    expect(await read()).toBeGreaterThan(1900);
     expect(await read()).toBeLessThan(3150);
   });
 });
@@ -367,17 +418,20 @@ test.describe('Slicen', () => {
 test.describe('Ofen', () => {
   const TAP: Point[] = [slotAt(0)];
 
-  test('die Schaufel und die Leertaste bringen nur eine belegte Pizza hinein', async ({ page }) => {
+  test('die Schaufel und die Leertaste bringen nur eine belegte Pizza hinein', async ({
+    page,
+    hasTouch,
+  }) => {
     await start(page);
-    await tap(page, SHOVEL);
+    await useShovel(page);
     await makeDough(page);
-    await tap(page, SHOVEL);
+    await useShovel(page);
     await page.keyboard.press('Space');
     await page.waitForTimeout(100);
     await expectState(page, 'oven', '');
-    await expectState(page, 'dough', '6');
+    await expectState(page, 'dough', '3');
     await slice(page, [undefined]);
-    await tap(page, SHOVEL);
+    await doubleTap(page, SHOVEL, hasTouch);
     await expectState(page, 'oven', '0:raw');
     await expectState(page, 'dough', '');
     await expectState(page, 'toppings', '0');
@@ -385,6 +439,60 @@ test.describe('Ofen', () => {
     await slice(page, [undefined]);
     await page.keyboard.press('Space');
     await expectState(page, 'oven', /^0:\w+ 1:raw$/);
+  });
+
+  test('die Schaufel holt die Pizza, sobald sie sie berührt', async ({ page }, info) => {
+    await start(page);
+    await makeDough(page);
+    await slice(page, [undefined]);
+    // Ein Tipp oder ein Zug, der die Pizza nicht erreicht, genügt nicht.
+    await tap(page, SHOVEL);
+    await drag(page, SHOVEL, [336, 740]);
+    await page.waitForTimeout(100);
+    await expectState(page, 'oven', '');
+    await page.mouse.move(...(await at(page, SHOVEL)));
+    await page.mouse.down();
+    await page.mouse.move(...(await at(page, [280, 730])), { steps: 2 });
+    await page.waitForTimeout(100);
+    await expectState(page, 'oven', '');
+    await page.screenshot({ path: info.outputPath('schaufel.png') });
+    await page.mouse.move(...(await at(page, [200, 765])));
+    await expectState(page, 'oven', '0:raw');
+    await page.mouse.up();
+  });
+
+  test('die belegte Pizza kommt per Doppeltipp hinein, der Teig ohne Belag nicht', async ({
+    page,
+    hasTouch,
+  }) => {
+    await start(page);
+    await makeDough(page);
+    await doubleTap(page, ROLL_AREA, hasTouch);
+    await page.waitForTimeout(100);
+    await expectState(page, 'oven', '');
+    await slice(page, [undefined]);
+    await strokeAtOnce(page, [[ROLL_AREA]]);
+    await page.waitForTimeout(500);
+    await expectState(page, 'oven', '');
+    await doubleTap(page, ROLL_AREA, hasTouch);
+    await expectState(page, 'oven', '0:raw');
+  });
+
+  test('Backleisten stehen nur über belegten Plätzen und leuchten beim Wunsch', async ({
+    page,
+  }, info) => {
+    test.slow();
+    await startOrder(page, { wish: 'half' });
+    await expectState(page, 'bars', '');
+    await bakeOne(page);
+    await expectState(page, 'bars', /^0:half:1?\d$/);
+    await bakeOne(page, 1);
+    await expectState(page, 'bars', /^0:half:\d+!? 1:half:1?\d$/);
+    await expectState(page, 'bars', /^0:half:[23]\d! /);
+    await page.screenshot({ path: info.outputPath('leisten.png') });
+    await serve(page);
+    await expectState(page, 'bars', /^1:half:\d+!?$/);
+    await expectState(page, 'bars', '1:half:100', 25_000);
   });
 
   test('roh nach oben geschoben ist die Pizza gescheitert', async ({ page }) => {
@@ -399,11 +507,7 @@ test.describe('Ofen', () => {
     await start(page);
     await bakeOne(page);
     await expectState(page, 'oven', '0:half');
-    const [x, y] = await at(page, slotAt(0));
-    if (hasTouch) {
-      await page.touchscreen.tap(x, y);
-      await page.touchscreen.tap(x, y);
-    } else await page.mouse.dblclick(x, y);
+    await doubleTap(page, slotAt(0), hasTouch);
     await expectState(page, 'result', 'sold:half');
     await expectState(page, 'oven', '');
   });
@@ -448,7 +552,7 @@ test.describe('Ofen', () => {
     await startOrder(page);
     await makeDough(page);
     await slice(page, ['tomato']);
-    await tap(page, SHOVEL);
+    await useShovel(page);
     await expectState(page, 'oven', '0:raw');
     await makeDough(page);
     const [x, y] = await waitForFlying(page);
@@ -494,7 +598,7 @@ test.describe('Bestellung', () => {
     await slice(page, ['cheese', 'tomato']);
     await expectState(page, 'order', 'tomato:2/2 cheese:1/1');
     await page.screenshot({ path: info.outputPath('zettel.png') });
-    await tap(page, SHOVEL);
+    await useShovel(page);
     await expectState(page, 'wishes', '0:done');
     await expectState(page, 'order', /:0\/\d \w+:0\/\d/);
     await expectState(page, 'arrows', '0');
@@ -513,11 +617,11 @@ test.describe('Bestellung', () => {
   }, info) => {
     test.slow();
     const kinds: Kind[] = ['cheese', 'tomato', 'cheese', 'bacon', 'cheese'];
-    await startOrder(page, { kinds: [...kinds, ...kinds] });
+    await startOrder(page, { kinds });
     await makeDough(page);
     await slice(page, ['tomato', 'cheese', 'bacon', 'cheese']);
     await expectState(page, 'order', 'tomato:1/2 cheese:2/1 bacon:1/0');
-    await tap(page, SHOVEL);
+    await useShovel(page);
     await expectState(page, 'oven', '0:half');
     await serve(page);
     await expectState(page, 'result', 'sold:half');
@@ -535,7 +639,7 @@ test.describe('Bestellung', () => {
     await expectState(page, 'wishes', '0:done 1:half 2:half');
     await makeDough(page);
     await slice(page, ['tomato']);
-    await tap(page, SHOVEL);
+    await useShovel(page);
     await page.waitForTimeout(100);
     await expectState(page, 'toppings', '1');
     await expectState(page, 'order', 'tomato:1/1 mushroom:0/1');
@@ -549,7 +653,7 @@ test.describe('Bestellung', () => {
     await expectState(page, 'review', /^missing:tomato:1 missing:cheese:1/);
     await page.screenshot({ path: info.outputPath('ersetzt.png') });
     expect(await shownFor()).toBeGreaterThan(1800);
-    await tap(page, SHOVEL);
+    await useShovel(page);
     await expectState(page, 'wishes', '2:half 0:half');
   });
 });
@@ -561,7 +665,7 @@ test.describe('Geld', () => {
       await makeDough(page);
       await slice(page, Array<Kind>(count).fill('tomato'));
       if (count === 7) await expectState(page, 'over', '');
-      await tap(page, SHOVEL);
+      await useShovel(page);
       await expectState(page, 'oven', '0:raw');
       await serve(page);
       await expectState(page, 'result', 'failed:raw');
@@ -580,11 +684,11 @@ test.describe('Geld', () => {
     await drag(page, DOUGH_BOX, ROLL_AREA);
     await expectState(page, 'change', /^−2\s€$/);
     await expectState(page, 'money', '18');
-    await strokeAtOnce(page, [...SIX_TAPS, [CAN, ROLL_AREA]]);
+    await strokeAtOnce(page, [...THREE_TAPS, [CAN, ROLL_AREA]]);
     await slice(page, ['tomato', 'cheese', 'tomato']);
     await expectState(page, 'money', '15');
     await expectState(page, 'change', '');
-    await tap(page, SHOVEL);
+    await useShovel(page);
     await expectState(page, 'arrows', '0');
     await serve(page);
     await expectState(page, 'income', '10+3');
@@ -632,21 +736,23 @@ test.describe('Geld', () => {
     await expectState(page, 'money', '17');
   });
 
-  test('mit zu wenig Geld kehrt der Ballen in die Box zurück', async ({ page }, info) => {
+  test('mit zu wenig Geld kehrt der Ballen in die Box zurück', async ({ page, hasTouch }, info) => {
     test.slow();
     await startOrder(page);
     await makeDough(page);
     await slice(page, Array<Kind>(8).fill('tomato'));
-    await tap(page, SHOVEL);
+    await useShovel(page);
     await makeDough(page);
     await slice(page, Array<Kind>(7).fill('tomato'));
-    await tap(page, SHOVEL);
+    await useShovel(page);
     await expectState(page, 'money', '1');
     await expectState(page, 'oven', /^0:\w+ 1:\w+$/);
     await drag(page, DOUGH_BOX, ROLL_AREA);
     await expectState(page, 'alarm', 'true');
     await page.screenshot({ path: info.outputPath('zu-wenig.png') });
     await expectState(page, 'alarm', 'false');
+    await doubleTap(page, DOUGH_BOX, hasTouch);
+    await expectState(page, 'alarm', 'true');
     await expectState(page, 'dough', '');
     await expectState(page, 'money', '1');
     await expectState(page, 'over', '');
@@ -669,18 +775,45 @@ test.describe('Arbeitsfläche', () => {
     await expectState(page, 'dough', '2');
   });
 
+  test('Ballen und Sauce kommen auch per Doppeltipp, ein Tipp genügt nicht', async ({
+    page,
+    hasTouch,
+  }) => {
+    await start(page);
+    await strokeAtOnce(page, [[DOUGH_BOX]]);
+    await page.waitForTimeout(500);
+    await expectState(page, 'dough', '');
+    await doubleTap(page, DOUGH_BOX, hasTouch);
+    await expectState(page, 'dough', '0');
+    await expectState(page, 'money', '18');
+    await doubleTap(page, CAN, hasTouch);
+    await page.waitForTimeout(500);
+    await strokeAtOnce(page, THREE_TAPS);
+    await expectState(page, 'dough', '3');
+    await expectState(page, 'sauce', 'false');
+    await strokeAtOnce(page, [[CAN]]);
+    await page.waitForTimeout(500);
+    await expectState(page, 'sauce', 'false');
+    await doubleTap(page, CAN, hasTouch);
+    await expectState(page, 'sauce', 'true');
+    await doubleTap(page, DOUGH_BOX, hasTouch);
+    await page.waitForTimeout(100);
+    await expectState(page, 'dough', '3');
+    await expectState(page, 'money', '18');
+  });
+
   test('erst vollständig ausgerollt nimmt der Teig Sauce an', async ({ page }, info) => {
     await start(page);
     await drag(page, CAN, ROLL_AREA);
     await drag(page, DOUGH_BOX, ROLL_AREA);
     await expectState(page, 'sauce', 'false');
-    await tap(page, ROLL_AREA, 3);
-    await expectState(page, 'dough', '3');
+    await tap(page, ROLL_AREA, 2);
+    await expectState(page, 'dough', '2');
     await page.screenshot({ path: info.outputPath('halb.png') });
     await drag(page, CAN, ROLL_AREA);
     await expectState(page, 'sauce', 'false');
-    await tap(page, ROLL_AREA, 4);
-    await expectState(page, 'dough', '6');
+    await tap(page, ROLL_AREA, 2);
+    await expectState(page, 'dough', '3');
 
     // Kurz vor dem Teig passiert nichts, beim Berühren ist die Sauce da, noch vor dem Loslassen.
     await page.mouse.move(...(await at(page, CAN)));
@@ -695,7 +828,7 @@ test.describe('Arbeitsfläche', () => {
 
     // Der fertige Boden bleibt liegen, auch wenn man daran zieht.
     await drag(page, ROLL_AREA, [148, 400]);
-    await expectState(page, 'dough', '6');
+    await expectState(page, 'dough', '3');
     await expectState(page, 'sauce', 'true');
   });
 

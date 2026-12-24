@@ -4,19 +4,22 @@ import { INGREDIENTS, type Ingredient } from './ingredients';
 export const FIELD = { top: 110, bottom: 582 };
 /** Geworfen wird verdeckt hinter dem Ofen. */
 export const THROW_Y = 625;
-export const PEAK = { min: 175, max: 335 };
-/** Linke und rechte Hälfte. Der Abstand zum Rand hält das Wischen von Safaris Zurück-Geste fern. */
-export const HALVES = [
-  { min: 50, max: 165 },
-  { min: 225, max: 340 },
+export const PEAK = { min: 175, max: 420 };
+/** Drei Bahnen mit so viel Abstand, dass sich zwei Zutaten nicht überdecken. */
+export const LANES = [
+  { min: 42, max: 112 },
+  { min: 166, max: 224 },
+  { min: 278, max: 348 },
 ] as const;
-export const THROW_MS = { min: 1150, max: 1550 };
-/** Von zwei Zutaten eines Wurfs startet die zweite etwas später. */
-const STAGGER_MS = 250;
-export const MOLD_GAP = { min: 6, max: 10 };
+export const THROW_MS = { min: 1000, max: 1300 };
+/** Die Zutaten eines Wurfs starten kurz nacheinander. */
+const STAGGER_MS = 200;
+export const MOLD_GAP = { min: 13, max: 20 };
 const GRAVITY = 0.0004;
 /** So nah muss der Wischweg an der Mitte vorbeiführen. */
 export const HIT_RADIUS = 30;
+/** So nah muss ein Tipp an der Mitte liegen. */
+const TAP_RADIUS = 42;
 
 export interface Point {
   readonly x: number;
@@ -46,10 +49,26 @@ export function positionOf({ startX, speedX, speedY, age }: Flying): Point {
   };
 }
 
+const isVisible = ({ y }: Point) => y >= FIELD.top && y <= FIELD.bottom;
+
+/** Die sichtbare Zutat, auf die ein Tipp an dieser Stelle zeigt. */
+export function itemAt(items: readonly Flying[], point: Point): Flying | null {
+  let nearest: Flying | null = null;
+  let distance = TAP_RADIUS;
+  for (const item of items) {
+    const position = positionOf(item);
+    const away = Math.hypot(position.x - point.x, position.y - point.y);
+    if (!isVisible(position) || away > distance) continue;
+    nearest = item;
+    distance = away;
+  }
+  return nearest;
+}
+
 /** Kreuzt der Weg von `from` nach `to` diese Zutat im sichtbaren Bereich? */
 export function isHit(item: Flying, from: Point, to: Point): boolean {
   const { x, y } = positionOf(item);
-  if (y < FIELD.top || y > FIELD.bottom) return false;
+  if (!isVisible({ x, y })) return false;
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = dx * dx + dy * dy;
@@ -63,7 +82,7 @@ export class Thrower {
   private nextId = 0;
   private untilThrow = 0;
   private untilMold: number;
-  private side = 0;
+  private lane = 0;
 
   /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
   constructor(private readonly random: () => number) {
@@ -76,11 +95,10 @@ export class Thrower {
     // Der Überhang hält das Tempo unabhängig von der Bildrate genau.
     const late = -this.untilThrow;
     this.untilThrow += this.between(THROW_MS);
-    const count = 1 + Math.floor(this.random() * 2);
-    this.side = 1 - this.side;
-    // Zwei auf einmal bleiben in getrennten Hälften und können sich nicht überdecken.
+    const count = 2 + Math.floor(this.random() * 2);
+    this.lane = (this.lane + 1) % LANES.length;
     return Array.from({ length: count }, (_, i) =>
-      this.create(HALVES[(this.side + i) % 2]!, late - i * STAGGER_MS),
+      this.create(LANES[(this.lane + i) % LANES.length]!, late - i * STAGGER_MS),
     );
   }
 
@@ -89,10 +107,10 @@ export class Thrower {
     this.untilThrow = 0;
   }
 
-  private create(half: { min: number; max: number }, age: number): Flying {
+  private create(lane: { min: number; max: number }, age: number): Flying {
     const kind = this.nextKind();
-    const startX = this.between(half);
-    const endX = this.between(half);
+    const startX = this.between(lane);
+    const endX = this.between(lane);
     const speedY = Math.sqrt(2 * GRAVITY * (THROW_Y - this.between(PEAK)));
     const duration = (2 * speedY) / GRAVITY;
     return {

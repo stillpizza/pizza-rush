@@ -3,14 +3,16 @@ import type { Round } from '../core/round';
 import { euro } from '../texts';
 import { FONT } from './look';
 
-const PLACE = { x: 12, y: 130, height: 34 };
+/** Rechter Rand, weil links die Backleisten stehen. */
+const PLACE = { right: 380, y: 131, height: 34, padding: 9 };
+const CHANGE_Y = 162;
 const PAPER = 0x5c150b;
 const ALARM = 0xe0202c;
 const CHANGE_MS = 900;
 
-/** Das Konto links unter dem Bestellzettel. Daneben steht kurz, was sich geändert hat. */
+/** Das Konto rechts unter dem Bestellzettel. Darunter steht kurz, was sich geändert hat. */
 export class MoneyView {
-  /** Betrag, der gerade neben dem Konto steht, für Browser-Tests. */
+  /** Betrag, der gerade unter dem Konto steht, für Browser-Tests. */
   change = '';
   /** Ist das Konto gerade rot hervorgehoben? */
   alarmed = false;
@@ -24,16 +26,21 @@ export class MoneyView {
     private readonly round: Round,
   ) {
     const { add } = scene;
-    const { x, y, height } = PLACE;
+    const { right, y, height, padding } = PLACE;
     this.shown = round.money;
-    this.paper = add.rectangle(x, y, 0, height, PAPER).setOrigin(0, 0.5).setDepth(7);
+    this.paper = add.rectangle(right, y, 0, height, PAPER).setOrigin(1, 0.5).setDepth(7);
     this.amount = add
-      .text(x + 10, y, '', { ...FONT, fontSize: '22px', color: '#ffe9c7' })
-      .setOrigin(0, 0.5)
+      .text(right - padding, y, '', { ...FONT, fontSize: '21px', color: '#ffe9c7' })
+      .setOrigin(1, 0.5)
       .setDepth(7);
     this.delta = add
-      .text(0, y, '', { ...FONT, fontSize: '22px', stroke: '#5c150b', strokeThickness: 6 })
-      .setOrigin(0, 0.5)
+      .text(right - padding, CHANGE_Y, '', {
+        ...FONT,
+        fontSize: '21px',
+        stroke: '#5c150b',
+        strokeThickness: 6,
+      })
+      .setOrigin(1, 0.5)
       .setDepth(7);
     this.write();
   }
@@ -48,7 +55,6 @@ export class MoneyView {
     this.delta
       .setText(this.change)
       .setColor(change > 0 ? '#b9f28a' : '#ff8f7a')
-      .setPosition(PLACE.x + this.paper.width + 10, PLACE.y)
       .setAlpha(1);
     this.scene.tweens.add({
       targets: this.delta,
@@ -79,6 +85,6 @@ export class MoneyView {
 
   private write(): void {
     this.amount.setText(euro(this.shown));
-    this.paper.setSize(this.amount.width + 20, PLACE.height);
+    this.paper.setSize(this.amount.width + 2 * PLACE.padding, PLACE.height);
   }
 }
