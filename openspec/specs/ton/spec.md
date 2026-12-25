@@ -102,11 +102,19 @@ Ist das Spiel nicht zu sehen, SHALL es stumm sein.
 - **THEN** sind Geräusche wieder zu hören, ohne dass Verpasstes nachgeholt wird
 - **AND** die Musik läuft an der Stelle weiter, an der sie verstummt ist
 
-### Requirement: Hintergrundmusik im Spiel
-Während eines Spiels SHALL Musik laufen, leiser als die Geräusche. Sie SHALL sich ohne hörbare Lücke wiederholen.
+### Requirement: Hintergrundmusik
+Auf dem Startbildschirm und während eines Spiels SHALL Musik laufen, leiser als die Geräusche. Sie SHALL sich ohne hörbare Lücke wiederholen.
+
+#### Scenario: Spiel geöffnet
+- **WHEN** die Musik an ist und der Spieler das Spiel mit einer Berührung öffnet
+- **THEN** läuft auf dem Startbildschirm die Musik vom Anfang des Stücks
 
 #### Scenario: Spiel beginnt
-- **WHEN** die Musik an ist und der Spieler ein Spiel beginnt
+- **WHEN** auf dem Startbildschirm Musik läuft und der Spieler ein Spiel beginnt
+- **THEN** läuft sie ohne Unterbrechung weiter
+
+#### Scenario: Neues Spiel nach dem Spielende
+- **WHEN** die Musik an ist und der Spieler auf dem Endbild ein neues Spiel beginnt
 - **THEN** läuft die Musik vom Anfang des Stücks
 
 #### Scenario: Langes Spiel
@@ -123,6 +131,14 @@ Während eines Spiels SHALL Musik laufen, leiser als die Geräusche. Sie SHALL s
 
 ### Requirement: Musik abschalten
 Der Startbildschirm und das Endbild SHALL einen Schalter für die Musik zeigen, unabhängig von dem für die Geräusche. Anfangs ist sie an.
+
+#### Scenario: Auf dem Startbildschirm ausschalten
+- **WHEN** auf dem Startbildschirm Musik läuft und der Spieler sie ausschaltet
+- **THEN** ist sie nach höchstens einer Sekunde verstummt
+
+#### Scenario: Auf dem Startbildschirm einschalten
+- **WHEN** die Musik aus ist und der Spieler sie auf dem Startbildschirm einschaltet
+- **THEN** läuft sie dort sofort vom Anfang des Stücks
 
 #### Scenario: Nur die Musik aus
 - **WHEN** der Spieler die Musik ausschaltet und ein Spiel beginnt
