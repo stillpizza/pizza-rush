@@ -19,6 +19,14 @@ export const recordTracks = (page: Page) =>
       tracks: () => tracks.map(({ track, volume }) => ({ ...track, volume: volume?.gain.value })),
     });
     if (typeof AudioContext === 'undefined') return;
+    const contexts: AudioContext[] = [];
+    Object.assign(window, { contexts });
+    window.AudioContext = class extends AudioContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        contexts.push(this);
+      }
+    };
     const { connect } = AudioNode.prototype;
     const { start } = AudioBufferSourceNode.prototype;
     const targets = new WeakMap<AudioNode, AudioNode>();
@@ -51,5 +59,18 @@ export const recordTracks = (page: Page) =>
 
 export const readTracks = (page: Page) =>
   page.evaluate(() => (window as unknown as { tracks: () => Track[] }).tracks());
+
+/** Hält die Tonausgabe so an, dass `resume()` nie mehr wirkt, wie Safari nach dem Hintergrund. */
+export const breakAudio = (page: Page) =>
+  page.evaluate(async () => {
+    const context = (window as unknown as { contexts: AudioContext[] }).contexts.at(-1)!;
+    context.resume = () => new Promise(() => {});
+    await context.suspend();
+  });
+
+export const contextStates = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { contexts: AudioContext[] }).contexts.map(({ state }) => state),
+  );
 
 export const hasAudio = (page: Page) => page.evaluate(() => typeof AudioContext !== 'undefined');

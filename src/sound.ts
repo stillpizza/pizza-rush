@@ -1,5 +1,5 @@
+import { loadBuffer } from './audioOutput';
 import { CUES, type CueDetail } from './core/cues';
-import { music } from './music';
 import { readSwitch, saveSwitch } from './settings';
 
 /** Bewegungen ohne Folgen für die Spielregeln haben auch einen Klang. */
@@ -41,32 +41,13 @@ class Speaker {
   /** Die letzten Klänge für Browser-Tests, auch wenn der Browser keinen Ton hat. */
   private readonly recent: string[] = [];
 
-  init(): void {
-    // Nur Umgebungsgeräusch: Der Stummschalter gilt, und laufende Musik anderer Apps spielt weiter.
-    const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
-    if (audioSession) audioSession.type = 'ambient';
-    if (typeof AudioContext === 'undefined') return;
-    const context = new AudioContext({ latencyHint: 'interactive' });
+  attach(context: AudioContext): void {
+    const first = !this.context;
     this.context = context;
     this.output = context.createGain();
     this.output.gain.value = this.enabled ? 1 : 0;
     this.output.connect(context.destination);
-    const report = () => (document.documentElement.dataset.audio = context.state);
-    context.addEventListener('statechange', report);
-    report();
-    // Safari gibt den Ton erst nach einer Berührung frei und hält ihn etwa bei Anrufen wieder an.
-    const wake = () => {
-      if (context.state !== 'running') void context.resume().catch(() => {});
-    };
-    for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
-      window.addEventListener(type, wake, true);
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) void context.suspend().catch(() => {});
-      else wake();
-    });
-    void this.load(context);
-    music.attach(context);
+    if (first) void this.load(context.sampleRate);
   }
 
   play(sound: Sound, { slot = 0, order = 0, missed = false }: CueDetail = {}): void {
@@ -95,13 +76,11 @@ class Speaker {
     saveSwitch(STORAGE_KEY, this.enabled);
   }
 
-  private async load(context: AudioContext): Promise<void> {
+  private async load(sampleRate: number): Promise<void> {
     await Promise.all(
       SOUNDS.map(async (sound) => {
         try {
-          const response = await fetch(files[`./sounds/${sound}.wav`]!);
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          this.buffers.set(sound, await context.decodeAudioData(await response.arrayBuffer()));
+          this.buffers.set(sound, await loadBuffer(files[`./sounds/${sound}.wav`]!, sampleRate));
         } catch (error) {
           console.warn(`Klang „${sound}“ fehlt:`, error);
         }
