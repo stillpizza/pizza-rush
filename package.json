@@ -26,6 +26,10 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@fission-ai/openspec": "^2.4.2",
+    "@fontsource/fredoka": "^6.0.0",
+    "@fontsource/jost": "^6.0.0",
+    "@fontsource/lilita-one": "^6.0.0",
+    "@fontsource/shrikhand": "^6.0.0",
     "@playwright/test": "1.66.1",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
