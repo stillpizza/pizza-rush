@@ -1,1 +1,0 @@
-var e,t=t=>e=t,n=Math.min(3,Math.max(1,(Math.min(innerHeight/844,innerWidth/390)||1)*devicePixelRatio));export{e as n,t as r,n as t};
