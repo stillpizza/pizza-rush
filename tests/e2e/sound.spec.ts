@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hasAudio, readTracks, recordTracks } from './tracks';
+import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
 
 const SOUND_COUNT = '20';
 
@@ -180,12 +180,52 @@ test('Musik läuft als Schleife, auch wenn sie erst nach dem Spielstart geladen 
   expect(track!.seconds).toBeCloseTo(69.12, 2);
   expect(track!.seam).toBeLessThan(0.05);
   expect(track!.volume).toBeCloseTo(0.26);
+});
 
-  // Verdeckt hält die ganze Tonausgabe an, danach läuft dasselbe Stück weiter statt von vorn.
-  await setHidden(page, true);
-  await expectState(page, 'audio', 'suspended');
-  await setHidden(page, false);
+for (const [name, stuck] of [
+  ['nach der Rückkehr läuft die Musik an derselben Stelle weiter', false],
+  ['auch wenn Safari die Tonausgabe im Hintergrund für immer anhält', true],
+] as const) {
+  test(`Rückkehr: ${name}`, async ({ page, hasTouch }) => {
+    await recordTracks(page);
+    await page.goto('./');
+    test.skip(!(await hasAudio(page)), 'Safari für Windows aus Playwright kann keinen Ton.');
+    await expectState(page, 'loaded', SOUND_COUNT);
+    await tap(page, 190, 300, hasTouch);
+    await expectState(page, 'audio', 'running');
+    await expect.poll(() => readTracks(page)).toHaveLength(1);
+    await page.waitForTimeout(1500);
+    await setHidden(page, true);
+    await expectState(page, 'audio', 'suspended');
+    if (stuck) await breakAudio(page);
+    // Verdeckt vergeht für die Musik keine Zeit.
+    await page.waitForTimeout(2000);
+    await setHidden(page, false);
+    await tap(page, 190, 300, hasTouch);
+    await expectState(page, 'audio', 'running');
+    const tracks = await readTracks(page);
+    expect(tracks).toHaveLength(2);
+    expect(tracks[1]!.offset).toBeGreaterThan(1.5);
+    expect(tracks[1]!.offset).toBeLessThan(3.4);
+    // Der alte Durchlauf darf nicht mitspielen.
+    await expect.poll(() => contextStates(page)).toEqual(['closed', 'running']);
+  });
+}
+
+test('hängt die Tonausgabe mitten im Spiel, bringt eine Berührung sie zurück', async ({
+  page,
+  hasTouch,
+}) => {
+  await recordTracks(page);
+  await page.goto('./');
+  test.skip(!(await hasAudio(page)), 'Safari für Windows aus Playwright kann keinen Ton.');
   await tap(page, 190, 300, hasTouch);
   await expectState(page, 'audio', 'running');
-  expect(await readTracks(page)).toHaveLength(1);
+  await breakAudio(page);
+  await expectState(page, 'audio', 'suspended');
+  // Die erste Berührung merkt sich die Tonuhr, eine spätere bemerkt den Stillstand.
+  await expect(async () => {
+    await tap(page, 190, 300, hasTouch);
+    await expect(page.locator('html')).toHaveAttribute('data-audio', 'running', { timeout: 400 });
+  }).toPass({ intervals: [600], timeout: 15_000 });
 });

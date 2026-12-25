@@ -1,3 +1,4 @@
+import { loadBuffer } from './audioOutput';
 import { readSwitch, saveSwitch } from './settings';
 import url from './sounds/music.mp3?url';
 
@@ -18,10 +19,22 @@ class Music {
   private loading = false;
   /** Ob gerade ein Spiel läuft, zu dem Musik gehört. */
   private wanted = false;
-  private playing: { source: AudioBufferSourceNode; volume: GainNode } | null = null;
+  /** `from` ist die Stelle im Stück, an der es zur Zeit `since` eingesetzt hat, in Sekunden. */
+  private playing: {
+    source: AudioBufferSourceNode;
+    volume: GainNode;
+    from: number;
+    since: number;
+  } | null = null;
 
+  /** Ein neuer Kontext spielt an der Stelle weiter, an der der alte verstummt ist. */
   attach(context: AudioContext): void {
+    const { playing, context: old } = this;
     this.context = context;
+    if (playing && old) {
+      this.playing = null;
+      this.begin((playing.from + old.currentTime - playing.since) % LOOP_SECONDS);
+    }
     void this.load();
   }
 
@@ -53,7 +66,7 @@ class Music {
     else this.stop();
   }
 
-  private begin(): void {
+  private begin(from = 0): void {
     const { context, buffer } = this;
     if (!this.wanted || !context || !buffer || this.playing) return;
     const source = context.createBufferSource();
@@ -64,8 +77,8 @@ class Music {
     source.loopEnd = LOOP_START + LOOP_SECONDS;
     volume.gain.value = VOLUME;
     source.connect(volume).connect(context.destination);
-    source.start(0, LOOP_START);
-    this.playing = { source, volume };
+    source.start(0, LOOP_START + from);
+    this.playing = { source, volume, from, since: context.currentTime };
   }
 
   /** Lädt nur, wenn Musik gewünscht ist, und versucht es nach einem Fehler beim nächsten Spiel neu. */
@@ -74,9 +87,7 @@ class Music {
     if (!context || !this.enabled || this.buffer || this.loading) return;
     this.loading = true;
     try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      this.buffer = await context.decodeAudioData(await response.arrayBuffer());
+      this.buffer = await loadBuffer(url, context.sampleRate);
       this.begin();
     } catch (error) {
       console.warn('Musik fehlt:', error);
