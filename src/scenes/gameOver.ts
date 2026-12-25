@@ -1,5 +1,7 @@
 import type { Scene } from 'phaser';
 import type { Point } from '../core/flight';
+import { addImage } from '../images';
+import { HEIGHT, WIDTH } from '../screen';
 import { t } from '../texts';
 import { FONT } from './look';
 import { createSoundSwitches } from './soundSwitches';
@@ -13,18 +15,18 @@ export function showGameOver(
   sold: number,
   restartAfterMs: number,
 ): (point: Point) => boolean {
-  const x = scene.scale.width / 2;
-  const line = (y: number, text: string, size: number, color = '#ffe9c7') =>
+  const x = WIDTH / 2;
+  const line = (y: number, text: string, size: number, color = '#ffe6b0') =>
     scene.add
       .text(x, y, text, { ...FONT, fontSize: `${size}px`, color })
       .setOrigin(0.5)
       .setDepth(9);
 
-  scene.add.rectangle(x, 422, 390, 844, 0x000000, 0.45).setDepth(8);
-  scene.add.rectangle(x, 400, 346, 210, 0x5c150b).setStrokeStyle(3, 0xffe9c7).setDepth(8);
+  scene.add.rectangle(x, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.45).setDepth(8);
+  addImage(scene, 'panel', x, 400).setDepth(8);
   line(345, t('over.title'), 40);
   line(408, `${t('over.sold')} ${sold}`, 24);
-  const hint = line(468, t('over.restart'), 15, '#ffcf8a').setAlpha(0);
+  const hint = line(468, t('over.restart'), 15).setAlpha(0);
   scene.tweens.add({ targets: hint, alpha: 1, delay: restartAfterMs, duration: 200 });
   return createSoundSwitches(scene, x, 555);
 }

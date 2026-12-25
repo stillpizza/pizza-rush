@@ -857,6 +857,8 @@ test.describe('Arbeitsfläche', () => {
     await expectState(page, 'dough', '3');
 
     // Kurz vor dem Teig passiert nichts, beim Berühren ist die Sauce da, noch vor dem Loslassen.
+    // Erst muss die Kelle vom letzten Zug wieder in der Dose sein.
+    await page.waitForTimeout(300);
     await page.mouse.move(...(await at(page, CAN)));
     await page.mouse.down();
     await page.mouse.move(...(await at(page, [120, 772])), { steps: 2 });

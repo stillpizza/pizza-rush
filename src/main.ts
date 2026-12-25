@@ -1,6 +1,7 @@
 import { AUTO, Game, Scale } from 'phaser';
 import { audioOutput } from './audioOutput';
 import { music } from './music';
+import { HEIGHT, PIXELS, WIDTH } from './screen';
 import { speaker } from './sound';
 import { PlayScene } from './scenes/PlayScene';
 import { StartScene } from './scenes/StartScene';
@@ -12,12 +13,20 @@ audioOutput.init(
 new Game({
   type: AUTO,
   parent: 'game',
-  backgroundColor: '#7a1f12',
+  backgroundColor: '#3a1a0d',
   banner: false,
   // Den Ton steuert src/audioOutput.ts selbst.
   audio: { noAudio: true },
   // Phasers Glättung würde das Spiel unter 60 Bildern pro Sekunde verlangsamen, etwa im Stromsparmodus.
   fps: { smoothStep: false },
-  scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH, width: 390, height: 844 },
+  // Eine Textur je Zeichenbefehl und keine Kantenglättung der Grafikkarte: Die Bilder bringen weiche
+  // Kanten schon mit, und ohne Grafikkarte zeichnet das Spiel so mehr als doppelt so schnell.
+  render: { maxTextures: 1, antialiasGL: false },
+  scale: {
+    mode: Scale.FIT,
+    autoCenter: Scale.CENTER_BOTH,
+    width: Math.round(WIDTH * PIXELS),
+    height: Math.round(HEIGHT * PIXELS),
+  },
   scene: [StartScene, PlayScene],
 });

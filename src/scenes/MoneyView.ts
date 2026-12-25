@@ -1,13 +1,19 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Round } from '../core/round';
+import type { ImageName } from '../images';
+import { PIXELS } from '../screen';
 import { euro } from '../texts';
-import { FONT } from './look';
+import { FONT, TEXT } from './look';
 
 /** Rechter Rand, weil links die Backleisten stehen. */
-const PLACE = { right: 380, y: 131, height: 34, padding: 9 };
+const PLACE = { right: 380, y: 131, padding: 9 };
 const CHANGE_Y = 162;
-const PAPER = 0x5c150b;
-const ALARM = 0xe0202c;
+/** So breit bleiben die runden Ecken, dazwischen wächst das Feld mit dem Betrag. */
+const CORNER = 14;
+/** Schatten und Luft um das Feld herum, links und rechts zusammen. */
+const MARGIN = 4;
+const IMAGE_HEIGHT = 40;
+const IDLE: ImageName = 'money';
 const CHANGE_MS = 900;
 
 /** Das Konto rechts unter dem Bestellzettel. Darunter steht kurz, was sich geändert hat. */
@@ -16,7 +22,7 @@ export class MoneyView {
   change = '';
   /** Ist das Konto gerade rot hervorgehoben? */
   alarmed = false;
-  private readonly paper: GameObjects.Rectangle;
+  private readonly paper: GameObjects.NineSlice;
   private readonly amount: GameObjects.Text;
   private readonly delta: GameObjects.Text;
   private shown: number;
@@ -26,18 +32,23 @@ export class MoneyView {
     private readonly round: Round,
   ) {
     const { add } = scene;
-    const { right, y, height, padding } = PLACE;
+    const { right, y, padding } = PLACE;
     this.shown = round.money;
-    this.paper = add.rectangle(right, y, 0, height, PAPER).setOrigin(1, 0.5).setDepth(7);
+    const corner = CORNER * PIXELS;
+    this.paper = add
+      .nineslice(right + MARGIN / 2, y, IDLE, undefined, 0, IMAGE_HEIGHT * PIXELS, corner, corner)
+      .setOrigin(1, 0.5)
+      .setScale(1 / PIXELS)
+      .setDepth(7);
     this.amount = add
-      .text(right - padding, y, '', { ...FONT, fontSize: '21px', color: '#ffe9c7' })
+      .text(right - padding, y, '', { ...FONT, fontSize: '21px', color: '#ffe6b0' })
       .setOrigin(1, 0.5)
       .setDepth(7);
     this.delta = add
       .text(right - padding, CHANGE_Y, '', {
         ...FONT,
         fontSize: '21px',
-        stroke: '#5c150b',
+        stroke: TEXT.outline,
         strokeThickness: 6,
       })
       .setOrigin(1, 0.5)
@@ -54,7 +65,7 @@ export class MoneyView {
     this.scene.tweens.killTweensOf(this.delta);
     this.delta
       .setText(this.change)
-      .setColor(change > 0 ? '#b9f28a' : '#ff8f7a')
+      .setColor(change > 0 ? TEXT.good : TEXT.bad)
       .setAlpha(1);
     this.scene.tweens.add({
       targets: this.delta,
@@ -68,7 +79,7 @@ export class MoneyView {
   /** Das Geld reicht nicht. */
   alarm(): void {
     this.alarmed = true;
-    this.paper.setFillStyle(ALARM);
+    this.paper.setTexture('money-alarm' satisfies ImageName);
     this.scene.tweens.killTweensOf(this.paper);
     this.scene.tweens.add({
       targets: this.paper,
@@ -78,13 +89,14 @@ export class MoneyView {
       repeat: 2,
       onComplete: () => {
         this.alarmed = false;
-        this.paper.setFillStyle(PAPER).setAlpha(1);
+        this.paper.setTexture(IDLE).setAlpha(1);
       },
     });
   }
 
   private write(): void {
     this.amount.setText(euro(this.shown));
-    this.paper.setSize(this.amount.width + 2 * PLACE.padding, PLACE.height);
+    const width = this.amount.width + 2 * PLACE.padding + MARGIN;
+    this.paper.setSize(width * PIXELS, IMAGE_HEIGHT * PIXELS);
   }
 }
