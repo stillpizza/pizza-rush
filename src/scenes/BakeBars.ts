@@ -1,20 +1,18 @@
 import type { GameObjects, Scene } from 'phaser';
 import { STAGE_MS, STAGES, stageOf, type BakingPizza } from '../core/oven';
 import type { Round } from '../core/round';
-import { STAGE_LOOK } from './look';
+import { addImage } from '../images';
+import { DARK_WOOD, STAGE_LOOK } from './look';
 import { slotX } from './OvenView';
 
 const Y = 131;
-const WIDTH = 86;
-const HEIGHT = 34;
 const STEP = 15;
 const LEFT = (-STAGES.length * STEP) / 2;
 
 interface Bar {
   pizza: BakingPizza;
   root: GameObjects.Container;
-  paper: GameObjects.Rectangle;
-  frame: GameObjects.Rectangle;
+  paper: GameObjects.Image;
   pointer: GameObjects.Triangle;
   lit: boolean | null;
 }
@@ -45,11 +43,8 @@ export class BakeBars {
       const lit = stageOf(pizza) === pizza.order.stage;
       if (bar.lit === lit) continue;
       bar.lit = lit;
-      bar.paper
-        .setFillStyle(lit ? 0xffe14d : 0x4a3026)
-        .setStrokeStyle(2, lit ? 0xffffff : 0xc29a80);
-      bar.frame.setStrokeStyle(2, lit ? 0x5c150b : 0xffe9c7);
-      bar.pointer.setFillStyle(lit ? 0xc1121f : 0xffffff);
+      bar.paper.setTexture(lit ? 'bar-lit' : 'bar');
+      bar.pointer.setFillStyle(lit ? 0xb51d12 : DARK_WOOD);
     }
   }
 
@@ -68,20 +63,22 @@ export class BakeBars {
     const { add } = this.scene;
     const center = (stage: number) => LEFT + (stage + 0.5) * STEP;
     const wish = STAGES.indexOf(pizza.order.stage);
-    const paper = add.rectangle(0, 0, WIDTH, HEIGHT);
-    const frame = add.rectangle(center(wish), 4, STEP, 20, STAGE_LOOK[pizza.order.stage].badge);
+    const paper = addImage(this.scene, 'bar', 0, 0);
+    const frame = add
+      .rectangle(center(wish), 4, STEP, 20, STAGE_LOOK[pizza.order.stage].bar)
+      .setStrokeStyle(2, DARK_WOOD);
     // Spitze nach unten, sie zeigt auf die Stufe.
     const pointer = add.triangle(LEFT, -11, 0, 0, 12, 0, 6, 10);
     const root = add
       .container(slotX(pizza.slot), Y, [
         paper,
         ...STAGES.map((stage, i) =>
-          add.rectangle(center(i), 4, STEP - 1, 11, STAGE_LOOK[stage].badge),
+          add.rectangle(center(i), 4, STEP - 1, 11, STAGE_LOOK[stage].bar),
         ),
         frame,
         pointer,
       ])
       .setDepth(6);
-    return { pizza, root, paper, frame, pointer, lit: null };
+    return { pizza, root, paper, pointer, lit: null };
   }
 }

@@ -3,8 +3,9 @@ import { DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import { OVEN_SLOTS, stageOf, type BakingPizza, type Stage } from '../core/oven';
 import type { Round, Served } from '../core/round';
+import { addImage } from '../images';
 import { t } from '../texts';
-import { createBadge, FONT, PIZZA_SIZE, STAGE_LOOK, type StageBadge } from './look';
+import { createBadge, FONT, PIZZA_SIZE, STAGE_LOOK, TEXT, type StageBadge } from './look';
 import { createPizza, PIZZA_SPOT, touchesPizza, type PizzaView } from './pizza';
 
 const TOP = 582;
@@ -23,7 +24,7 @@ export const slotX = (slot: number) => FIRST_SLOT_X + slot * SLOT_WIDTH;
 
 interface BakingView extends PizzaView {
   badge: StageBadge;
-  arrow: GameObjects.Container;
+  arrow: GameObjects.Image;
   stage: Stage | null;
 }
 
@@ -49,28 +50,24 @@ export class OvenView {
     private readonly onServed: (pizza: BakingPizza, served: Served) => void,
   ) {
     const { add } = scene;
-    const label = { ...FONT, fontSize: '16px', color: '#c29a80' };
-    add.rectangle(195, (TOP + BOTTOM) / 2, 390, BOTTOM - TOP, 0x4a3026).setDepth(3);
     for (let slot = 0; slot < OVEN_SLOTS; slot++) {
-      const x = slotX(slot);
-      add.rectangle(x, 647, SLOT_WIDTH - 4, 122, 0x77523e).setDepth(3);
-      add.rectangle(x, 674, SLOT_WIDTH - 12, 3, 0xc29a80).setDepth(3);
       add
-        .text(x, PIZZA_Y - 2, t('play.oven'), label)
+        .text(slotX(slot), PIZZA_Y - 2, t('play.oven'), {
+          ...FONT,
+          fontSize: '16px',
+          color: TEXT.glow,
+        })
         .setOrigin(0.5)
         .setDepth(3);
     }
     this.shovel = add
-      .container(SHOVEL.x, SHOVEL.bladeY, [
-        add.rectangle(0, 26, 9, 26, 0x8a5a33),
-        add.ellipse(0, 0, ...BLADE_SIZE, 0xe3b778).setStrokeStyle(2, 0x8a5a33),
-      ])
+      .container(SHOVEL.x, SHOVEL.bladeY, [addImage(scene, 'shovel', 0, 14)])
       .setDepth(6);
     this.shovelPlace = add
       .container(SHOVEL.x, SHOVEL.y, [
-        add.rectangle(0, 0, 86, 86, 0xffb36b).setStrokeStyle(3, 0xffe9c7),
+        addImage(scene, 'shovel-place', 0, 0),
         add
-          .text(0, 32, t('play.shovel'), { ...FONT, fontSize: '14px', color: '#5c150b' })
+          .text(0, 32, t('play.shovel'), { ...FONT, fontSize: '14px', color: TEXT.dark })
           .setOrigin(0.5),
       ])
       .setDepth(4);
@@ -144,16 +141,10 @@ export class OvenView {
 
   /** Die Pizza kommt von der Arbeitsfläche auf ihren Platz. */
   insert(pizza: BakingPizza): void {
-    const { add } = this.scene;
     const view = createPizza(this.scene, pizza.toppings);
     const badge = createBadge(this.scene, -20, 36);
     // Zeigt nach oben zum Kunden.
-    const arrow = add
-      .container(18, 36, [
-        add.rectangle(0, 7, 9, 20, 0xffe14d),
-        add.triangle(0, -10, 0, 16, 24, 16, 12, 0, 0xffe14d),
-      ])
-      .setVisible(false);
+    const arrow = addImage(this.scene, 'arrow', 18, 36).setVisible(false);
     view.root.add([...badge.parts, arrow, ...this.createWish(pizza.order.stage)]);
     this.views.set(pizza.id, { ...view, badge, arrow, stage: null });
     this.toSlot(pizza);
@@ -172,10 +163,8 @@ export class OvenView {
       view.arrow.alpha = 0.55 + 0.45 * Math.cos((scene.time.now / BLINK_MS) * 2 * Math.PI);
       if (view.stage === stage) continue;
       view.stage = stage;
-      const look = STAGE_LOOK[stage];
-      view.dough.setFillStyle(look.dough);
-      view.sauce.setFillStyle(look.sauce);
-      for (const topping of view.toppings) topping.setTint(look.tint);
+      view.base.setTexture(`pizza-${stage}`);
+      for (const topping of view.toppings) topping.setTint(STAGE_LOOK[stage].tint);
       view.arrow.setVisible(stage === pizza.order.stage);
       view.badge.show(stage);
     }
@@ -216,9 +205,9 @@ export class OvenView {
     const badge = createBadge(this.scene, 28, -55, 10);
     badge.show(stage);
     return [
-      add.rectangle(0, -55, 82, 26, 0xfff4dc),
+      addImage(this.scene, 'wish', 0, -55),
       add
-        .text(-38, -55, t('play.wish'), { ...FONT, fontSize: '12px', color: '#5c150b' })
+        .text(-38, -55, t('play.wish'), { ...FONT, fontSize: '12px', color: TEXT.dark })
         .setOrigin(0, 0.5),
       ...badge.parts,
     ];

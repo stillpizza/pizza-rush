@@ -1,9 +1,10 @@
 import type { Scene } from 'phaser';
 import type { Point } from '../core/flight';
+import { addImage } from '../images';
 import { music } from '../music';
 import { speaker } from '../sound';
 import { t } from '../texts';
-import { FONT } from './look';
+import { FONT, TEXT } from './look';
 
 const WIDTH = 200;
 const HEIGHT = 52;
@@ -34,15 +35,15 @@ function createSwitch(
   { name, target }: (typeof SWITCHES)[number],
 ): Hit {
   const { add } = scene;
-  const paper = add.rectangle(x, y, WIDTH, HEIGHT, 0x5c150b).setDepth(9);
+  const paper = addImage(scene, 'switch-on', x, y).setDepth(9);
   const label = add
     .text(x, y, '', { ...FONT, fontSize: '18px' })
     .setOrigin(0.5)
     .setDepth(9);
   const show = () => {
     const { enabled } = target;
-    paper.setStrokeStyle(2, enabled ? 0xffe9c7 : 0xc29a80);
-    label.setText(t(`${name}.${enabled ? 'on' : 'off'}`)).setColor(enabled ? '#ffe9c7' : '#c29a80');
+    paper.setTexture(enabled ? 'switch-on' : 'switch-off');
+    label.setText(t(`${name}.${enabled ? 'on' : 'off'}`)).setColor(enabled ? TEXT.dark : '#d9b896');
     document.documentElement.dataset[name] = enabled ? 'on' : 'off';
   };
   show();

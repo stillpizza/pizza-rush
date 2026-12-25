@@ -1,20 +1,14 @@
 import type { GameObjects, Scene } from 'phaser';
 import { DoubleTap, Press } from '../core/doubleTap';
-import {
-  FIELD,
-  itemAt,
-  positionOf,
-  type Flying,
-  type FlyingKind,
-  type Point,
-} from '../core/flight';
+import { itemAt, positionOf, type Flying, type Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
 import type { Round, Slice } from '../core/round';
+import { addImage } from '../images';
+import { PIXELS } from '../screen';
 import { speaker } from '../sound';
-import { ICONS } from './look';
-import { PIZZA_SPOT, TOPPING_SIZE, toppingSpot } from './pizza';
+import { LIGHT, MOLD_GREEN } from './look';
+import { PIZZA_SPOT, TOPPING_SCALE, toppingSpot } from './pizza';
 
-const ICON_SIZE = 48;
 /** Kleinere Bewegungen sind das Zittern eines ruhenden Fingers. */
 const MIN_MOVE = 4;
 /** So weit darf der zweite Tipp neben dem ersten liegen. */
@@ -26,8 +20,6 @@ const WHOOSH_PAUSE_MS = 120;
 const TRAIL_MS = 140;
 const SPLIT_MS = 110;
 const DROP_MS = 260;
-
-const iconOf = (kind: FlyingKind) => (kind === 'mold' ? '🦠' : ICONS[kind]);
 
 interface TrailPoint extends Point {
   time: number;
@@ -46,7 +38,7 @@ interface Swipe {
 
 /** Die freie Fläche: fliegende Zutaten, Wischspur und Hälften, die auf die Pizza fallen. */
 export class AirSpace {
-  private readonly views = new Map<number, GameObjects.Text>();
+  private readonly views = new Map<number, GameObjects.Image>();
   private readonly swipes = new Map<number, Swipe>();
   private readonly doubleTap = new DoubleTap<Flying>();
   private lastTap: Point = { x: 0, y: 0 };
@@ -61,8 +53,6 @@ export class AirSpace {
     /** Die Hälften sind auf der Pizza angekommen. */
     private readonly onLanded: (kind: Ingredient, index: number) => void,
   ) {
-    const height = FIELD.bottom - FIELD.top;
-    scene.add.rectangle(195, FIELD.top + height / 2, 378, height, 0x8f2a1a);
     this.trail = scene.add.graphics().setDepth(6);
   }
 
@@ -146,19 +136,13 @@ export class AirSpace {
     for (const item of this.round.flying) {
       let view = this.views.get(item.id);
       if (!view) {
-        view = this.createIcon(item.kind).setDepth(1);
+        view = addImage(this.scene, item.kind, 0, 0).setDepth(1);
         this.views.set(item.id, view);
       }
       const { x, y } = positionOf(item);
       view.setPosition(x, y).setAngle(item.spin * Math.max(0, item.age));
     }
     this.drawTrails();
-  }
-
-  private createIcon(kind: FlyingKind): GameObjects.Text {
-    return this.scene.add
-      .text(0, 0, iconOf(kind), { fontSize: `${ICON_SIZE}px`, resolution: 3 })
-      .setOrigin(0.5);
   }
 
   private drawTrails(): void {
@@ -170,7 +154,7 @@ export class AirSpace {
       points.slice(1).forEach((point, i) => {
         const before = points[i]!;
         this.trail
-          .lineStyle(((i + 1) / points.length) * 9, 0xffffff, 0.85)
+          .lineStyle(((i + 1) / points.length) * 9, LIGHT, 0.9)
           .lineBetween(before.x, before.y, point.x, point.y);
       });
       return points.length > 0 || held.has(points);
@@ -182,12 +166,11 @@ export class AirSpace {
     const { scene } = this;
     const { x, y } = positionOf(item);
     const { kind } = item;
-    this.splat(x, y, kind === 'mold' ? 0x7ddb4a : 0xffffff);
+    this.splat(x, y, kind === 'mold' ? MOLD_GREEN : LIGHT);
     if (kind === 'mold') return;
     const spot = index === null ? null : toppingSpot(index);
     for (const side of [-1, 1]) {
-      const half = this.createIcon(kind)
-        .setPosition(x, y)
+      const half = addImage(scene, kind, x, y)
         .setAngle(item.spin * item.age)
         .setDepth(6);
       const { width, height } = half.frame;
@@ -197,7 +180,7 @@ export class AirSpace {
         ? {
             x: PIZZA_SPOT.x + spot.x,
             y: PIZZA_SPOT.y + spot.y,
-            scale: TOPPING_SIZE / ICON_SIZE,
+            scale: TOPPING_SCALE / PIXELS,
             angle: 0,
             duration: DROP_MS,
           }
@@ -222,10 +205,10 @@ export class AirSpace {
   }
 
   private splat(x: number, y: number, color: number): void {
-    const ring = this.scene.add.circle(x, y, 14).setStrokeStyle(5, color).setDepth(6);
+    const ring = addImage(this.scene, 'splash', x, y).setTint(color).setDepth(6);
     this.scene.tweens.add({
       targets: ring,
-      scale: 2.6,
+      scale: 2.6 / PIXELS,
       alpha: 0,
       duration: 220,
       onComplete: () => ring.destroy(),

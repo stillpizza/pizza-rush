@@ -2,6 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 const url = 'http://localhost:4173';
 
+// Halbe Auflösung: Ohne Grafikkarte belegt jedes Spiel sonst vier Prozessorkerne, und Eingaben kommen
+// zu spät an. Die volle Auflösung prüft sharpness.spec.ts.
+const deviceScaleFactor = 0.5;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
@@ -18,8 +22,8 @@ export default defineConfig({
   },
   projects: [
     // WebKit kommt Safari am nächsten, ersetzt aber nicht den Test auf dem echten iPhone.
-    { name: 'iphone', use: { ...devices['iPhone 15'] } },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'iphone', use: { ...devices['iPhone 15'], deviceScaleFactor } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], deviceScaleFactor } },
   ],
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',

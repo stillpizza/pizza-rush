@@ -1,11 +1,13 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
-import { ICONS, PIZZA_SIZE, RAW_DOUGH, RAW_SAUCE, SAUCE_SIZE } from './look';
+import { addImage } from '../images';
+import { PIZZA_SIZE } from './look';
 
 /** Mitte des Ausrollbereichs. Dort liegt die Pizza beim Belegen. */
 export const PIZZA_SPOT = { x: 190, y: 772 };
-export const TOPPING_SIZE = 24;
+/** So viel kleiner als im Flug liegt eine Zutat auf der Pizza. */
+export const TOPPING_SCALE = 0.5;
 
 /**
  * Berührt etwas dieser Größe auf dem Weg von `from` nach `to` den ausgerollten Boden?
@@ -30,27 +32,21 @@ export const toppingSpot = (index: number) => ({
   y: -11 - index * 3,
 });
 
-export function createTopping(scene: Scene, kind: Ingredient, index: number): GameObjects.Text {
+export function createTopping(scene: Scene, kind: Ingredient, index: number): GameObjects.Image {
   const { x, y } = toppingSpot(index);
-  return scene.add
-    .text(x, y, ICONS[kind], { fontSize: `${TOPPING_SIZE}px`, resolution: 3 })
-    .setOrigin(0.5);
+  return addImage(scene, kind, x, y, TOPPING_SCALE);
 }
 
 export interface PizzaView {
   root: GameObjects.Container;
-  dough: GameObjects.Ellipse;
-  sauce: GameObjects.Ellipse;
-  toppings: GameObjects.Text[];
+  base: GameObjects.Image;
+  toppings: GameObjects.Image[];
 }
 
 /** Eine belegte Pizza an der Stelle, an der sie eben noch auf der Arbeitsfläche lag. */
 export function createPizza(scene: Scene, kinds: readonly Ingredient[]): PizzaView {
-  const dough = scene.add.ellipse(0, 0, ...PIZZA_SIZE, RAW_DOUGH);
-  const sauce = scene.add.ellipse(0, -2, ...SAUCE_SIZE, RAW_SAUCE);
+  const base = addImage(scene, 'pizza-raw', 0, 0);
   const toppings = kinds.map((kind, i) => createTopping(scene, kind, i));
-  const root = scene.add
-    .container(PIZZA_SPOT.x, PIZZA_SPOT.y, [dough, sauce, ...toppings])
-    .setDepth(6);
-  return { root, dough, sauce, toppings };
+  const root = scene.add.container(PIZZA_SPOT.x, PIZZA_SPOT.y, [base, ...toppings]).setDepth(6);
+  return { root, base, toppings };
 }
