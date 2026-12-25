@@ -8,7 +8,7 @@ test('Spiel startet ohne Fehler', async ({ page }, info) => {
   });
 
   await page.goto('./');
-  await expect(page.locator('html')).toHaveAttribute('data-scene', 'start');
+  await expect(page.locator('html')).toHaveAttribute('data-scene', /closed|start/);
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute(
     'data-version',

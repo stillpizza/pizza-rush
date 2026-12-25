@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openGame } from './open';
 import { hasAudio, readTracks, recordTracks } from './tracks';
 
 type Point = readonly [number, number];
@@ -15,8 +16,7 @@ const expectState = (page: Page, name: string, value: string | RegExp, timeout =
 
 /** Startet das Spiel mit echtem Zufall und ohne Teig. */
 async function start(page: Page): Promise<void> {
-  await page.goto('./');
-  await expectState(page, 'scene', 'start');
+  await openGame(page);
   await page.keyboard.press('Space');
   await expectState(page, 'scene', 'play');
 }
@@ -219,8 +219,7 @@ async function watchReview(page: Page): Promise<() => Promise<number>> {
 }
 
 test('startet per Tippen ohne Teig, und Zutaten fliegen', async ({ page }) => {
-  await page.goto('./');
-  await expectState(page, 'scene', 'start');
+  await openGame(page);
   await tap(page, [190, 300]);
   await expectState(page, 'scene', 'play');
   await expectState(page, 'dough', '');
@@ -758,10 +757,17 @@ test.describe('Geld', () => {
         await expectState(page, 'track', 'silent');
       }
     }
+    if (await hasAudio(page)) expect(await readTracks(page)).toHaveLength(1);
     if (hasTouch) await page.touchscreen.tap(...(await at(page, [190, 300])));
     else await page.keyboard.press('Space');
     await expectState(page, 'over', '');
     await expectState(page, 'track', 'playing');
+    if (await hasAudio(page)) {
+      // Ein neues Spiel beginnt mit dem Anfang des Stücks.
+      const tracks = await readTracks(page);
+      expect(tracks).toHaveLength(2);
+      expect(tracks[1]!.offset).toBe(0.5);
+    }
     await expectState(page, 'money', '20');
     await expectState(page, 'oven', '');
     await expectState(page, 'result', '');

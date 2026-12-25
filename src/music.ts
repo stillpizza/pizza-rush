@@ -17,7 +17,7 @@ class Music {
   private context: AudioContext | null = null;
   private buffer: AudioBuffer | null = null;
   private loading = false;
-  /** Ob gerade ein Spiel läuft, zu dem Musik gehört. */
+  /** Ob zum aktuellen Bild Musik gehört. Zu hören ist sie nur, wenn sie auch eingeschaltet ist. */
   private wanted = false;
   /** `from` ist die Stelle im Stück, an der es zur Zeit `since` eingesetzt hat, in Sekunden. */
   private playing: {
@@ -38,10 +38,9 @@ class Music {
     void this.load();
   }
 
-  /** Beginnt von vorn, oder sobald das Stück geladen ist. */
+  /** Läuft sie schon, spielt sie einfach weiter. Sonst beginnt sie von vorn, sobald sie geladen ist. */
   start(): void {
-    this.stop();
-    this.wanted = this.enabled;
+    this.wanted = true;
     this.report();
     this.begin();
     void this.load();
@@ -50,6 +49,20 @@ class Music {
   stop(): void {
     this.wanted = false;
     this.report();
+    this.fadeOut();
+  }
+
+  toggle(): void {
+    this.enabled = !this.enabled;
+    saveSwitch(STORAGE_KEY, this.enabled);
+    this.report();
+    if (this.enabled) {
+      this.begin();
+      void this.load();
+    } else this.fadeOut();
+  }
+
+  private fadeOut(): void {
     if (!this.context || !this.playing) return;
     const { source, volume } = this.playing;
     const now = this.context.currentTime;
@@ -59,16 +72,9 @@ class Music {
     this.playing = null;
   }
 
-  toggle(): void {
-    this.enabled = !this.enabled;
-    saveSwitch(STORAGE_KEY, this.enabled);
-    if (this.enabled) void this.load();
-    else this.stop();
-  }
-
   private begin(from = 0): void {
     const { context, buffer } = this;
-    if (!this.wanted || !context || !buffer || this.playing) return;
+    if (!this.wanted || !this.enabled || !context || !buffer || this.playing) return;
     const source = context.createBufferSource();
     const volume = context.createGain();
     source.buffer = buffer;
@@ -98,7 +104,7 @@ class Music {
 
   /** Für Browser-Tests, auch wenn der Browser keinen Ton hat. */
   private report(): void {
-    document.documentElement.dataset.track = this.wanted ? 'playing' : 'silent';
+    document.documentElement.dataset.track = this.wanted && this.enabled ? 'playing' : 'silent';
   }
 }
 

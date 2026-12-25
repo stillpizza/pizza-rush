@@ -37,6 +37,11 @@ class AudioOutput {
     });
   }
 
+  /** Der Browser wartet noch auf eine Berührung. Ohne jede Tonausgabe gibt es nichts zu warten. */
+  get blocked(): boolean {
+    return this.context !== null && this.context.state !== 'running';
+  }
+
   private touch(): void {
     const now = performance.now();
     const time = this.context?.currentTime ?? 0;

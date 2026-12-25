@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openGame } from './open';
 import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
 
 const SOUND_COUNT = '20';
@@ -28,14 +29,14 @@ test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async (
   page,
   hasTouch,
 }, info) => {
-  await page.goto('./');
+  await openGame(page);
   await expectState(page, 'sound', 'on');
   await tapSwitch(page, hasTouch);
   await expectState(page, 'sound', 'off');
   await expectState(page, 'scene', 'start');
   await page.screenshot({ path: info.outputPath('aus.png') });
 
-  await page.reload();
+  await openGame(page, () => page.reload());
   await expectState(page, 'sound', 'off');
   await page.keyboard.press('Space');
   await expectState(page, 'scene', 'play');
@@ -45,7 +46,7 @@ test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async (
   await expectState(page, 'dough', '0');
   await expect(page.locator('html')).not.toHaveAttribute('data-sounds');
 
-  await page.reload();
+  await openGame(page, () => page.reload());
   await tapSwitch(page, hasTouch);
   await expectState(page, 'sound', 'on');
   await page.keyboard.press('Space');
@@ -56,7 +57,7 @@ test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async (
 });
 
 test('ein langer Wisch ist zu hören, ein kurzer nicht', async ({ page }) => {
-  await page.goto('./');
+  await openGame(page);
   await page.keyboard.press('Space');
   await expectState(page, 'scene', 'play');
   const box = (await page.locator('canvas').boundingBox())!;
@@ -76,6 +77,7 @@ test('ein langer Wisch ist zu hören, ein kurzer nicht', async ({ page }) => {
 
 test('Ausschalten lässt auch laufende Klänge sofort verstummen', async ({ page, hasTouch }) => {
   await page.addInitScript(() => {
+    localStorage.setItem('music', 'off');
     if (typeof AudioContext === 'undefined') return;
     // Merkt sich den Regler, durch den alles läuft: Nur er hängt direkt am Ausgang.
     const connect = AudioNode.prototype.connect as (this: AudioNode, to: AudioNode) => AudioNode;
@@ -86,7 +88,7 @@ test('Ausschalten lässt auch laufende Klänge sofort verstummen', async ({ page
       return connect.call(this, to);
     } as typeof AudioNode.prototype.connect;
   });
-  await page.goto('./');
+  await openGame(page);
   const audio = await hasAudio(page);
   test.skip(!audio, 'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.');
   const volumes = () =>
@@ -106,7 +108,7 @@ test('Ton läuft nach der ersten Berührung und schweigt, wenn das Spiel verdeck
   page,
   hasTouch,
 }) => {
-  await page.goto('./');
+  await openGame(page);
   const audio = await hasAudio(page);
   test.skip(!audio, 'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.');
   await expectState(page, 'loaded', SOUND_COUNT);
@@ -122,7 +124,7 @@ test('Ton läuft nach der ersten Berührung und schweigt, wenn das Spiel verdeck
 
 test('Musik und Geräusche lassen sich getrennt ausschalten', async ({ page, hasTouch }, info) => {
   await recordTracks(page);
-  await page.goto('./');
+  await openGame(page);
   await expectState(page, 'music', 'on');
   await tapMusicSwitch(page, hasTouch);
   await expectState(page, 'music', 'off');
@@ -131,7 +133,7 @@ test('Musik und Geräusche lassen sich getrennt ausschalten', async ({ page, has
   await page.screenshot({ path: info.outputPath('musik-aus.png') });
 
   // Nur die Musik aus: Handgriffe klingen, auch nach dem Neuladen bleibt die Musik still.
-  await page.reload();
+  await openGame(page, () => page.reload());
   await expectState(page, 'music', 'off');
   await page.keyboard.press('Space');
   await expectState(page, 'scene', 'play');
@@ -142,7 +144,7 @@ test('Musik und Geräusche lassen sich getrennt ausschalten', async ({ page, has
   expect(await readTracks(page)).toEqual([]);
 
   // Nur die Geräusche aus: Die Musik spielt.
-  await page.reload();
+  await openGame(page, () => page.reload());
   await tapMusicSwitch(page, hasTouch);
   await tapSwitch(page, hasTouch);
   await expectState(page, 'music', 'on');
@@ -163,7 +165,7 @@ test('Musik läuft als Schleife, auch wenn sie erst nach dem Spielstart geladen 
     await released;
     await route.continue();
   });
-  await page.goto('./');
+  await openGame(page);
   test.skip(
     !(await hasAudio(page)),
     'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.',
@@ -188,7 +190,7 @@ for (const [name, stuck] of [
 ] as const) {
   test(`Rückkehr: ${name}`, async ({ page, hasTouch }) => {
     await recordTracks(page);
-    await page.goto('./');
+    await openGame(page);
     test.skip(!(await hasAudio(page)), 'Safari für Windows aus Playwright kann keinen Ton.');
     await expectState(page, 'loaded', SOUND_COUNT);
     await tap(page, 190, 300, hasTouch);
@@ -217,7 +219,7 @@ test('hängt die Tonausgabe mitten im Spiel, bringt eine Berührung sie zurück'
   hasTouch,
 }) => {
   await recordTracks(page);
-  await page.goto('./');
+  await openGame(page);
   test.skip(!(await hasAudio(page)), 'Safari für Windows aus Playwright kann keinen Ton.');
   await tap(page, 190, 300, hasTouch);
   await expectState(page, 'audio', 'running');
@@ -229,3 +231,38 @@ test('hängt die Tonausgabe mitten im Spiel, bringt eine Berührung sie zurück'
     await expect(page.locator('html')).toHaveAttribute('data-audio', 'running', { timeout: 400 });
   }).toPass({ intervals: [600], timeout: 15_000 });
 });
+
+test('der Musikschalter wirkt schon auf dem Startbildschirm', async ({ page, hasTouch }) => {
+  await recordTracks(page);
+  await openGame(page);
+  await expectState(page, 'track', 'playing');
+  const audio = await hasAudio(page);
+  if (audio) await expect.poll(() => readTracks(page)).toHaveLength(1);
+  await tapMusicSwitch(page, hasTouch);
+  await expectState(page, 'track', 'silent');
+  if (audio) {
+    await page.waitForTimeout(1000);
+    expect((await readTracks(page))[0]!.volume).toBeLessThan(0.002);
+  }
+  await tapMusicSwitch(page, hasTouch);
+  await expectState(page, 'track', 'playing');
+  await expectState(page, 'scene', 'start');
+  if (!audio) return;
+  const tracks = await readTracks(page);
+  expect(tracks).toHaveLength(2);
+  expect(tracks[1]).toMatchObject({ offset: 0.5 });
+  expect(tracks[1]!.volume).toBeCloseTo(0.26);
+});
+
+for (const [name, prepare] of [
+  ['bei ausgeschalteter Musik', () => localStorage.setItem('music', 'off')],
+  ['ohne Tonausgabe', () => Reflect.deleteProperty(window, 'AudioContext')],
+] as const) {
+  test(`${name} startet schon die erste Berührung das Spiel`, async ({ page, hasTouch }) => {
+    await page.addInitScript(prepare);
+    await page.goto('./');
+    await expectState(page, 'scene', 'start');
+    await tap(page, 190, 300, hasTouch);
+    await expectState(page, 'scene', 'play');
+  });
+}
