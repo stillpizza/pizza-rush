@@ -3,6 +3,7 @@ import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/600.css';
 import { raspel, seite, stueck, ZUTATEN, zufall } from './zeichnen.js';
 import { pizza, STILE } from './stile.js';
+import { malePizza } from './maler.js';
 
 const BILDER = import.meta.glob('../src/images/*.svg', { eager: true, query: '?url', import: 'default' });
 const bild = (name) => BILDER[`../src/images/${name}.svg`];
@@ -14,7 +15,7 @@ const gemerkt = () => { try { return JSON.parse(sessionStorage.pizza); } catch {
 const stand = gemerkt() ?? { belag: ['tomato', 'cheese', 'mushroom', 'bacon'], stufe: 'raw', geschnitten: false, gruen: false };
 const merke = () => { try { sessionStorage.pizza = JSON.stringify(stand); } catch { /* dann eben nicht */ } };
 
-const CSS = `*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+export const CSS = `*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#141519;font-family:Fredoka,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #feld{position:absolute;left:50%;top:50%;width:${B}px;height:${H}px;transform-origin:0 0;overflow:hidden}
 #feld svg,#feld img{position:absolute;display:block}
@@ -96,5 +97,8 @@ export function starte(stil) {
 export function uebersicht() {
   document.head.insertAdjacentHTML('beforeend', `<style>${CSS}html,body{overflow:auto;height:auto}main{max-width:430px;margin:0 auto;padding:12px 12px 16px;color:#fff}h1{font:600 21px/26px Fredoka;margin:0 0 4px}p{font:500 14px/19px Fredoka;color:#c9ced3;margin:0 0 10px}a.karte{display:flex;align-items:center;gap:12px;background:linear-gradient(#fff,#f1efe6);border-radius:18px;padding:7px 10px;margin-bottom:9px;color:#17181c;text-decoration:none}a.karte svg{flex:0 0 146px}a.karte b{font:600 21px/25px Fredoka;display:block}a.karte span{font:500 14.5px/19px Fredoka;color:#4b525a}</style>`);
   const belag = ['tomato', 'cheese', 'mushroom', 'bacon'];
-  document.body.innerHTML = `<main><h1>Wie soll die Pizza aussehen?</h1><p>Zutaten antippen, backen, schneiden. Unten wechselst du zwischen A, B und C, und deine Pizza bleibt dabei liegen.</p>${Object.entries(STILE).map(([k, { name, satz }]) => `<a class="karte" href="${k}/"><svg width="146" height="146" viewBox="-150 -150 300 300">${pizza(k, belag, 'classic', -1, k)}</svg><div><b>${k.toUpperCase()}: ${name}</b><span>${satz}</span></div></a>`).join('')}</main>`;
+  document.body.innerHTML = `<main><h1>So soll die Pizza aussehen</h1><p>Die Mischung aus B und C. Leg eine, zwei oder drei Portionen Käse auf und vergleiche.</p><a class="karte" id="mix" href="mischung/"><div style="flex:0 0 190px;height:190px"></div><div><b>Mischung</b><span>Belegen, backen, schneiden, Extras.</span></div></a><p>Zum Vergleich die erste Runde:</p>${Object.entries(STILE).map(([k, { name, satz }]) => `<a class="karte" href="${k}/"><svg width="146" height="146" viewBox="-150 -150 300 300">${pizza(k, belag, 'classic', -1, k)}</svg><div><b>${k.toUpperCase()}: ${name}</b><span>${satz}</span></div></a>`).join('')}</main>`;
+  const bild = malePizza(['tomato', 'cheese', 'mushroom', 'bacon', 'cheese'], 'classic', 570, { extras: ['basil'] });
+  bild.style.cssText = 'width:200px;height:200px;margin:-5px';
+  document.querySelector('#mix div').append(bild);
 }
