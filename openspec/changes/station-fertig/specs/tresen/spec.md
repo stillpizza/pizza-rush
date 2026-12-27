@@ -50,11 +50,11 @@ Das Feld „Bestellen“ SHALL Zutaten, Mengen, gewünschte Backstufe, Stücke u
 - **THEN** steht auf dem blassen Knopf „Erst ausliefern“, und ein Tipp darauf ändert nichts
 
 ### Requirement: Abkassieren
-Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und überzählige Zutaten, das Ergebnis beim Backen und beim Extra, das Trinkgeld und den ganzen Betrag zeigen. Erst wenn der Spieler auf den Knopf mit dem Betrag tippt, SHALL der Kunde zahlen.
+Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und überzählige Zutaten, das Ergebnis bei Backen, Schnitt und Extra, das Trinkgeld und den ganzen Betrag zeigen. Erst wenn der Spieler auf den Knopf mit dem Betrag tippt, SHALL der Kunde zahlen.
 
 #### Scenario: Alles richtig
-- **WHEN** Zutaten, Mengen und Backstufe genau passen und der Kunde 10 $ und 3 $ Trinkgeld zahlt
-- **THEN** steht bei Belag und Backen „passt“, beim Trinkgeld „+3 $“ und auf dem Knopf „13 $ kassieren“
+- **WHEN** kein Extra bestellt ist, alles genau passt und der Kunde 10 $ und 3 $ Trinkgeld zahlt
+- **THEN** steht bei Belag, Backen und Schnitt „passt“, beim Trinkgeld „+3 $“ und auf dem Knopf „13 $ kassieren“
 
 #### Scenario: Mit Fehlern
 - **WHEN** 2 Tomaten und 1 Käse bestellt sind und auf der Pizza 1 Tomate, 2 Käse und 1 Speck liegen
@@ -75,6 +75,10 @@ Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und ü
 #### Scenario: Extra passt nicht
 - **WHEN** Basilikum bestellt ist und Rucola auf der Pizza liegt
 - **THEN** steht beim Extra „Basilikum fehlt“ und „Rucola falsch“
+
+#### Scenario: Schnitt passt nicht
+- **WHEN** 6 Stücke bestellt sind und die Pizza mit zwei Schnitten oder ganz ohne eingepackt wurde
+- **THEN** steht beim Schnitt „4 statt 6 Stück“ oder „Nicht geschnitten“
 
 #### Scenario: Ohne Extra
 - **WHEN** kein Extra bestellt ist und keines auf der Pizza liegt

@@ -76,20 +76,20 @@ Drei Schalen SHALL Basilikum, Rucola und Parmesan bereithalten und nie leer werd
 - **THEN** bleibt der Rucola auf der Pizza, und Basilikum lässt sich noch dazulegen
 
 ### Requirement: Pizza einpacken
-Sind alle Schnitte gesetzt, SHALL der Knopf „Einpacken“ gelb sein. Tippt der Spieler ihn an oder drückt er die Leertaste, SHALL die Pizza im Karton zum Abholen am Tresen stehen. Der Spieler bleibt dabei an der Station.
+Sobald eine Pizza bereitliegt, SHALL der Knopf „Einpacken“ gelb sein, auch wenn Schnitte oder das Extra noch fehlen. Tippt der Spieler ihn an oder drückt er die Leertaste, SHALL die Pizza im Karton zum Abholen am Tresen stehen. Der Spieler bleibt dabei an der Station.
 
 #### Scenario: Eingepackt
 - **WHEN** Pizza 2 fertig geschnitten ist und der Spieler „Einpacken“ antippt
 - **THEN** steht am Tresen der Karton mit der Nummer 2 zum Abholen bereit, und die Station Fertig zeigt die nächste Pizza oder „Noch keine Pizza hier“
 
-#### Scenario: Noch nicht geschnitten
-- **WHEN** noch ein Schnitt fehlt und der Spieler den blassen Knopf „Einpacken“ antippt
-- **THEN** bleibt die Pizza liegen, und kurz erscheint „Erst schneiden“
+#### Scenario: Nicht fertig geschnitten
+- **WHEN** 6 Stücke bestellt sind, erst zwei Schnitte gesetzt sind und der Spieler „Einpacken“ antippt
+- **THEN** ist die Pizza eingepackt und bleibt in 4 Stücke geschnitten
 
 #### Scenario: Extra vergessen
-- **WHEN** alle Schnitte gesetzt sind, aber das bestellte Extra fehlt
-- **THEN** lässt sich die Pizza trotzdem einpacken
+- **WHEN** das bestellte Extra fehlt und der Spieler „Einpacken“ antippt
+- **THEN** ist die Pizza ohne Extra eingepackt
 
 #### Scenario: Leertaste
-- **WHEN** der Spieler an der Station Fertig ist, alle Schnitte gesetzt sind und er die Leertaste drückt
+- **WHEN** an der Station Fertig eine Pizza liegt und der Spieler dort die Leertaste drückt
 - **THEN** ist die Pizza eingepackt

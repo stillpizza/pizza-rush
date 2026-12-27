@@ -33,8 +33,7 @@ Spielregeln, neue Ansicht, Tresen, Knöpfe unten, Zettelleiste, Tests, `docs/spi
 ## Annahmen
 
 - Ein Extra zählt wie eine Zutat: Es kostet 1 $ und bringt 2 $. Fehlt es oder ist es falsch, kostet das je 2 $.
+- Einpacken geht immer. Eine nicht fertig geschnittene Pizza bringt 2 $ weniger.
 - Die Geduld der Kunden bleibt bei 180 Sekunden.
 
-## Offene Frage
-
-- Soll schiefes Schneiden Trinkgeld kosten? Empfehlung: erst einmal nein. Der Schnitt rastet an der Markierung ein.
+- Schiefes Schneiden kostet nichts. Der Schnitt rastet an der Markierung ein.
