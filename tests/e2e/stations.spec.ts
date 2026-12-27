@@ -1,20 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { test } from '@playwright/test';
 import {
   accept,
+  addToppings,
   at,
   bake,
   expectState,
   goTo,
   makeDough,
-  readState,
   skip,
-  slice,
   start,
   STATION,
   tap,
   takeOut,
   TWO_TOMATOES_ONE_CHEESE,
-  waitForFlying,
 } from './game';
 import { openGame } from './open';
 
@@ -46,35 +44,35 @@ test('ein Knopf wechselt schon beim Aufsetzen, die Tasten 1 bis 3 auch', async (
   }
 });
 
-test('ein Klick neben dem Spielfeld wechselt nichts', async ({ page, isMobile }) => {
+test('ein Klick neben dem Spielfeld wechselt und greift nichts', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Auf dem Handy gibt es keinen Rand.');
   await start(page);
   await goTo(page, 'oven');
   await tap(page, [-100, 610]);
   await page.waitForTimeout(100);
   await expectState(page, 'station', 'oven');
+  // Auf Höhe der Teigballenbox.
+  await goTo(page, 'prep');
+  await tap(page, [500, 138], 2);
+  await page.waitForTimeout(200);
+  await expectState(page, 'dough', '');
 });
 
-test('auf den anderen Stationen backt die Pizza weiter, Zutaten und Teig warten', async ({
+test('auf den anderen Stationen backt die Pizza weiter, Vorrat und Teig warten', async ({
   page,
 }) => {
   await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
   await accept(page);
   await bake(page);
   await makeDough(page);
-  await slice(page, ['tomato']);
-  await waitForFlying(page);
+  await addToppings(page, ['tomato']);
   await goTo(page, 'counter');
-  const flying = await readState(page, 'flying');
-  expect(flying).not.toBe('');
   await skip(page, 6);
   await expectState(page, 'oven', '0:1:light');
-  await expectState(page, 'flying', flying);
   await goTo(page, 'oven');
-  await expectState(page, 'flying', flying);
   await goTo(page, 'prep');
-  // Dieselben Zutaten fliegen weiter.
-  await expectState(page, 'flying', new RegExp(`(^| )${flying.split(':')[0]}:`));
+  await expectState(page, 'flying', '');
+  await expectState(page, 'signs', '4 3 3 4');
   await expectState(page, 'dough', '3');
   await expectState(page, 'sauce', 'true');
   await expectState(page, 'toppings', '1');

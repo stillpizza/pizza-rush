@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { Ingredient } from '../../src/core/ingredients';
 import type { Order } from '../../src/core/order';
-import { LOST_MS, Round } from '../../src/core/round';
+import { Round } from '../../src/core/round';
 import { dollars } from '../../src/texts';
 import {
+  addToppings,
   bakeNext,
   finish,
-  flying,
   giveDough,
   hang,
   rollOut,
@@ -26,43 +26,23 @@ describe('Kosten', () => {
     rollOut(round.dough);
     round.dough.addSauce();
     expect(round.money).toBe(18);
-    sliceThrough(round, ['tomato', 'cheese', 'bacon']);
+    addToppings(round, ['tomato', 'cheese', 'bacon']);
     expect(round.money).toBe(15);
   });
 
-  test('was nicht auf der Pizza landet, kostet nichts', () => {
+  test('was in der Schale liegen bleibt, kostet nichts', () => {
     const round = new Round(seeded());
-    round.station = 'prep';
+    round.startCutting();
     sliceThrough(round, ['tomato', 'cheese']);
-    round.flying = [flying('bacon')];
-    run(round, 2000);
+    round.addTopping('tomato');
     expect(round.money).toBe(20);
-  });
-
-  test('überladen: der Boden und alle 9 Zutaten sind bezahlt', () => {
-    const round = new Round(seeded());
-    round.placeDough();
-    rollOut(round.dough);
-    round.dough.addSauce();
-    sliceThrough(round, Array(9).fill('cheese'));
-    expect(round.lost).toBe('overloaded');
-    run(round, LOST_MS);
-    expect(round.money).toBe(20 - 2 - 9);
-  });
-
-  test('Schimmel selbst kostet nichts', () => {
-    const round = giveDough(new Round(seeded()));
-    sliceThrough(round, ['tomato', 'cheese', 'bacon', 'mold']);
-    expect(round.lost).toBe('spoiled');
-    run(round, LOST_MS);
-    expect(round.money).toBe(17);
   });
 
   test('Zutaten dürfen ins Minus führen, ein Boden nicht', () => {
     const round = giveDough(new Round(seeded()));
     hang(round);
     round.money = 0;
-    sliceThrough(round, ['tomato']);
+    round.addTopping('tomato');
     expect(round.money).toBe(-1);
     expect(round.over).toBe(false);
     round.bake();
@@ -154,7 +134,7 @@ describe('Verkauf', () => {
 describe('Spielende', () => {
   test('erst wenn die letzte Pizza weggeworfen ist, dann steht alles still', () => {
     const round = new Round(seeded());
-    round.station = 'prep';
+    round.startCutting();
     hang(round);
     const pizza = bakeNext(round)!;
     round.money = 1;
@@ -164,8 +144,9 @@ describe('Spielende', () => {
     round.takeOut(pizza.id);
     expect(round.over).toBe(true);
     const waited = round.queue.waiting[0]!.waitedMs;
+    const flying = structuredClone(round.flying);
     run(round, 3000);
-    expect(round.flying).toEqual([]);
+    expect(round.flying).toEqual(flying);
     expect(round.queue.waiting[0]!.waitedMs).toBe(waited);
   });
 
@@ -195,20 +176,6 @@ describe('Spielende', () => {
     round.placeDough();
     expect(round.money).toBe(0);
     expect(round.over).toBe(false);
-  });
-
-  test.each([
-    ['overloaded', Array(9).fill('cheese')],
-    ['spoiled', ['mold']],
-  ] as const)('nach „%s“ erst, wenn der Hinweis verschwunden ist', (lost, kinds) => {
-    const round = giveDough(new Round(seeded()));
-    round.money = 1;
-    sliceThrough(round, kinds);
-    expect(round.lost).toBe(lost);
-    run(round, LOST_MS - 10);
-    expect(round.over).toBe(false);
-    round.advance(10);
-    expect(round.over).toBe(true);
   });
 });
 

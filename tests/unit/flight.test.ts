@@ -12,30 +12,30 @@ import {
 } from '../../src/core/flight';
 import { INGREDIENTS } from '../../src/core/ingredients';
 import { Round } from '../../src/core/round';
-import { flying, seeded } from './helpers';
+import { flying, run, seeded } from './helpers';
 
 /** So viele Würfe, wie für diese Zahl an Zutaten nötig sind. */
 function throwMany(count: number, random = seeded()): Flying[][] {
   const thrower = new Thrower(random);
   const throws: Flying[][] = [];
   while (throws.flat().length < count) {
-    const items = thrower.advance(10);
+    const items = thrower.advance(10, INGREDIENTS);
     if (items.length) throws.push(items);
   }
   return throws;
 }
 
-/** Zutaten fliegen nur, solange der Spieler zubereitet. */
-function preparing(): Round {
+/** Zutaten fliegen nur, solange der Spieler schneidet. */
+function cutting(): Round {
   const round = new Round(seeded());
-  round.station = 'prep';
+  round.startCutting();
   return round;
 }
 
 const at = (item: Flying, age: number) => positionOf({ ...item, age });
 
 describe('Zutaten fliegen in Bögen', () => {
-  test('100 Zutaten bleiben zwischen den Rändern, den Zetteln und der Arbeitsfläche', () => {
+  test('100 Zutaten bleiben zwischen den Rändern, den Zetteln und den Schalen', () => {
     for (const item of throwMany(100).flat()) {
       expect(item.duration).toBeGreaterThanOrEqual(2000);
       expect(item.duration).toBeLessThanOrEqual(3001);
@@ -76,7 +76,7 @@ describe('Zutaten fliegen in Bögen', () => {
     const thrower = new Thrower(seeded());
     let last = 0;
     for (let time = 10; time < 60_000; time += 10) {
-      if (!thrower.advance(10).length) continue;
+      if (!thrower.advance(10, INGREDIENTS).length) continue;
       if (last) {
         expect(time - last).toBeGreaterThanOrEqual(THROW_MS.min - 10);
         expect(time - last).toBeLessThanOrEqual(THROW_MS.max + 10);
@@ -92,38 +92,25 @@ describe('Zutaten fliegen in Bögen', () => {
   });
 
   test.each([60, 120])('fliegen bei %i Hz gleich weit', (hertz) => {
-    const round = preparing();
+    const round = cutting();
     for (let i = 0; i < hertz; i++) round.advance(1000 / hertz);
     expect(round.flying[0]!.age).toBeCloseTo(1000, 6);
   });
 
   test('verschwinden nach ihrem Flug', () => {
-    const round = preparing();
+    const round = cutting();
     round.advance(10);
     const { id, duration } = round.flying[0]!;
-    for (let time = 0; time < duration; time += 10) round.advance(10);
+    run(round, duration + 10);
     expect(round.flying.some((item) => item.id === id)).toBe(false);
   });
 
   test('10 Sekunden Unterbrechung spulen das Spiel nicht vor', () => {
-    const round = preparing();
+    const round = cutting();
     round.advance(10);
     const before = round.flying[0]!.age;
     round.advance(10_000);
     expect(round.flying[0]!.age - before).toBeLessThanOrEqual(50);
-  });
-
-  test('warten auf den anderen Stationen dort, wo sie sind', () => {
-    const round = preparing();
-    for (let i = 0; i < 100; i++) round.advance(10);
-    const before = structuredClone(round.flying);
-    expect(before.length).toBeGreaterThan(0);
-    round.station = 'counter';
-    for (let i = 0; i < 500; i++) round.advance(10);
-    expect(round.flying).toEqual(before);
-    round.station = 'prep';
-    round.advance(10);
-    expect(round.flying[0]!.age).toBeCloseTo(before[0]!.age + 10, 6);
   });
 });
 
@@ -153,7 +140,7 @@ describe('Tipp auf eine Zutat', () => {
     expect(itemAt([left, right], { x: 100, y: y + 60 })).toBeNull();
   });
 
-  test('nicht hinter der Arbeitsfläche', () => {
+  test('nicht hinter den Schalen', () => {
     const hidden = { ...left, age: 0 };
     expect(itemAt([hidden], positionOf(hidden))).toBeNull();
   });
@@ -175,7 +162,7 @@ describe('Treffer', () => {
     expect(isHit(item, from, to)).toBe(false);
   });
 
-  test('nicht hinter der Arbeitsfläche', () => {
+  test('nicht hinter den Schalen', () => {
     const hidden = { ...item, age: 0 };
     const { x, y: hiddenY } = positionOf(hidden);
     expect(isHit(hidden, { x: x - 50, y: hiddenY }, { x: x + 50, y: hiddenY })).toBe(false);

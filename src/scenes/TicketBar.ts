@@ -2,7 +2,7 @@ import type { GameObjects, Scene } from 'phaser';
 import { moodOf, patienceOf } from '../core/customers';
 import type { Point } from '../core/flight';
 import { slipEntries, type SlipEntry } from '../core/order';
-import type { Round } from '../core/round';
+import type { Need, Round } from '../core/round';
 import type { Ticket } from '../core/tickets';
 import { addImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
@@ -10,13 +10,42 @@ import { addNumber, addText, TEXT } from './look';
 import { PatienceBar } from './PatienceBar';
 
 export const HEADER_BOTTOM = 82;
-/** Links davon steht das Konto. */
+/** Links davon steht das Konto, beim Schneiden nicht. */
 const LEFT = 71;
+const LEFT_CUTTING = 3;
 const GAP = 3.5;
 const NARROW = 55;
 /** Der Zettel, dessen Pizza gerade dran ist, mit bis zu drei oder mit vier Zutaten. */
 const OPEN = 147;
 const WIDE = 167;
+/** Ein Zettel mit fehlenden Zutaten beim Schneiden. Vier davon passen nebeneinander. */
+const CUT = 95;
+
+/** Was ein Zettel außer Nummer, Gesicht und Zeitbalken zeigt. */
+type Slip =
+  | { type: 'plain'; width: number }
+  | { type: 'counting'; width: number; entries: readonly SlipEntry[] }
+  | { type: 'missing'; width: number; needs: readonly Need[] };
+const PLAIN: Slip = { type: 'plain', width: NARROW };
+
+const PAPER: Record<number, ImageName> = {
+  [NARROW]: 'ticket',
+  [OPEN]: 'ticket-open',
+  [WIDE]: 'ticket-wide',
+  [CUT]: 'ticket-cut',
+};
+
+function contentOf(slip: Slip): string {
+  if (slip.type === 'counting') {
+    return slip.entries.map(({ kind, have, want }) => `${kind}:${have}/${want}`).join(',');
+  }
+  if (slip.type === 'missing') {
+    return slip.needs
+      .map(({ kind, count, covered }) => `${kind}:${count}${covered ? ':ok' : ''}`)
+      .join(',');
+  }
+  return '';
+}
 
 interface View {
   root: GameObjects.Container;
@@ -38,7 +67,10 @@ export class TicketBar {
     addImage(scene, 'header', WIDTH / 2, 45).setDepth(10);
   }
 
-  /** Zettel für Browser-Tests, etwa „1:happy 2:angry:tomato:1/2,cheese:0/1“. */
+  /**
+   * Zettel für Browser-Tests, etwa „1:happy 2:angry:tomato:1/2,cheese:0/1“, beim Schneiden
+   * „1:happy:tomato:2,cheese:1:ok“.
+   */
   get key(): string {
     return this.round.rail.tickets
       .map((ticket) => `${ticket.number}:${this.views.get(ticket)?.content ?? ''}`)
@@ -68,22 +100,33 @@ export class TicketBar {
       });
     }
 
-    const current = round.station === 'prep' ? round.current : null;
-    const entries = current ? slipEntries(current.customer.order, round.toppings) : [];
-    const widths = tickets.map((ticket) =>
-      ticket !== current ? NARROW : entries.length > 3 ? WIDE : OPEN,
-    );
-    const free = WIDTH - 2 - LEFT - widths.reduce((sum, width) => sum + width, 0);
+    const slips = this.slips(tickets);
+    const left = round.cutting ? LEFT_CUTTING : LEFT;
+    const free = WIDTH - 2 - left - slips.reduce((sum, { width }) => sum + width, 0);
     const gap = Math.min(GAP, free / Math.max(1, tickets.length - 1));
-    let x = LEFT;
+    let x = left;
     tickets.forEach((ticket, i) => {
-      this.show(ticket, x, widths[i]!, ticket === current ? entries : null);
-      x += widths[i]! + gap;
+      this.show(ticket, x, slips[i]!);
+      x += slips[i]!.width + gap;
     });
   }
 
-  private show(ticket: Ticket, x: number, width: number, entries: SlipEntry[] | null): void {
+  /** Zutaten stehen nur dort, wo sie für den aktuellen Schritt zählen. */
+  private slips(tickets: readonly Ticket[]): Slip[] {
+    const { station, cutting, current, needs: missing, toppings } = this.round;
+    if (station !== 'prep') return tickets.map(() => PLAIN);
+    return tickets.map((ticket) => {
+      const needs = missing.get(ticket);
+      if (cutting) return needs?.length ? { type: 'missing', width: CUT, needs } : PLAIN;
+      if (ticket !== current) return PLAIN;
+      const entries = slipEntries(ticket.customer.order, toppings);
+      return { type: 'counting', width: entries.length > 3 ? WIDE : OPEN, entries };
+    });
+  }
+
+  private show(ticket: Ticket, x: number, slip: Slip): void {
     const { scene } = this;
+    const { width } = slip;
     let view = this.views.get(ticket);
     if (!view) {
       const root = scene.add.container(x, -90).setDepth(11);
@@ -92,18 +135,29 @@ export class TicketBar {
       scene.tweens.add({ targets: root, y: 0, duration: 220, ease: 'Back.easeOut' });
     }
     const mood = moodOf(ticket.customer);
-    const counts = entries?.map(({ kind, have, want }) => `${kind}:${have}/${want}`).join(',');
-    const content = counts === undefined ? mood : `${mood}:${counts}`;
+    const content = [mood, contentOf(slip)].filter(Boolean).join(':');
     if (view.content !== content) {
       view.content = content;
       view.root.removeAll(true);
-      view.bar = new PatienceBar(scene, 6, 62.5, 43, mood);
+      const missing = slip.type === 'missing';
+      view.bar = missing
+        ? new PatienceBar(scene, 51, 28, width - 57, mood)
+        : new PatienceBar(scene, 6, 62.5, 43, mood);
       view.root.add([
-        ...this.paper(width),
-        ...addNumber(scene, ticket, 15, 34, 24),
-        addImage(scene, `mood-${mood}`, 40, 34, 0.59),
+        addImage(scene, PAPER[width]!, width / 2, 41),
+        ...(missing
+          ? [...addNumber(scene, ticket, 15, 28, 21), addImage(scene, `mood-${mood}`, 38, 28, 0.5)]
+          : [
+              ...addNumber(scene, ticket, 15, 34, 24),
+              addImage(scene, `mood-${mood}`, 40, 34, 0.59),
+            ]),
         ...view.bar.parts,
-        ...(entries ?? []).flatMap((entry, i) => this.entry(entry, i, entries!.length)),
+        ...(slip.type === 'counting'
+          ? slip.entries.flatMap((entry, i) => this.entry(entry, i, slip.entries.length))
+          : []),
+        ...(slip.type === 'missing'
+          ? slip.needs.flatMap((need, i) => this.need(need, i, slip.needs.length))
+          : []),
       ]);
     }
     view.bar?.show(patienceOf(ticket.customer));
@@ -113,10 +167,19 @@ export class TicketBar {
     scene.tweens.add({ targets: view.root, x, duration: 150, ease: 'Quad.easeOut' });
   }
 
-  private paper(width: number): GameObjects.GameObject[] {
-    const name: ImageName =
-      width === NARROW ? 'ticket' : width === OPEN ? 'ticket-open' : 'ticket-wide';
-    return [addImage(this.scene, name, width / 2, 41)];
+  /** Was noch fehlt, grün, sobald der Vorrat reicht. */
+  private need(
+    { kind, count, covered }: Need,
+    index: number,
+    total: number,
+  ): GameObjects.GameObject[] {
+    const { scene } = this;
+    const x = CUT / 2 + (index - (total - 1) / 2) * 29;
+    return [
+      addImage(scene, `need-${covered ? 'done' : 'open'}`, x, 57.5),
+      addImage(scene, kind, x, 51, 0.29),
+      addText(scene, x, 67, String(count), 13.5, covered ? TEXT.light : TEXT.dark),
+    ];
   }
 
   /** Offen hell, erledigt grün, Fehler rot. */

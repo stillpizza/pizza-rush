@@ -1,12 +1,12 @@
-import { INGREDIENTS, type Ingredient } from './ingredients';
+import type { Ingredient } from './ingredients';
 
-/** Alle Maße in Punkten des Spielfelds (393 × 659), y nach unten. Oben hängen die Bestellzettel. */
-export const FIELD = { top: 82, bottom: 380 };
+/** Alle Maße in Punkten des Spielfelds (393 × 659), y nach unten. Oben hängen die Bestellzettel, unten stehen die Schalen. */
+export const FIELD = { top: 82, bottom: 549 };
 /** Breite einer fliegenden Zutat. */
 export const ITEM_SIZE = 72;
-/** Geworfen wird verdeckt hinter der Arbeitsfläche. */
-export const THROW_Y = 422;
-export const PEAK = { min: 122, max: 286 };
+/** Geworfen wird verdeckt hinter den Schalen. */
+export const THROW_Y = 591;
+export const PEAK = { min: 122, max: 382 };
 /** Drei Bahnen mit so viel Abstand, dass sich zwei Zutaten nicht überdecken. */
 export const LANES = [
   { min: 38, max: 93 },
@@ -17,7 +17,7 @@ export const THROW_MS = { min: 1000, max: 1300 };
 /** Die Zutaten eines Wurfs starten kurz nacheinander. */
 const STAGGER_MS = 200;
 export const MOLD_GAP = { min: 13, max: 20 };
-const GRAVITY = 0.00027;
+const GRAVITY = 0.000417;
 /** So nah muss der Wischweg an der Mitte vorbeiführen. */
 export const HIT_RADIUS = 34;
 /** So nah muss ein Tipp an der Mitte liegen. */
@@ -91,7 +91,9 @@ export class Thrower {
     this.untilMold = this.moldGap();
   }
 
-  advance(ms: number): Flying[] {
+  /** @param kinds was fliegen darf, ohne Schimmel. Ist nichts dabei, wartet der nächste Wurf. */
+  advance(ms: number, kinds: readonly Ingredient[]): Flying[] {
+    if (kinds.length === 0) return [];
     this.untilThrow -= ms;
     if (this.untilThrow > 0) return [];
     // Der Überhang hält das Tempo unabhängig von der Bildrate genau.
@@ -100,7 +102,7 @@ export class Thrower {
     const count = 2 + Math.floor(this.random() * 2);
     this.lane = (this.lane + 1) % LANES.length;
     return Array.from({ length: count }, (_, i) =>
-      this.create(LANES[(this.lane + i) % LANES.length]!, late - i * STAGGER_MS),
+      this.create(kinds, LANES[(this.lane + i) % LANES.length]!, late - i * STAGGER_MS),
     );
   }
 
@@ -109,8 +111,12 @@ export class Thrower {
     this.untilThrow = 0;
   }
 
-  private create(lane: { min: number; max: number }, age: number): Flying {
-    const kind = this.nextKind();
+  private create(
+    kinds: readonly Ingredient[],
+    lane: { min: number; max: number },
+    age: number,
+  ): Flying {
+    const kind = this.nextKind(kinds);
     const startX = this.between(lane);
     const endX = this.between(lane);
     const speedY = Math.sqrt(2 * GRAVITY * (THROW_Y - this.between(PEAK)));
@@ -127,13 +133,13 @@ export class Thrower {
     };
   }
 
-  private nextKind(): FlyingKind {
+  private nextKind(kinds: readonly Ingredient[]): FlyingKind {
     if (this.untilMold === 0) {
       this.untilMold = this.moldGap();
       return 'mold';
     }
     this.untilMold--;
-    return INGREDIENTS[Math.floor(this.random() * INGREDIENTS.length)]!;
+    return kinds[Math.floor(this.random() * kinds.length)]!;
   }
 
   private moldGap(): number {

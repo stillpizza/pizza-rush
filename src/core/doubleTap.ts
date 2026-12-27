@@ -2,7 +2,7 @@ import type { Point } from './flight';
 
 /** Bewegt sich der Finger weniger, ist es ein Tipp und kein Ziehen. */
 const TAP_SLOP = 12;
-const DOUBLE_TAP_MS = 400;
+export const DOUBLE_TAP_MS = 400;
 
 /** Erkennt zwei schnelle Tipps auf dasselbe Ziel. Alle Zeiten sind die des Aufsetzens. */
 export class DoubleTap<Target> {

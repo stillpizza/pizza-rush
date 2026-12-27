@@ -1,5 +1,6 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
 import { positionOf, type Point } from '../core/flight';
+import { INGREDIENTS } from '../core/ingredients';
 import { isDone, stageOf } from '../core/oven';
 import { Round } from '../core/round';
 import { STATIONS, type Station } from '../core/stations';
@@ -7,6 +8,7 @@ import { music } from '../music';
 import { toField, useSharpCamera } from '../screen';
 import { speaker } from '../sound';
 import { CounterView } from './CounterView';
+import { CutView } from './CutView';
 import { showGameOver } from './gameOver';
 import { MoneyView } from './MoneyView';
 import { OvenView } from './OvenView';
@@ -23,7 +25,7 @@ const RESTART_LOCK_MS = 1000;
 interface StationView {
   readonly layer: GameObjects.Layer;
   /** Was ein Tipp an dieser Stelle bewirkt. */
-  tapAt(point: Point): (() => void) | null;
+  tapAt(point: Point, time: number): (() => void) | null;
   update(): void;
 }
 
@@ -31,6 +33,7 @@ export class PlayScene extends Scene {
   private round!: Round;
   private counter!: CounterView;
   private prep!: PrepView;
+  private cut!: CutView;
   private oven!: OvenView;
   private views!: Record<Station, StationView>;
   private nav!: StationNav;
@@ -55,7 +58,11 @@ export class PlayScene extends Scene {
 
     this.taps = new Taps();
     this.counter = new CounterView(this, this.round);
-    this.prep = new PrepView(this, this.round, () => this.money.alarm());
+    this.prep = new PrepView(this, this.round, {
+      broke: () => this.money.alarm(),
+      cut: () => this.startCutting(),
+    });
+    this.cut = new CutView(this, this.round);
     this.oven = new OvenView(this, this.round);
     this.views = { counter: this.counter, prep: this.prep, oven: this.oven };
     this.details = new TicketDetails(this, this.round);
@@ -71,6 +78,7 @@ export class PlayScene extends Scene {
   override update(_time: number, delta: number): void {
     this.round.advance(delta);
     for (const station of STATIONS) this.views[station].update();
+    this.cut.update();
     this.tickets.update();
     this.details.update();
     this.nav.update();
@@ -85,19 +93,37 @@ export class PlayScene extends Scene {
   }
 
   private goTo(station: Station): void {
-    this.round.station = station;
+    this.round.goTo(station);
+    this.changeView();
+  }
+
+  private startCutting(): void {
+    this.round.startCutting();
+    this.changeView();
+  }
+
+  private changeView(): void {
+    const { station, cutting } = this.round;
     // Was ein anderer Finger noch hält, bleibt nicht an der alten Station hängen.
+    this.releaseAll();
+    this.cut.leave();
+    this.cut.layer.setVisible(cutting);
+    for (const name of STATIONS) this.views[name].layer.setVisible(name === station && !cutting);
+  }
+
+  private releaseAll(): void {
     this.prep.releaseAll();
+    this.cut.releaseAll();
     this.taps.releaseAll();
-    for (const name of STATIONS) this.views[name].layer.setVisible(name === station);
   }
 
   /** Für Browser-Tests, siehe StartScene. */
   private report(): void {
     const { round } = this;
-    const { dough, oven } = round;
+    const { dough, oven, stock } = round;
     Object.assign(document.documentElement.dataset, {
       station: round.station,
+      cutting: round.cutting,
       badges: this.nav.badges,
       tickets: this.tickets.key,
       details: this.details.content,
@@ -114,8 +140,12 @@ export class PlayScene extends Scene {
       dough: dough.present ? dough.taps : '',
       sauce: dough.present ? dough.sauced : '',
       toppings: round.toppings.length,
-      lost: round.lost ?? '',
-      bake: `${this.prep.button.look}: ${this.prep.button.text}`,
+      stock: INGREDIENTS.map((kind) => `${kind}:${stock.count(kind)}`).join(' '),
+      signs: (round.cutting ? this.cut : this.prep).bowls.signs,
+      bake: `${this.prep.bakeButton.look}: ${this.prep.bakeButton.text}`,
+      more: this.prep.moreButton.look,
+      hint: round.cutting ? this.cut.text : this.prep.notice.text,
+      flame: this.cut.lit,
       oven: oven.pizzas
         .map((pizza) => `${pizza.slot}:${pizza.ticket.number}:${stageOf(pizza)}`)
         .join(' '),
@@ -123,7 +153,7 @@ export class PlayScene extends Scene {
         .filter(isDone)
         .map((pizza) => pizza.slot)
         .join(' '),
-      note: this.oven.note,
+      note: this.oven.notice.text,
       money: round.money,
       change: this.money.change,
       alarm: this.money.alarmed,
@@ -137,6 +167,10 @@ export class PlayScene extends Scene {
     const ticket = this.tickets.ticketAt(point);
     const opened = details.ticket;
     details.close();
+    if (round.cutting && this.cut.isDoneButton(point)) {
+      this.goTo('prep');
+      return;
+    }
     if (station) {
       this.goTo(station);
       return;
@@ -148,16 +182,16 @@ export class PlayScene extends Scene {
       });
     }
     // Wer Details schließt, will nicht zugleich etwas in der Station dahinter auslösen.
-    if (opened || point.y >= NAV_TOP) return;
-    if (point.y >= HEADER_BOTTOM) {
-      const act = this.views[round.station].tapAt(point);
-      if (act) {
-        taps.press(event, point, act);
-        return;
-      }
+    if (opened) return;
+    if (round.cutting) {
+      // Ein Wisch darf auch oben auf einem Zettel oder unten auf einer Schale beginnen.
+      this.cut.press(event, point);
+      return;
     }
-    // Ein Wisch darf auch oben auf einem Zettel beginnen.
-    if (round.station === 'prep') this.prep.press(event, point);
+    if (point.y < HEADER_BOTTOM || point.y >= NAV_TOP) return;
+    const act = this.views[round.station].tapAt(point, event.timeStamp);
+    if (act) taps.press(event, point, act);
+    else if (round.station === 'prep') this.prep.press(event, point);
   }
 
   /** Am Fenster statt am Canvas: So reißt das Wischen neben dem Spielfeld nicht ab. */
@@ -169,6 +203,7 @@ export class PlayScene extends Scene {
       const point = event.type === 'pointerup' ? toField(this.scale, event) : null;
       this.taps.release(event.pointerId, point);
       this.prep.release(event.pointerId, point);
+      this.cut.release(event.pointerId, point);
     };
     const press = (event: PointerEvent) => {
       const point = toField(this.scale, event);
@@ -177,10 +212,7 @@ export class PlayScene extends Scene {
         return;
       }
       // Ein neuer erster Finger heißt: Kein anderer liegt mehr auf, auch wenn sein Loslassen fehlt.
-      if (event.isPrimary) {
-        this.taps.releaseAll();
-        this.prep.releaseAll();
-      }
+      if (event.isPrimary) this.releaseAll();
       this.press(event, point);
     };
     const move = (event: PointerEvent) => {
@@ -189,6 +221,7 @@ export class PlayScene extends Scene {
       const point = toField(this.scale, event);
       this.taps.move(event.pointerId, point);
       this.prep.move(event.pointerId, point);
+      this.cut.move(event.pointerId, point);
     };
     window.addEventListener('pointerdown', press, { signal });
     window.addEventListener('pointermove', move, { signal });
@@ -210,7 +243,8 @@ export class PlayScene extends Scene {
       this.details.close();
       this.goTo(station);
     }
-    if (code === 'Space' && this.round.station === 'prep') this.prep.bake();
+    const { station: current, cutting } = this.round;
+    if (code === 'Space' && current === 'prep' && !cutting) this.prep.bake();
   }
 
   private restart(): void {

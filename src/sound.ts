@@ -19,6 +19,7 @@ const VARIED: ReadonlySet<Sound> = new Set<Sound>([
   'place',
   'whoosh',
   'land',
+  'topping',
   'tomato',
   'mushroom',
   'cheese',

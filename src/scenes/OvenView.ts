@@ -5,17 +5,8 @@ import type { Round, TakeOutResult } from '../core/round';
 import { addImage, type ImageName } from '../images';
 import { PIXELS, WIDTH } from '../screen';
 import { t } from '../texts';
-import {
-  addNumber,
-  GREEN,
-  onLayer,
-  ORANGE,
-  RED,
-  STAGE_TINT,
-  TEXT,
-  TITLE_FONT,
-  addText,
-} from './look';
+import { addNumber, GREEN, onLayer, ORANGE, RED, STAGE_TINT, TEXT } from './look';
+import { Notice } from './Notice';
 import { createPizza, dropPizza, PIZZA_IMAGE_WIDTH, PIZZA_SIZE, sendPizza } from './pizza';
 import { navX } from './StationNav';
 
@@ -28,7 +19,6 @@ const SLOTS = [
 const GAUGE_RADIUS = 32;
 const ARC_RADIUS = 24.6;
 const FLAME_Y = 182;
-const NOTE_MS = 900;
 
 /** Ausschlag des Tachos in Grad, 0 ist oben. */
 const angleOf = (progress: number) => -126 + (252 / STAGES.length) * progress;
@@ -52,12 +42,10 @@ interface BakingView {
 /** Der Ofen: drei Plätze, an jeder Pizza ein Tacho. Ein Tipp holt sie heraus. */
 export class OvenView {
   readonly layer: GameObjects.Layer;
-  /** Hinweis, der gerade zu sehen ist, für Browser-Tests. */
-  note = '';
+  readonly notice: Notice;
   private readonly own: ReturnType<typeof onLayer>;
   private readonly views = new Map<BakingPizza, BakingView>();
   private readonly fire: GameObjects.Image;
-  private notice: GameObjects.Text | null = null;
 
   constructor(
     private readonly scene: Scene,
@@ -65,6 +53,7 @@ export class OvenView {
   ) {
     this.layer = scene.add.layer();
     this.own = onLayer(this.layer);
+    this.notice = new Notice(scene, this.own);
     this.own(addImage(scene, 'oven', WIDTH / 2, 315.5));
     this.fire = this.own(addImage(scene, 'fire', WIDTH / 2, FLAME_Y + 52).setOrigin(0.5, 1));
   }
@@ -82,8 +71,8 @@ export class OvenView {
         const { x, y, width } = SLOTS[slot]!;
         const scale = width / PIZZA_IMAGE_WIDTH;
         const reach = {
-          x: (PIZZA_SIZE.width / 2 + 8) * scale,
-          y: (PIZZA_SIZE.height / 2 + 10) * scale,
+          x: (PIZZA_SIZE.width / 2 + 12) * scale,
+          y: (PIZZA_SIZE.height / 2 + 15) * scale,
         };
         return Math.hypot((point.x - x) / reach.x, (point.y - y) / reach.y) <= 1;
       });
@@ -187,36 +176,9 @@ export class OvenView {
     sendPizza(this.scene, view.root, navX('counter'));
   }
 
-  /** Kurzer Hinweis über der Pizza. Ein neuer ersetzt ihn. */
   private show(result: TakeOutResult, { x, y }: Point): void {
-    const { scene } = this;
-    if (this.notice) {
-      scene.tweens.killTweensOf(this.notice);
-      this.notice.destroy();
-    }
-    this.note = t(`oven.${result}`);
     const color =
       result === 'hit' ? TEXT.goodLight : result === 'burnt' ? TEXT.badLight : TEXT.yellow;
-    const notice = addText(scene, x, y - 95, this.note, 30, color)
-      .setFontFamily(TITLE_FONT.fontFamily)
-      .setStroke(TEXT.outline, 8)
-      .setDepth(5);
-    // Auch der längste Hinweis bleibt im Bild.
-    const half = notice.width / 2 + 8;
-    notice.setX(Math.min(WIDTH - half, Math.max(half, x)));
-    this.notice = this.own(notice);
-    scene.tweens.add({
-      targets: notice,
-      y: y - 115,
-      alpha: { from: 1, to: 0, delay: NOTE_MS, duration: 250 },
-      duration: 250,
-      ease: 'Quad.easeOut',
-      onComplete: () => {
-        notice.destroy();
-        if (this.notice !== notice) return;
-        this.notice = null;
-        this.note = '';
-      },
-    });
+    this.notice.show(t(`oven.${result}`), { x, y: y - 95 }, color);
   }
 }

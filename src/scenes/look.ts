@@ -90,7 +90,7 @@ export function addNumber(
 
 const BUTTON = { height: 51, corner: 16 };
 
-export type ButtonLook = 'yellow' | 'green' | 'red' | 'off';
+export type ButtonLook = 'yellow' | 'green' | 'red' | 'light' | 'off';
 
 /** Ein Knopf mit Text. Ist gerade nichts zu tun, ist er blass. */
 export class Button {
@@ -109,7 +109,10 @@ export class Button {
   ) {
     const { height, corner } = BUTTON;
     this.paper = addWideImage(scene, 'button-off', { x: 0, y: 1.5, width, height, corner });
-    this.label = addText(scene, 0, 0, '', 18, TEXT.muted);
+    // Ein langer Text bekommt zwei Zeilen, bevor er zu klein wird.
+    this.label = addText(scene, 0, 0, '', 18, TEXT.muted)
+      .setAlign('center')
+      .setWordWrapWidth((width - 24) * 1.2);
     this.root = scene.add.container(x, y, [this.paper, this.label]).setVisible(false);
   }
 
@@ -118,7 +121,13 @@ export class Button {
     this.look = look;
     this.text = text;
     this.paper.setTexture(`button-${look}` satisfies ImageName);
-    const color = { yellow: TEXT.dark, green: TEXT.light, red: TEXT.light, off: TEXT.muted }[look];
+    const color = {
+      yellow: TEXT.dark,
+      green: TEXT.light,
+      red: TEXT.light,
+      light: TEXT.dark,
+      off: TEXT.muted,
+    }[look];
     this.label.setText(text).setColor(color).setScale(1);
     this.label.setScale(Math.min(1, (this.width - 24) / this.label.width));
     this.root.setVisible(true);

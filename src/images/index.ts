@@ -9,9 +9,11 @@ export type ImageName =
   | Ingredient
   | 'mold'
   | `badge${'' | '-go' | '-orders' | '-pickups'}`
-  | `button-${'yellow' | 'green' | 'red' | 'off'}`
+  | `bowl${'' | '-small'}`
+  | `button-${'yellow' | 'green' | 'red' | 'light' | 'off'}`
   | `card-${'order' | 'pickup' | 'empty'}`
   | `customer-${number}`
+  | `done${'' | '-go'}`
   | `dough-${number}`
   | `entry-${'open' | 'done' | 'mistake'}`
   | `face-${Mood}`
@@ -19,13 +21,16 @@ export type ImageName =
   | `icon-${'counter' | 'oven'}`
   | `money${'' | '-alarm'}`
   | `mood-${Mood}`
+  | `need-${'open' | 'done'}`
   | `number-${number}`
   | `pizza-${Stage}`
+  | `sign${'' | '-cut' | '-full'}`
   | `station-${'on' | 'off'}`
   | `switch-${'on' | 'off'}`
-  | `ticket${'' | '-open' | '-wide'}`
+  | `ticket${'' | '-cut' | '-open' | '-wide'}`
   | `wish-${WishStage}`
   | 'bar'
+  | 'bowls'
   | 'carton'
   | 'counter'
   | 'fire'

@@ -1,27 +1,37 @@
 import { SILENT, type OnCue } from './cues';
 import { moodOf, Queue } from './customers';
 import { Dough } from './dough';
-import { isHit, Thrower, type Flying, type Point } from './flight';
-import type { Ingredient } from './ingredients';
+import { isHit, positionOf, Thrower, type Flying, type Point } from './flight';
+import { INGREDIENTS, type Ingredient } from './ingredients';
 import { billFor, DOUGH_COST, START_MONEY, TOPPING_COST, type Bill } from './money';
-import { reviewPizza, type Review, type WishStage } from './order';
+import { reviewPizza, slipEntries, type Review, type WishStage } from './order';
 import { Oven, STAGES, stageOf, type BakingPizza } from './oven';
 import { deriveRandom } from './random';
 import type { Station } from './stations';
+import { Stock } from './stock';
 import { TicketRail, type Ticket } from './tickets';
 
 export const MAX_TOPPINGS = 8;
-/** So lange fliegt nichts, nachdem eine Pizza verloren ging. */
-export const LOST_MS = 1500;
 /** Nach einer Unterbrechung soll das Spiel weiterlaufen und nicht vorspulen. */
 const MAX_STEP_MS = 50;
 
-export type LostReason = 'overloaded' | 'spoiled';
-
 export interface Slice {
   readonly item: Flying;
-  /** Liegt die Zutat jetzt auf der Pizza? */
-  readonly landed: boolean;
+  /** Die wievielte Zutat dieses Zugs, ab 1. Schimmel zählt nicht mit und hat 0. */
+  readonly hit: number;
+  /** Portionen, die in der Schale noch Platz hatten. */
+  readonly added: number;
+}
+
+/** Ob eine Zutat auf der Pizza liegt oder warum sie in der Schale bleibt. */
+export type ToppingResult = 'placed' | 'noDough' | 'notRolled' | 'noSauce' | 'full' | 'empty';
+
+/** Was einer Bestellung noch auf der Pizza fehlt. */
+export interface Need {
+  readonly kind: Ingredient;
+  readonly count: number;
+  /** Reicht der Vorrat dafür? */
+  readonly covered: boolean;
 }
 
 /** Was der Knopf „In den Ofen“ gerade tun würde. */
@@ -43,20 +53,20 @@ export class Round {
   readonly oven: Oven;
   readonly queue: Queue;
   readonly rail = new TicketRail();
+  readonly stock = new Stock();
   /** Wo der Spieler gerade steht. */
   station: Station = 'counter';
+  /** Schneidet er gerade Zutaten? Die Seite dafür gehört zum Zubereiten. */
+  cutting = false;
   flying: Flying[] = [];
   /** Zutaten auf der Pizza im Ausrollbereich. */
-  toppings: Ingredient[] = [];
+  toppings: readonly Ingredient[] = [];
   /** Pizzen zum Abholen, die älteste zuerst. */
   ready: readonly ReadyPizza[] = [];
-  /** Warum die Pizza gerade verloren ging, solange der Hinweis dazu steht. */
-  lost: LostReason | null = null;
   /** Konto in Dollar. Zutaten dürfen es ins Minus bringen. */
   money = START_MONEY;
   /** Zahl der verkauften Pizzen. */
   sold = 0;
-  private untilCleared = 0;
   private ended = false;
   private readonly thrower: Thrower;
 
@@ -75,7 +85,6 @@ export class Round {
   get over(): boolean {
     return (
       this.money < DOUGH_COST &&
-      !this.lost &&
       !this.dough.present &&
       this.oven.pizzas.length === 0 &&
       this.ready.length === 0
@@ -95,7 +104,31 @@ export class Round {
   get bakeState(): BakeState {
     if (!this.current) return 'noOrder';
     if (this.oven.full) return 'full';
-    return this.lost || !this.dough.ready || this.toppings.length === 0 ? 'empty' : 'ready';
+    return this.dough.ready && this.toppings.length > 0 ? 'ready' : 'empty';
+  }
+
+  /** Was den offenen Bestellungen noch fehlt. Der Vorrat zählt zuerst für die älteste. */
+  get needs(): ReadonlyMap<Ticket, readonly Need[]> {
+    const left = new Map(INGREDIENTS.map((kind) => [kind, this.stock.count(kind)]));
+    const { current, toppings } = this;
+    return new Map(
+      this.open.map((ticket) => [
+        ticket,
+        slipEntries(ticket.customer.order, ticket === current ? toppings : [])
+          .filter(({ have, want }) => have < want)
+          .map(({ kind, have, want }) => {
+            const count = want - have;
+            left.set(kind, left.get(kind)! - count);
+            return { kind, count, covered: left.get(kind)! >= 0 };
+          }),
+      ]),
+    );
+  }
+
+  /** Reicht der Vorrat nicht für die Bestellung, die gerade dran ist? */
+  get short(): boolean {
+    const { current } = this;
+    return current !== null && this.needs.get(current)!.some(({ covered }) => !covered);
   }
 
   /** Wo diese Bestellung gerade ist. */
@@ -107,7 +140,6 @@ export class Round {
   advance(elapsedMs: number): void {
     const ms = Math.min(elapsedMs, MAX_STEP_MS);
     if (this.over) {
-      this.flying = [];
       if (!this.ended) this.onCue('over');
       this.ended = true;
       return;
@@ -115,18 +147,24 @@ export class Round {
     this.queue.advance(ms);
     for (const { customer } of this.rail.tickets) customer.waitedMs += ms;
     this.oven.advance(ms);
-    if (this.lost) {
-      this.untilCleared -= ms;
-      if (this.untilCleared > 0) return;
-      this.lost = null;
-      this.toppings = [];
-      this.thrower.restart();
-      return;
-    }
-    if (this.station !== 'prep') return;
+    if (!this.cutting) return;
     for (const item of this.flying) item.age += ms;
     this.flying = this.flying.filter((item) => item.age < item.duration);
-    this.flying.push(...this.thrower.advance(ms));
+    this.flying.push(...this.thrower.advance(ms, this.stock.open));
+  }
+
+  /** Wechselt die Station und hört dabei auf zu schneiden. */
+  goTo(station: Station): void {
+    this.station = station;
+    this.cutting = false;
+    this.flying = [];
+  }
+
+  /** Öffnet die Seite zum Schneiden. Dort fliegt sofort etwas Neues hoch. */
+  startCutting(): void {
+    this.goTo('prep');
+    this.cutting = true;
+    this.thrower.restart();
   }
 
   /** Nimmt die Bestellung des vordersten Kunden an. */
@@ -151,29 +189,52 @@ export class Round {
     return 'placed';
   }
 
-  /** Wischt von einem Punkt zum nächsten und liefert, was dabei getroffen wurde. */
-  slice(from: Point, to: Point): Slice[] {
-    return this.cut(this.flying.filter((item) => isHit(item, from, to)));
+  /**
+   * Wischt von einem Punkt zum nächsten und liefert, was dabei getroffen wurde.
+   * @param before so viele Zutaten hat derselbe Zug schon getroffen
+   */
+  slice(from: Point, to: Point, before = 0): Slice[] {
+    const along = (item: Flying) => {
+      const { x, y } = positionOf(item);
+      return x * (to.x - from.x) + y * (to.y - from.y);
+    };
+    const hits = this.flying.filter((item) => isHit(item, from, to));
+    return this.cut(
+      hits.sort((a, b) => along(a) - along(b)),
+      before,
+    );
   }
 
-  /** Schneidet diese Zutaten der Reihe nach, bis die Pizza verloren ist. */
-  cut(items: readonly Flying[]): Slice[] {
-    const slices: Slice[] = [];
-    for (const item of items) {
+  /** Schneidet der Reihe nach. Ab der zweiten Zutat eines Zugs zählt jede doppelt. */
+  cut(items: readonly Flying[], before = 0): Slice[] {
+    let hit = before;
+    return items.map((item, order) => {
       const { kind } = item;
       this.flying = this.flying.filter((other) => other !== item);
-      const landed = kind !== 'mold' && this.dough.ready;
-      if (kind !== 'mold') this.onCue(kind, { order: slices.length, missed: !landed });
-      slices.push({ item, landed });
-      if (landed) {
-        this.toppings.push(kind);
-        this.money -= TOPPING_COST;
+      if (kind === 'mold') {
+        this.stock.spoil();
+        this.onCue('mold');
+        return { item, hit: 0, added: 0 };
       }
-      if (this.toppings.length > MAX_TOPPINGS) this.lose('overloaded');
-      if (kind === 'mold' && this.dough.ready) this.lose('spoiled');
-      if (this.lost) break;
-    }
-    return slices;
+      hit++;
+      const added = this.stock.add(kind, hit > 1 ? 2 : 1);
+      this.onCue(kind, { order, missed: added === 0 });
+      return { item, hit, added };
+    });
+  }
+
+  /** Legt eine Portion aus der Schale auf die Pizza und bezahlt sie. */
+  addTopping(kind: Ingredient): ToppingResult {
+    const { dough, toppings } = this;
+    if (!dough.present) return 'noDough';
+    if (dough.stage !== 'full') return 'notRolled';
+    if (!dough.sauced) return 'noSauce';
+    if (toppings.length >= MAX_TOPPINGS) return 'full';
+    if (!this.stock.take(kind)) return 'empty';
+    this.toppings = [...toppings, kind];
+    this.money -= TOPPING_COST;
+    this.onCue('topping');
+    return 'placed';
   }
 
   /** Bringt die belegte Pizza in den Ofen, wenn dort Platz ist und jemand auf sie wartet. */
@@ -224,13 +285,5 @@ export class Round {
     this.sold++;
     this.onCue(bill.tip > 0 ? 'tip' : 'sold');
     return bill;
-  }
-
-  private lose(reason: LostReason): void {
-    this.dough.take();
-    this.flying = [];
-    this.lost = reason;
-    this.untilCleared = LOST_MS;
-    this.onCue('lost');
   }
 }

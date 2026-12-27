@@ -7,7 +7,7 @@ Beschreibt, was Pizzen kosten und einbringen, wie sich das Konto des Spielers ä
 ## Requirements
 
 ### Requirement: Konto anzeigen
-Der Spieler SHALL ein Konto in ganzen Dollar haben, das mit 20 $ beginnt und auf jeder Station oben links im Bild steht.
+Der Spieler SHALL ein Konto in ganzen Dollar haben, das mit 20 $ beginnt und auf jeder Station oben links im Bild steht. Beim Schneiden SHALL es ausgeblendet sein.
 
 #### Scenario: Spielbeginn
 - **WHEN** das Spiel beginnt
@@ -29,16 +29,16 @@ Ein Boden SHALL 2 $ kosten, sobald sein Teigballen im Ausrollbereich liegt, und 
 - **THEN** zeigt es 15 $
 
 #### Scenario: Nicht auf der Pizza
-- **WHEN** eine Zutat vorbeifliegt, oder der Spieler durch eine wischt, während kein Boden mit Sauce bereitliegt
+- **WHEN** der Spieler Zutaten schneidet und sie in den Schalen liegen bleiben
 - **THEN** ändert sich das Konto nicht
 
 #### Scenario: Überladen
-- **WHEN** die Pizza mit der 9. Zutat überladen ist
-- **THEN** sind Boden und alle 9 Zutaten bezahlt, und es kommt nichts dazu
+- **WHEN** auf der Pizza 8 Portionen liegen und der Spieler noch eine auflegen will
+- **THEN** ändert sich das Konto nicht
 
 #### Scenario: Schimmel
-- **WHEN** auf der Pizza 3 Zutaten liegen und der Spieler durch Schimmel wischt
-- **THEN** sind Boden und 3 Zutaten bezahlt, und es kommt nichts dazu
+- **WHEN** der Spieler beim Schneiden durch Schimmel wischt
+- **THEN** sinkt der Vorrat, aber das Konto ändert sich nicht
 
 #### Scenario: Ins Minus
 - **WHEN** das Konto 0 $ zeigt und eine Zutat auf der Pizza landet
@@ -79,8 +79,8 @@ Liegt das Konto unter 2 $ und ist weder ein Teig im Ausrollbereich noch eine Piz
 - **THEN** geht das Spiel weiter, auch während sie zum Abholen bereitsteht, bis sie abkassiert oder weggeworfen ist
 
 #### Scenario: Pizza verloren
-- **WHEN** die letzte Pizza überladen wird oder verdirbt und das Konto danach unter 2 $ liegt
-- **THEN** ist das Spiel vorbei, sobald der Hinweis „Überladen!“ oder „Verdorben!“ verschwunden ist
+- **WHEN** das Konto 1 $ zeigt, noch Zutaten in den Schalen liegen und der Spieler die letzte Pizza verbrannt wegwirft
+- **THEN** ist das Spiel trotz Vorrat vorbei
 
 #### Scenario: Neu starten
 - **WHEN** das Spiel seit mindestens 1 Sekunde vorbei ist und der Spieler neben die Schalter für Geräusche und Musik tippt oder die Leertaste drückt

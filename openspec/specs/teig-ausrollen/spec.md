@@ -7,7 +7,7 @@ Beschreibt, wie der Spieler auf der Arbeitsfläche aus einem Teigballen einen Pi
 ## Requirements
 
 ### Requirement: Teigballen auf die Arbeitsfläche ziehen
-Beim Zubereiten SHALL unter der freien Fläche eine Arbeitsfläche liegen, in der Mitte der Ausrollbereich und rechts eine Teigballenbox. Der Spieler zieht Teigballen mit dem Finger oder der Maus aus der Box in den Ausrollbereich oder tippt die Box innerhalb von 0,4 Sekunden zweimal an. Ablegen lässt er sich nur, wenn das Konto mindestens 2 $ zeigt.
+Beim Zubereiten SHALL in der Mitte der Ausrollbereich liegen und rechts darüber eine Teigballenbox stehen. Der Spieler zieht Teigballen mit dem Finger oder der Maus aus der Box in den Ausrollbereich oder tippt die Box innerhalb von 0,4 Sekunden zweimal an. Ablegen lässt er sich nur, wenn das Konto mindestens 2 $ zeigt.
 
 #### Scenario: Ballen ablegen
 - **WHEN** der Ausrollbereich leer ist und der Spieler einen Teigballen aus der Box dorthin zieht und loslässt
@@ -33,7 +33,7 @@ Beim Zubereiten SHALL unter der freien Fläche eine Arbeitsfläche liegen, in de
 - **WHEN** im Ausrollbereich schon ein Teig liegt oder das Konto unter 2 $ liegt und der Spieler die Box doppelt antippt
 - **THEN** passiert dasselbe wie beim Ziehen: Es kommt kein neuer Ballen, und bei zu wenig Geld ist das Konto kurz rot
 
-### Requirement: Teig durch Antippen ausrollen
+### Requirement: Teig mit drei Tipps ausrollen
 Jedes Antippen SHALL den Teig im Ausrollbereich sichtbar weiter ausrollen. Nach 2 Tipps SHALL er halb und nach 3 Tipps vollständig ausgerollt sein.
 
 #### Scenario: Noch ein Ballen
@@ -48,12 +48,8 @@ Jedes Antippen SHALL den Teig im Ausrollbereich sichtbar weiter ausrollen. Nach 
 - **WHEN** der Spieler ihn zum dritten Mal antippt
 - **THEN** ist er so groß wie ein Pizzaboden und hat einen Rand, und weiteres Antippen ändert nichts
 
-#### Scenario: Ausrollen beim Belegen
-- **WHEN** Zutaten fliegen und der Spieler den Teig antippt
-- **THEN** wird der Teig weiter ausgerollt, und die Zutaten fliegen weiter
-
-### Requirement: Sauce aus dem Topf verteilen
-Links auf der Arbeitsfläche SHALL ein Topf Tomatensauce mit einer gefüllten Kelle stehen. Erreicht der Spieler mit der gezogenen Kelle den vollständig ausgerollten Teig, SHALL die Sauce sofort fertig darauf verteilt sein. Dasselbe SHALL passieren, wenn der Spieler den Topf innerhalb von 0,4 Sekunden zweimal antippt.
+### Requirement: Sauce mit der Kelle verteilen
+Links über dem Ausrollbereich SHALL ein Topf Tomatensauce mit einer gefüllten Kelle stehen. Erreicht der Spieler mit der gezogenen Kelle den vollständig ausgerollten Teig, SHALL die Sauce sofort fertig darauf verteilt sein. Dasselbe SHALL passieren, wenn der Spieler den Topf innerhalb von 0,4 Sekunden zweimal antippt.
 
 #### Scenario: Kelle erreicht den Teig
 - **WHEN** der Spieler die Kelle aus dem Topf zieht und sie den vollständig ausgerollten Teig berührt
@@ -66,10 +62,6 @@ Links auf der Arbeitsfläche SHALL ein Topf Tomatensauce mit einer gefüllten Ke
 #### Scenario: Teig noch nicht ausgerollt
 - **WHEN** der Spieler die Kelle über einen leeren Ausrollbereich, einen Ballen oder halb ausgerollten Teig zieht
 - **THEN** kommt keine Sauce darauf, und der Teig bleibt unverändert
-
-#### Scenario: Sauce beim Belegen
-- **WHEN** Zutaten fliegen und der Spieler die Kelle zieht
-- **THEN** fliegen die Zutaten weiter, und die Kelle trifft keine davon
 
 #### Scenario: Topf doppelt angetippt
 - **WHEN** ein vollständig ausgerollter Teig bereitliegt und der Spieler den Topf doppelt antippt

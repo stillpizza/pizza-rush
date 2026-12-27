@@ -33,8 +33,8 @@ Beim Zubereiten SHALL der Zettel, dessen Pizza gerade dran ist, breiter sein und
 - **THEN** erscheint der Speck zusätzlich auf dem Zettel und ist als Fehler erkennbar
 
 #### Scenario: Überladen
-- **WHEN** die Pizza überladen wird
-- **THEN** bleibt dieselbe Bestellung an der Reihe, und ihre Zahlen beginnen wieder bei 0
+- **WHEN** auf der Pizza 8 Portionen liegen und der Spieler noch eine auflegen will
+- **THEN** ändern sich die Zahlen auf dem Zettel nicht
 
 #### Scenario: Andere Station
 - **WHEN** drei Zettel hängen und der Spieler vom Zubereiten zum Ofen wechselt
@@ -86,5 +86,20 @@ Tippt der Spieler einen Zettel an, SHALL das Spiel Zutaten, Mengen, gewünschte 
 - **THEN** sind sie geschlossen, und die gewählte Station ist zu sehen
 
 #### Scenario: Wischen ist kein Antippen
-- **WHEN** der Spieler beim Zubereiten auf einem Zettel ansetzt und durch eine Tomate wischt
+- **WHEN** der Spieler beim Schneiden auf einem Zettel ansetzt und durch eine Tomate wischt
 - **THEN** ist die Tomate getroffen, und es öffnen sich keine Details
+
+### Requirement: Zettel beim Schneiden
+Beim Schneiden SHALL jeder Zettel, dessen Pizza noch nicht im Ofen ist, die Zutaten und Mengen zeigen, die für sie noch fehlen. Reicht der Vorrat dafür, SHALL die Zutat grün sein. Der Vorrat SHALL dabei zuerst für die älteste Bestellung zählen.
+
+#### Scenario: Mehrere Bestellungen
+- **WHEN** die Zettel 1 bis 3 hängen, die Pizza zu Bestellung 1 im Ofen liegt und der Spieler schneidet
+- **THEN** zeigen die Zettel 2 und 3 ihre Zutaten mit Mengen, und Zettel 1 zeigt nur Nummer, Gesicht und Zeitbalken
+
+#### Scenario: Schon belegt
+- **WHEN** 2 Tomaten und 1 Käse bestellt sind, davon 1 Tomate und 1 Käse auf der Pizza liegen und der Spieler zum Schneiden wechselt
+- **THEN** zeigt der Zettel nur noch eine Tomate
+
+#### Scenario: Vorrat reicht
+- **WHEN** die Bestellungen 1 und 2 je 2 Tomaten brauchen und 3 in der Schale liegen
+- **THEN** ist die Tomate auf Zettel 1 grün und auf Zettel 2 noch nicht, und mit der vierten Tomate wird sie auch dort grün

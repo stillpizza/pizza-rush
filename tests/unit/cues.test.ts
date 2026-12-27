@@ -3,8 +3,18 @@ import { describe, expect, test } from 'vitest';
 import { CUES, type Cue, type CueDetail } from '../../src/core/cues';
 import { PATIENCE_MS } from '../../src/core/customers';
 import { STAGE_MS, STAGES } from '../../src/core/oven';
-import { LOST_MS, MAX_TOPPINGS, Round } from '../../src/core/round';
-import { bakeNext, finish, flying, hang, rollOut, run, seeded, sliceThrough } from './helpers';
+import { Round } from '../../src/core/round';
+import {
+  bakeNext,
+  fill,
+  finish,
+  flying,
+  hang,
+  rollOut,
+  run,
+  seeded,
+  sliceThrough,
+} from './helpers';
 
 function listen() {
   const heard: Cue[] = [];
@@ -40,8 +50,6 @@ describe('Handgriffe', () => {
 
   test('jede Zutat hat ihren Klang, zwei auf einmal kommen nacheinander', () => {
     const { round, since, details } = listen();
-    prepare(round);
-    since();
     sliceThrough(round, ['tomato', 'mushroom', 'cheese', 'bacon']);
     expect(since()).toEqual(['tomato', 'mushroom', 'cheese', 'bacon']);
     round.cut([flying('tomato'), flying('cheese')]);
@@ -51,13 +59,21 @@ describe('Handgriffe', () => {
     ]);
   });
 
-  test('ohne fertigen Boden klingt der Schnitt leiser, Schimmel gar nicht', () => {
-    const { round, since, details } = listen();
+  test('ist die Schale schon voll, klingt der Schnitt leiser', () => {
+    const { round, details } = listen();
+    fill(round, { bacon: 8 });
     round.cut([flying('bacon')]);
     expect(details).toEqual([{ order: 0, missed: true }]);
-    since();
-    round.cut([flying('mold')]);
+  });
+
+  test('eine Zutat auf der Pizza klingt, eine in der Schale gebliebene nicht', () => {
+    const { round, since } = listen();
+    round.addTopping('tomato');
     expect(since()).toEqual([]);
+    prepare(round);
+    since();
+    round.addTopping('tomato');
+    expect(since()).toEqual(['topping']);
   });
 
   test('nur eine belegte Pizza ist auf dem Weg in den Ofen zu hören', () => {
@@ -67,9 +83,9 @@ describe('Handgriffe', () => {
     since();
     round.bake();
     expect(since()).toEqual([]);
-    sliceThrough(round, ['tomato']);
+    round.addTopping('tomato');
     round.bake();
-    expect(since()).toEqual(['tomato', 'oven']);
+    expect(since()).toEqual(['topping', 'oven']);
   });
 });
 
@@ -137,18 +153,10 @@ describe('Ergebnisse', () => {
     expect(since()).toEqual(['sold']);
   });
 
-  test('eine verlorene Pizza ist einmal zu hören', () => {
+  test('Schimmel ist einmal zu hören', () => {
     const { round, since } = listen();
-    prepare(round);
-    sliceThrough(round, Array(MAX_TOPPINGS).fill('cheese'));
-    since();
-    sliceThrough(round, ['cheese']);
-    run(round, LOST_MS);
-    expect(since()).toEqual(['cheese', 'lost']);
-    prepare(round);
-    since();
     round.cut([flying('mold')]);
-    expect(since()).toEqual(['lost']);
+    expect(since()).toEqual(['mold']);
   });
 
   test('zu wenig Geld warnt, das Spielende ist einmal zu hören', () => {

@@ -9,6 +9,8 @@ export const CUES = [
   'tap3',
   'sauce',
   ...INGREDIENTS,
+  'mold',
+  'topping',
   'oven',
   'out',
   'ready',
@@ -16,7 +18,6 @@ export const CUES = [
   'sold',
   'tip',
   'failed',
-  'lost',
   'broke',
   'over',
 ] as const;
@@ -27,7 +28,7 @@ export interface CueDetail {
   readonly slot?: number;
   /** Die wievielte Zutat eines Zugs, ab 0. */
   readonly order?: number;
-  /** Die Zutat fällt daneben. */
+  /** Ihre Schale ist schon voll. */
   readonly missed?: boolean;
 }
 
