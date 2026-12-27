@@ -117,7 +117,7 @@ test.describe('Herausholen', () => {
     await expectState(page, 'note', '');
   });
 
-  test('zu früh und zu spät, auch über den Tacho', async ({ page }) => {
+  test('zu früh und zu spät, auch über den Tacho', async ({ page }, info) => {
     test.slow();
     const gauge: Point = [234, 386];
     for (const [stage, note] of [
@@ -131,6 +131,11 @@ test.describe('Herausholen', () => {
       await skip(page, stage === 'light' ? 6 : 18);
       await expectState(page, 'oven', `0:1:${stage}`);
       await expectState(page, 'lit', '');
+      await expectState(page, 'late', stage === 'crisp' ? '0' : '');
+      if (stage === 'crisp') {
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: info.outputPath('alarm.png') });
+      }
       await tap(page, gauge);
       await expectState(page, 'note', note);
       await expectState(page, 'badges', /finish:1/);
@@ -149,6 +154,7 @@ test.describe('Herausholen', () => {
     await goTo(page, 'oven');
     await skip(page, 60);
     await expectState(page, 'oven', '0:1:burnt');
+    await expectState(page, 'late', '');
     await page.waitForTimeout(100);
     await page.screenshot({ path: info.outputPath('verbrannt.png') });
     await tap(page, SLOTS[0]!);

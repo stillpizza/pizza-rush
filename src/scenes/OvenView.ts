@@ -1,11 +1,19 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
-import { isDone, STAGE_MS, STAGES, stageOf, type BakingPizza, type Stage } from '../core/oven';
+import {
+  signalOf,
+  STAGE_MS,
+  STAGES,
+  stageOf,
+  timeLeft,
+  type BakingPizza,
+  type Signal,
+} from '../core/oven';
 import type { Round, TakeOutResult } from '../core/round';
 import { addImage, type ImageName } from '../images';
 import { PIXELS, WIDTH } from '../screen';
 import { t } from '../texts';
-import { addNumber, GREEN, onLayer, ORANGE, RED, TEXT } from './look';
+import { addNumber, GREEN, onLayer, ORANGE, pulseAt, RED, TEXT } from './look';
 import { Notice } from './Notice';
 import { dropPizza, sendPizza, sizeOf } from './pizza';
 import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
@@ -22,6 +30,8 @@ const FADE_MS = 400;
 const GAUGE_RADIUS = 32;
 const ARC_RADIUS = 24.6;
 const FLAME_Y = 182;
+/** Rauchwolken je Pizza, wie lange eine aufsteigt und wie hoch. */
+const SMOKE = { puffs: 7, riseMs: 2100, height: 112 };
 
 /** Ausschlag des Tachos in Grad, 0 ist oben. */
 const angleOf = (progress: number) => -126 + (252 / STAGES.length) * progress;
@@ -32,12 +42,15 @@ interface BakingView {
   root: GameObjects.Container;
   picture: PizzaPicture;
   glow: GameObjects.Image;
+  /** Roter Schein um den Tacho. */
+  halo: GameObjects.Image;
+  smoke: GameObjects.Image[];
   gauge: GameObjects.Image;
   arc: GameObjects.Graphics;
   needle: GameObjects.Image;
   /** Mitte des Tachos im Bild. */
   center: Point;
-  stage: Stage | null;
+  signal: Signal | null;
   progress: number;
 }
 
@@ -93,7 +106,7 @@ export class OvenView {
         this.views.set(pizza, view);
       }
       this.updatePicture(pizza, view);
-      this.updateStage(pizza, view);
+      this.updateSignal(pizza, view);
       this.updateGauge(pizza, view);
     }
   }
@@ -109,14 +122,33 @@ export class OvenView {
     if (next) painter.want({ ...SAUCED, stage: next, toppings }, 'ahead');
   }
 
-  private updateStage(pizza: BakingPizza, view: BakingView): void {
-    const stage = stageOf(pizza);
-    if (view.stage === stage) return;
-    view.stage = stage;
-    const lit = isDone(pizza);
-    const wish = pizza.ticket.customer.order.stage;
-    view.glow.setVisible(lit);
-    view.gauge.setTexture(`gauge-${wish}${lit ? '-lit' : ''}` satisfies ImageName);
+  private updateSignal(pizza: BakingPizza, view: BakingView): void {
+    const signal = signalOf(pizza);
+    const late = signal === 'late';
+    if (view.signal !== signal) {
+      view.signal = signal;
+      const wish = pizza.ticket.customer.order.stage;
+      view.glow.setVisible(signal !== null).setTexture(late ? 'glow-late' : 'glow');
+      view.gauge.setTexture(`gauge-${wish}${signal === 'go' ? '-lit' : ''}` satisfies ImageName);
+      for (const part of [view.halo, ...view.smoke]) part.setVisible(late);
+    }
+    if (!late) return;
+    const { now } = this.scene.time;
+    const pulse = pulseAt(now);
+    view.glow.setAlpha(0.65 + 0.35 * pulse);
+    view.halo.setAlpha(0.6 + 0.4 * pulse).setScale((0.96 + 0.1 * pulse) / PIXELS);
+    // Je näher das Verbrennen rückt, desto dichter und dicker wird der Rauch.
+    const density = 1 - (0.6 * timeLeft(pizza)) / (2 * STAGE_MS);
+    const { width } = SLOTS[pizza.slot]!.angle;
+    view.smoke.forEach((puff, index) => {
+      const part = index / SMOKE.puffs;
+      const rise = (now / SMOKE.riseMs + part) % 1;
+      const side = Math.sin(part * 40) * 0.26 * width;
+      puff
+        .setPosition(side + 8 * Math.sin(now / 420 + index), -8 - rise * SMOKE.height)
+        .setScale(((0.6 + rise) * (0.6 + 0.7 * density)) / PIXELS)
+        .setAlpha(Math.sin(rise * Math.PI) * density);
+    });
   }
 
   private updateGauge(pizza: BakingPizza, view: BakingView): void {
@@ -147,21 +179,38 @@ export class OvenView {
     const wish = ticket.customer.order.stage;
     const picture = new PizzaPicture(scene, angle);
     const glow = addImage(scene, 'glow', 0, 4, (width * 1.18) / 196).setVisible(false);
+    const halo = addImage(scene, 'gauge-late', 0, 0).setVisible(false);
+    const smoke = Array.from({ length: SMOKE.puffs }, () =>
+      addImage(scene, 'smoke', 0, 0).setVisible(false),
+    );
     const gauge = addImage(scene, `gauge-${wish}`, 0, 0);
     const arc = scene.add.graphics();
     const needle = addImage(scene, 'needle', 0, 0);
     const offset = { x: width * 0.43, y: -width * 0.33 };
     const dial = scene.add.container(offset.x, offset.y, [
+      halo,
       gauge,
       arc,
       ...addNumber(scene, ticket, 0, 0, 34),
       needle,
     ]);
     const root = this.own(
-      scene.add.container(x, y, [glow, picture.root, dial]).setDepth(slot === 0 ? 2 : 1),
+      scene.add.container(x, y, [glow, picture.root, ...smoke, dial]).setDepth(slot === 0 ? 2 : 1),
     );
     const center = { x: x + offset.x, y: y + offset.y };
-    return { root, picture, glow, gauge, arc, needle, center, stage: null, progress: -1 };
+    return {
+      root,
+      picture,
+      glow,
+      halo,
+      smoke,
+      gauge,
+      arc,
+      needle,
+      center,
+      signal: null,
+      progress: -1,
+    };
   }
 
   private takeOut(pizza: BakingPizza): void {
@@ -180,7 +229,7 @@ export class OvenView {
       return;
     }
     this.views.delete(pizza);
-    view.glow.setVisible(false);
+    for (const part of [view.glow, view.halo, ...view.smoke]) part.setVisible(false);
     if (result === 'burnt') {
       dropPizza(this.scene, view.root.setDepth(3));
       return;

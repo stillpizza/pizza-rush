@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
-import { isDone } from '../core/oven';
+import type { Signal } from '../core/oven';
 import type { Round, Slice } from '../core/round';
 import { addImage } from '../images';
 import { WIDTH } from '../screen';
@@ -8,7 +8,7 @@ import { speaker } from '../sound';
 import { t } from '../texts';
 import { AirSpace } from './AirSpace';
 import { Bowls } from './Bowls';
-import { addText, onLayer, TEXT, TITLE_FONT } from './look';
+import { addText, flash, onLayer, TEXT, TITLE_FONT } from './look';
 import { Notice } from './Notice';
 
 const DONE = { x: 341, y: 604, width: 88, height: 66 };
@@ -18,14 +18,18 @@ const MESSAGE = { x: WIDTH / 2, y: 240 };
 export class CutView {
   readonly layer: GameObjects.Layer;
   readonly bowls: Bowls;
+  /** Was an „Fertig“ über den Ofen steht. */
+  signal: Signal | null = null;
   private readonly air: AirSpace;
   private readonly combo: Notice;
   private readonly warning: Notice;
   private readonly allFull: GameObjects.Text;
-  private readonly flame: GameObjects.Image;
+  private readonly done: { paper: GameObjects.Image; label: GameObjects.Text };
+  /** Meldung vom Ofen: grüne Flamme oder rotes Ausrufezeichen. */
+  private readonly mark: GameObjects.Image;
 
   constructor(
-    scene: Scene,
+    private readonly scene: Scene,
     private readonly round: Round,
   ) {
     this.layer = scene.add.layer();
@@ -37,9 +41,11 @@ export class CutView {
       slice: (slice, point) => this.showSlice(slice, point),
       land: () => speaker.play('land'),
     });
-    own(addImage(scene, 'done', DONE.x, DONE.y).setDepth(4));
-    own(addText(scene, DONE.x, DONE.y - 1, t('cut.done'), 20, TEXT.dark).setDepth(4));
-    this.flame = own(addImage(scene, 'done-go', 372, 573).setDepth(5));
+    this.done = {
+      paper: own(addImage(scene, 'done', DONE.x, DONE.y).setDepth(4)),
+      label: own(addText(scene, DONE.x, DONE.y - 1, t('cut.done'), 20, TEXT.dark).setDepth(4)),
+    };
+    this.mark = own(addImage(scene, 'done-go', 372, 573).setDepth(5).setVisible(false));
     this.combo = new Notice(scene, own);
     this.warning = new Notice(scene, own);
     this.allFull = own(
@@ -56,10 +62,6 @@ export class CutView {
     return [warning.text, combo.text, allFull.visible ? allFull.text : '']
       .filter(Boolean)
       .join(' | ');
-  }
-
-  get lit(): boolean {
-    return this.flame.visible;
   }
 
   isDoneButton({ x, y }: Point): boolean {
@@ -94,7 +96,20 @@ export class CutView {
     this.bowls.update();
     this.air.update();
     this.allFull.setVisible(this.round.stock.open.length === 0);
-    this.flame.setVisible(this.round.oven.pizzas.some(isDone));
+    this.updateSignal();
+  }
+
+  private updateSignal(): void {
+    const { signal } = this.round.oven;
+    const { paper, label } = this.done;
+    const late = signal === 'late';
+    if (late) flash(paper, this.scene.time.now);
+    if (signal === this.signal) return;
+    this.signal = signal;
+    paper.setTexture(late ? 'done-late' : 'done');
+    if (!late) paper.clearTint();
+    label.setColor(late ? TEXT.light : TEXT.dark);
+    this.mark.setVisible(signal !== null).setTexture(late ? 'badge-late' : 'done-go');
   }
 
   private showSlice({ item, hit, added }: Slice, { x, y }: Point): void {

@@ -182,7 +182,7 @@ test.describe('Kommen und Gehen', () => {
     expect(Math.min(...(await ids()))).toBeGreaterThan(last);
   });
 
-  test('ist die Pizza im Ofen so weit, leuchtet eine Flamme an „Fertig“', async ({
+  test('ist die Pizza im Ofen so weit, leuchtet eine Flamme an „Fertig“, danach kommt der Alarm', async ({
     page,
   }, info) => {
     test.slow();
@@ -193,14 +193,19 @@ test.describe('Kommen und Gehen', () => {
     await skip(page, 6);
     // Der Ofen und die Kunden warten nicht.
     await expectState(page, 'oven', '0:1:light');
-    await expectState(page, 'flame', 'false');
+    await expectState(page, 'flame', '');
     await skip(page, 6);
     await expectState(page, 'oven', '0:1:classic');
-    await expectState(page, 'flame', 'true');
+    await expectState(page, 'flame', 'go');
     await page.waitForTimeout(100);
     await page.screenshot({ path: info.outputPath('flamme.png') });
     await skip(page, 6);
-    await expectState(page, 'flame', 'false');
+    await expectState(page, 'flame', 'late');
+    await page.waitForTimeout(100);
+    await page.screenshot({ path: info.outputPath('alarm.png') });
+    await skip(page, 6);
+    await expectState(page, 'oven', '0:1:burnt');
+    await expectState(page, 'flame', '');
   });
 });
 

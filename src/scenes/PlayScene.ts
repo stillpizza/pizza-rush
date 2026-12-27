@@ -1,7 +1,7 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
 import { positionOf, type Point } from '../core/flight';
 import { INGREDIENTS } from '../core/ingredients';
-import { isDone, stageOf } from '../core/oven';
+import { signalOf, stageOf, type Signal } from '../core/oven';
 import { Round } from '../core/round';
 import { STATIONS, type Station } from '../core/stations';
 import { music } from '../music';
@@ -135,6 +135,11 @@ export class PlayScene extends Scene {
     const { round } = this;
     const { dough, oven, stock, board } = round;
     const { cut, prep, finish } = this;
+    const slots = (signal: Signal) =>
+      oven.pizzas
+        .filter((pizza) => signalOf(pizza) === signal)
+        .map((pizza) => pizza.slot)
+        .join(' ');
     const notice = round.station === 'finish' ? finish.notice : prep.notice;
     Object.assign(document.documentElement.dataset, {
       station: round.station,
@@ -161,14 +166,12 @@ export class PlayScene extends Scene {
       bake: `${prep.bakeButton.look}: ${prep.bakeButton.text}`,
       more: prep.moreButton.look,
       hint: round.cutting ? cut.text : notice.text,
-      flame: cut.lit,
+      flame: cut.signal ?? '',
       oven: oven.pizzas
         .map((pizza) => `${pizza.slot}:${pizza.ticket.number}:${stageOf(pizza)}`)
         .join(' '),
-      lit: oven.pizzas
-        .filter(isDone)
-        .map((pizza) => pizza.slot)
-        .join(' '),
+      lit: slots('go'),
+      late: slots('late'),
       note: this.oven.notice.text,
       board: board.pizzas
         .map(({ ticket, stage, cuts, garnishes }) =>

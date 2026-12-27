@@ -1,12 +1,12 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
-import { isDone } from '../core/oven';
+import type { Signal } from '../core/oven';
 import type { Round } from '../core/round';
 import { STATIONS, type Station } from '../core/stations';
 import { addImage, type ImageName } from '../images';
 import { HEIGHT, PIXELS, WIDTH } from '../screen';
 import { t } from '../texts';
-import { addText, onLayer, TEXT } from './look';
+import { addText, flash, onLayer, TEXT } from './look';
 
 export const NAV_TOP = 549;
 /** Der karierte Rand gehört noch keinem Knopf, damit ein tiefer Tipp darüber nichts umschaltet. */
@@ -31,8 +31,8 @@ interface Counts {
   prep: number;
   oven: number;
   finish: number;
-  /** Eine Pizza hat gerade die gewünschte Backstufe. */
-  go: boolean;
+  /** Was der Ofen gerade meldet. */
+  signal: Signal | null;
 }
 
 export const navX = (station: Station) => FIRST_X + STATIONS.indexOf(station) * STEP;
@@ -59,7 +59,7 @@ export class StationNav {
   private readonly finish: Badge;
 
   constructor(
-    scene: Scene,
+    private readonly scene: Scene,
     private readonly round: Round,
   ) {
     this.layer = scene.add.layer().setDepth(10);
@@ -98,18 +98,20 @@ export class StationNav {
   update(): void {
     const { round } = this;
     this.layer.setVisible(!round.cutting);
-    const { pizzas } = round.oven;
+    const { pizzas, signal } = round.oven;
+    const alarm = signal === 'late' && round.station !== 'oven';
+    if (alarm) flash(this.buttons.oven.paper, this.scene.time.now);
     const counts: Counts = {
       orders: round.queue.waiting.length,
       pickups: round.ready.length,
       prep: round.open.length,
       oven: pizzas.length,
       finish: round.board.pizzas.length,
-      go: pizzas.some(isDone),
+      signal,
     };
     const badges = Object.entries(counts)
       .filter(([, count]) => count)
-      .map(([name, count]) => (name === 'go' ? name : `${name}:${count}`))
+      .map(([name, count]) => (name === 'signal' ? count : `${name}:${count}`))
       .join(' ');
     const shown = `${round.station} ${badges}`;
     if (shown === this.shown) return;
@@ -118,6 +120,9 @@ export class StationNav {
     for (const station of STATIONS) this.place(station, station === round.station);
 
     const { counter, prep, oven, finish } = this.buttons;
+    if (alarm) oven.paper.setTexture('station-late');
+    else oven.paper.clearTint();
+    oven.label.setColor(alarm ? TEXT.light : TEXT.dark);
     const write = ({ paper, label }: Badge, count: number, y: number) => {
       paper.setVisible(count > 0).setY(y + 1);
       label
@@ -131,7 +136,9 @@ export class StationNav {
     write(this.prep, counts.prep, top(prep) + 13);
     write(this.oven, counts.oven, top(oven) + 13);
     write(this.finish, counts.finish, top(finish) + 13);
-    this.oven.paper.setTexture((counts.go ? 'badge-go' : 'badge') satisfies ImageName);
+    // Auf dem roten Schild steht schon ein Ausrufezeichen.
+    if (signal === 'late') this.oven.label.setVisible(false);
+    this.oven.paper.setTexture((signal ? `badge-${signal}` : 'badge') satisfies ImageName);
   }
 
   /** Der Knopf der gewählten Station ist höher und gelb. */

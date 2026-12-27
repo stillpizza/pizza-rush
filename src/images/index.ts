@@ -9,12 +9,12 @@ export type ImageName =
   | PaintedName
   | Ingredient
   | 'mold'
-  | `badge${'' | '-go' | '-orders' | '-pickups'}`
+  | `badge${'' | '-go' | '-late' | '-orders' | '-pickups'}`
   | `bowl${'' | '-small' | '-garnish'}`
   | `button-${'yellow' | 'green' | 'red' | 'light' | 'off'}`
   | `card-${'order' | 'pickup' | 'empty'}`
   | `customer-${number}`
-  | `done${'' | '-go'}`
+  | `done${'' | '-go' | '-late'}`
   | 'dough-0'
   | `entry-${'open' | 'done' | 'mistake'}`
   | `entry-wide-${'open' | 'done'}`
@@ -27,7 +27,7 @@ export type ImageName =
   | `number-${number}`
   | `pack${'' | '-off'}`
   | `sign${'' | '-cut' | '-full'}`
-  | `station-${'on' | 'off'}`
+  | `station-${'on' | 'off' | 'late'}`
   | `switch-${'on' | 'off'}`
   | `ticket${'' | '-cut' | '-open' | '-short' | '-wide'}`
   | `wish-${WishStage}`
@@ -37,13 +37,15 @@ export type ImageName =
   | 'counter'
   | 'finish'
   | 'fire'
-  | 'glow'
+  | 'gauge-late'
+  | `glow${'' | '-late'}`
   | 'header'
   | 'ladle'
   | 'nav'
   | 'needle'
   | 'oven'
   | 'panel'
+  | 'smoke'
   | 'splash'
   | 'start'
   | 'street'

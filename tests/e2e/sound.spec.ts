@@ -18,7 +18,7 @@ import {
 import { openGame } from './open';
 import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
 
-const SOUND_COUNT = '26';
+const SOUND_COUNT = '27';
 
 const expectState = (page: Page, name: string, value: string | RegExp) =>
   expect(page.locator('html')).toHaveAttribute(`data-${name}`, value);
@@ -115,7 +115,9 @@ test('eine perfekte Pizza klingt vom Zettel bis zur Kasse', async ({ page }) => 
   );
 });
 
-test('die Ofenglocke läutet auch am Tresen, und das Verbrennen ist zu hören', async ({ page }) => {
+test('die Ofenglocke läutet auch am Tresen, zum Alarm doppelt, und das Verbrennen ist zu hören', async ({
+  page,
+}) => {
   await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
   await accept(page);
   await bake(page);
@@ -124,8 +126,10 @@ test('die Ofenglocke läutet auch am Tresen, und das Verbrennen ist zu hören', 
   await expectState(page, 'sounds', / oven$/);
   await skip(page, 6);
   await expectState(page, 'sounds', / oven ready$/);
-  await skip(page, 14);
-  await expectState(page, 'sounds', / oven ready burnt$/);
+  await skip(page, 6);
+  await expectState(page, 'sounds', / oven ready late$/);
+  await skip(page, 8);
+  await expectState(page, 'sounds', / oven ready late burnt$/);
 });
 
 test('Ausschalten lässt auch laufende Klänge sofort verstummen', async ({ page, hasTouch }) => {
