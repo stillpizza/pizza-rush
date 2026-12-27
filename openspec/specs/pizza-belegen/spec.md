@@ -11,7 +11,7 @@ Das Spiel SHALL vom Startbildschirm aus per Tippen oder Leertaste beginnen. Der 
 
 #### Scenario: Start per Tippen oder Taste
 - **WHEN** der Spieler auf dem Startbildschirm tippt oder die Leertaste drückt
-- **THEN** ist der Tresen mit dem ersten Kunden zu sehen, oben hängt noch kein Bestellzettel, und unten stehen die drei Stationen
+- **THEN** ist der Tresen mit dem ersten Kunden zu sehen, oben hängt noch kein Bestellzettel, und unten stehen die vier Stationen
 
 #### Scenario: Versionsnummer
 - **WHEN** der Startbildschirm zu sehen ist

@@ -18,7 +18,7 @@ Der Spieler SHALL ein Konto in ganzen Dollar haben, das mit 20 $ beginnt und auf
 - **THEN** zeigt es sofort den neuen Stand, und darunter ist kurz der Betrag zu sehen, zum Beispiel „−1 $“ oder „+13 $“
 
 ### Requirement: Boden und Zutaten kosten Geld
-Ein Boden SHALL 2 $ kosten, sobald sein Teigballen im Ausrollbereich liegt, und jede Zutat 1 $, sobald sie auf der Pizza landet.
+Ein Boden SHALL 2 $ kosten, sobald sein Teigballen im Ausrollbereich liegt, und jede Zutat und jedes Extra 1 $, sobald es auf der Pizza landet.
 
 #### Scenario: Boden
 - **WHEN** das Konto 20 $ zeigt und der Spieler einen Teigballen im Ausrollbereich ablegt
@@ -44,8 +44,12 @@ Ein Boden SHALL 2 $ kosten, sobald sein Teigballen im Ausrollbereich liegt, und 
 - **WHEN** das Konto 0 $ zeigt und eine Zutat auf der Pizza landet
 - **THEN** zeigt es −1 $, und das Spiel geht weiter
 
+#### Scenario: Extra
+- **WHEN** das Konto 15 $ zeigt und der Spieler Basilikum auf die Pizza legt
+- **THEN** zeigt es 14 $
+
 ### Requirement: Verkauf bringt Geld
-Eine abkassierte Pizza SHALL 4 $ plus 2 $ je bestelltem Stück einbringen, abzüglich 2 $ für jedes fehlende, falsche oder überzählige Stück, aber nie weniger als 0 $. Ist die gewünschte Backstufe getroffen, SHALL ein zufriedener Kunde zusätzlich 3 $, ein ungeduldiger 1 $ und ein verärgerter kein Trinkgeld geben.
+Eine abkassierte Pizza SHALL 4 $ plus 2 $ für jede bestellte Portion und ein bestelltes Extra einbringen, abzüglich 2 $ für jede fehlende, falsche oder überzählige Portion jedes fehlende oder falsche Extra und einmal 2 $, wenn sie nicht in die bestellten Stücke geschnitten ist, aber nie weniger als 0 $. Ist die gewünschte Backstufe getroffen, SHALL ein zufriedener Kunde zusätzlich 3 $, ein ungeduldiger 1 $ und ein verärgerter kein Trinkgeld geben.
 
 #### Scenario: Perfekt
 - **WHEN** 2 Tomaten und 1 Käse bestellt sind und der Spieler sie genau so in der gewünschten Backstufe bei einem zufriedenen Kunden abkassiert
@@ -67,8 +71,20 @@ Eine abkassierte Pizza SHALL 4 $ plus 2 $ je bestelltem Stück einbringen, abzü
 - **WHEN** der Spieler eine verbrannte Pizza wegwirft
 - **THEN** ändert sich das Konto nicht, und Boden und Zutaten bleiben bezahlt
 
+#### Scenario: Mit Extra
+- **WHEN** 2 Tomaten, 1 Käse und Basilikum bestellt sind und alles bei einem zufriedenen Kunden genau passt
+- **THEN** steigt das Konto um 15 $, davon sind 3 $ Trinkgeld
+
+#### Scenario: Extra vergessen
+- **WHEN** nur das bestellte Basilikum fehlt
+- **THEN** zahlt der zufriedene Kunde 13 $ statt 15 $
+
+#### Scenario: Nicht fertig geschnitten
+- **WHEN** 8 Stücke bestellt sind und nur Schnitte fehlen, egal wie viele
+- **THEN** zahlt der Kunde 2 $ weniger als für die fertig geschnittene Pizza
+
 ### Requirement: Spielende
-Liegt das Konto unter 2 $ und ist weder ein Teig im Ausrollbereich noch eine Pizza im Ofen oder zum Abholen bereit, SHALL das Spiel vorbei sein und zeigen, wie viele Pizzen verkauft wurden.
+Liegt das Konto unter 2 $ und ist weder ein Teig im Ausrollbereich noch eine Pizza im Ofen, an der Station Fertig oder zum Abholen bereit, SHALL das Spiel vorbei sein und zeigen, wie viele Pizzen verkauft wurden.
 
 #### Scenario: Kein Geld mehr
 - **WHEN** das Konto 1 $ zeigt und der Spieler die letzte Pizza verbrannt wegwirft
@@ -76,7 +92,7 @@ Liegt das Konto unter 2 $ und ist weder ein Teig im Ausrollbereich noch eine Piz
 
 #### Scenario: Noch eine Pizza im Ofen
 - **WHEN** das Konto −2 $ zeigt und noch eine Pizza im Ofen liegt
-- **THEN** geht das Spiel weiter, auch während sie zum Abholen bereitsteht, bis sie abkassiert oder weggeworfen ist
+- **THEN** geht das Spiel weiter, auch während sie an der Station Fertig liegt oder zum Abholen bereitsteht, bis sie abkassiert oder weggeworfen ist
 
 #### Scenario: Pizza verloren
 - **WHEN** das Konto 1 $ zeigt, noch Zutaten in den Schalen liegen und der Spieler die letzte Pizza verbrannt wegwirft
