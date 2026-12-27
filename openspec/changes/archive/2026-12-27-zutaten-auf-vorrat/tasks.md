@@ -14,8 +14,8 @@
 ## 3. Ton und Doku
 
 - [x] 3.1 Geräusche für Schale, Auflegen und Schimmel; Tests zu `ton` sind grün
-- [ ] 3.2 `docs/spielidee.md`, `docs/quellen.md` und den Zweck der Spec `pizza-belegen` auf den neuen Stand bringen und gegen das Spiel lesen
+- [x] 3.2 `docs/spielidee.md`, `docs/quellen.md` und den Zweck der Spec `pizza-belegen` auf den neuen Stand bringen und gegen das Spiel lesen
 
 ## 4. Gesamtprüfung
 
-- [ ] 4.1 In Handygröße und am Desktop selbst spielen, Bildrate messen; `npm run check` und `npm run test:e2e` sind grün
+- [x] 4.1 In Handygröße und am Desktop selbst spielen, Bildrate messen; `npm run check` und `npm run test:e2e` sind grün

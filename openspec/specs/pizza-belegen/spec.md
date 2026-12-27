@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Beschreibt, wie Zutaten und Schimmel fliegen, wie der Spieler sie slict und was auf der Pizza landet, bis sie überladen ist.
+Beschreibt, wie der Spieler die Pizza aus dem Vorrat belegt, wie viel darauf passt und woran er erkennt, dass Zutaten fehlen.
 
 ## Requirements
 
@@ -16,94 +16,6 @@ Das Spiel SHALL vom Startbildschirm aus per Tippen oder Leertaste beginnen. Der 
 #### Scenario: Versionsnummer
 - **WHEN** der Startbildschirm zu sehen ist
 - **THEN** steht unten „Version“ mit einer Nummer und dahinter in Klammern der kurze Commit, aus dem das Spiel gebaut wurde
-
-### Requirement: Pizza überladen
-Mit der 9. Zutat SHALL die Pizza überladen sein und verloren gehen.
-
-#### Scenario: Eine Zutat zu viel
-- **WHEN** auf der Pizza 8 Zutaten liegen und eine weitere landet
-- **THEN** erscheint „Überladen!“, die Pizza fällt aus dem Bild, und alle fliegenden Zutaten verschwinden
-
-#### Scenario: Neuer Boden
-- **WHEN** seit dem Überladen 1,5 Sekunden vergangen sind
-- **THEN** fliegen wieder Zutaten, der Ausrollbereich ist leer, und der Spieler kann einen neuen Teigballen holen
-
-#### Scenario: Teig bleibt liegen
-- **WHEN** die Pizza überladen wird, während eine andere im Ofen backt
-- **THEN** geht nur der Teig im Ausrollbereich verloren, und die Pizza im Ofen backt weiter
-
-### Requirement: Zutaten fliegen in Bögen
-Beim Zubereiten SHALL das Spiel alle 1 bis 1,3 Sekunden zwei oder drei zufällige Zutaten hinter der Arbeitsfläche hochwerfen. Sie SHALL in einem Bogen über die freie Fläche fliegen und nach 2 bis 3 Sekunden wieder hinter der Arbeitsfläche verschwinden.
-
-#### Scenario: Gleiches Tempo auf jedem Gerät
-- **WHEN** das Spiel auf einem Gerät mit 60 Hz und auf einem mit 120 Hz läuft
-- **THEN** dauert derselbe Flug auf beiden gleich lang
-
-#### Scenario: Zwei zugleich
-- **WHEN** das Spiel zwei oder drei Zutaten auf einmal hochwirft
-- **THEN** bleibt jede in einem eigenen Drittel der Breite, und sie überdecken sich nicht
-
-#### Scenario: Im Bild
-- **WHEN** 100 Zutaten geflogen sind
-- **THEN** hat jede ihren höchsten Punkt unter den Bestellzetteln und über der Arbeitsfläche erreicht, und keine hat den linken oder rechten Rand verlassen
-
-#### Scenario: Ganze Fläche
-- **WHEN** 100 Zutaten geflogen sind
-- **THEN** flogen in jedem Drittel der Breite welche, manche nur bis in die untere Hälfte der freien Fläche und manche bis ins obere Viertel
-
-#### Scenario: Unterbrechung
-- **WHEN** der Spieler für 10 Sekunden in eine andere App wechselt und zurückkommt
-- **THEN** fliegen die Zutaten dort weiter, wo sie waren
-
-### Requirement: Zutat slicen
-Wischt der Spieler mit Finger oder gedrückter Maustaste durch eine fliegende Zutat oder tippt sie innerhalb von 0,4 Sekunden zweimal an, SHALL sie in zwei Hälften zerfallen und auf der Pizza landen, wenn im Ausrollbereich ein Boden mit Sauce liegt.
-
-#### Scenario: Treffer
-- **WHEN** ein Boden mit Sauce bereitliegt und der Spieler durch eine Tomate wischt
-- **THEN** fallen ihre Hälften auf die Pizza, und dort liegt eine Tomate
-
-#### Scenario: Mehrere in einem Zug
-- **WHEN** der Spieler in einem Zug durch zwei Zutaten wischt
-- **THEN** landen beide auf der Pizza
-
-#### Scenario: Schneller Zug
-- **WHEN** der Finger so schnell wischt, dass er zwischen zwei Meldungen über eine Zutat hinwegspringt
-- **THEN** ist sie trotzdem getroffen
-
-#### Scenario: Ruhender Finger
-- **WHEN** der Finger still auf der Fläche liegt und eine Zutat unter ihm hindurchfliegt
-- **THEN** ist sie nicht getroffen
-
-#### Scenario: Kein fertiger Boden
-- **WHEN** kein Boden mit Sauce bereitliegt und der Spieler durch eine Zutat wischt
-- **THEN** zerfällt sie, die Hälften fallen aus dem Bild, und auf der Arbeitsfläche ändert sich nichts
-
-#### Scenario: Doppelt angetippt
-- **WHEN** ein Boden mit Sauce bereitliegt und der Spieler eine Tomate antippt und innerhalb von 0,4 Sekunden an derselben Stelle noch einmal tippt
-- **THEN** landet diese Tomate auf der Pizza, auch wenn sie inzwischen ein Stück weitergeflogen ist
-
-#### Scenario: Nur einmal getippt
-- **WHEN** der Spieler einmal auf eine Zutat tippt, oder zweimal mit mehr als 0,4 Sekunden Abstand
-- **THEN** fliegt sie weiter
-
-### Requirement: Schimmel vermeiden
-Zwischen den Zutaten SHALL gelegentlich Schimmel fliegen, frühestens nach 13 und spätestens nach 20 Zutaten. Trifft der Spieler ihn, SHALL die Pizza verloren sein.
-
-#### Scenario: Schimmel getroffen
-- **WHEN** ein Boden mit Sauce bereitliegt und der Spieler durch Schimmel wischt oder ihn doppelt antippt
-- **THEN** erscheint „Verdorben!“, die Pizza fällt samt Zutaten aus dem Bild, und nach 1,5 Sekunden geht es mit derselben Bestellung weiter
-
-#### Scenario: Ohne fertigen Boden
-- **WHEN** kein Boden mit Sauce bereitliegt und der Spieler durch Schimmel wischt
-- **THEN** zerplatzt er, und sonst passiert nichts
-
-#### Scenario: Nicht getroffen
-- **WHEN** der Schimmel vorbeifliegt
-- **THEN** ändert sich nichts
-
-#### Scenario: Häufigkeit
-- **WHEN** 200 Zutaten geflogen sind
-- **THEN** lagen zwischen zwei Mal Schimmel immer 13 bis 20 Zutaten
 
 ### Requirement: Spiel öffnen
 Darf der Browser noch keinen Ton abspielen und ist die Musik an, SHALL das Spiel zuerst um eine Berührung zum Öffnen bitten.
@@ -123,3 +35,41 @@ Darf der Browser noch keinen Ton abspielen und ist die Musik an, SHALL das Spiel
 #### Scenario: Kein Ton möglich
 - **WHEN** der Browser gar keinen Ton abspielen kann
 - **THEN** erscheint gleich der Startbildschirm
+
+### Requirement: Pizza aus den Schalen belegen
+Liegt ein Boden mit Sauce bereit, SHALL der Spieler eine Portion auf die Pizza bringen, indem er sie aus ihrer Schale dorthin zieht oder die Schale innerhalb von 0,4 Sekunden zweimal antippt. Auf eine Pizza SHALL höchstens 8 Portionen passen.
+
+#### Scenario: Ziehen
+- **WHEN** ein Boden mit Sauce bereitliegt und der Spieler aus einer Schale mit 4 Tomaten eine auf die Pizza zieht und loslässt
+- **THEN** liegt dort eine Tomate, und in der Schale sind noch 3
+
+#### Scenario: Doppelt angetippt
+- **WHEN** ein Boden mit Sauce bereitliegt und der Spieler die Schale mit dem Käse doppelt antippt
+- **THEN** liegt ein Käse auf der Pizza, und in der Schale ist einer weniger
+
+#### Scenario: Daneben losgelassen
+- **WHEN** der Spieler eine Zutat neben der Pizza loslässt
+- **THEN** kehrt sie in ihre Schale zurück, und der Vorrat bleibt gleich
+
+#### Scenario: Boden noch nicht fertig
+- **WHEN** kein Teig da ist, er noch nicht ausgerollt ist oder die Sauce fehlt und der Spieler eine Zutat auflegen will
+- **THEN** bleibt sie in der Schale, und kurz steht da, was zuerst kommt: „Erst der Teig“, „Erst ausrollen“ oder „Erst die Sauce“
+
+#### Scenario: Pizza ist voll
+- **WHEN** auf der Pizza 8 Portionen liegen und der Spieler noch eine auflegen will
+- **THEN** bleibt sie in der Schale, kurz steht „Mehr passt nicht drauf“ da, und die Pizza bleibt, wie sie ist
+
+### Requirement: Fehlende Zutaten fallen auf
+Eine leere Schale SHALL statt der Zahl ein gelbes Schild „Schneiden“ tragen. Reicht der Vorrat nicht für die Bestellung, die gerade an der Reihe ist, SHALL der Knopf „Mehr Zutaten“ gelb sein, sonst hell.
+
+#### Scenario: Letzte Portion
+- **WHEN** der Spieler die letzte Tomate auf die Pizza legt
+- **THEN** steht an der leeren Schale „Schneiden“
+
+#### Scenario: Zu wenig für die Bestellung
+- **WHEN** 2 Tomaten bestellt sind, noch keine auf der Pizza liegt und nur 1 in der Schale ist
+- **THEN** ist „Mehr Zutaten“ gelb
+
+#### Scenario: Genug für die Bestellung
+- **WHEN** 2 Tomaten bestellt sind, eine auf der Pizza liegt, noch 1 in der Schale ist und auch sonst nichts fehlt
+- **THEN** ist „Mehr Zutaten“ hell

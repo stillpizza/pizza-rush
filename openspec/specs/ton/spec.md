@@ -18,8 +18,12 @@ Jeder gelungene Handgriff SHALL sofort ein eigenes Geräusch auslösen.
 - **THEN** ist nichts zu hören
 
 #### Scenario: Zutat schneiden
-- **WHEN** der Spieler eine Tomate schneidet, während ein Boden mit Sauce bereitliegt
-- **THEN** ist das Schneiden einer Tomate zu hören und danach, wie sie auf der Pizza landet
+- **WHEN** der Spieler eine Tomate schneidet
+- **THEN** ist das Schneiden einer Tomate zu hören und danach, wie sie in der Schale landet
+
+#### Scenario: Zutat auflegen
+- **WHEN** der Spieler eine Tomate aus der Schale auf die Pizza legt
+- **THEN** ist zu hören, wie sie dort landet
 
 #### Scenario: Verschiedene Zutaten
 - **WHEN** der Spieler nacheinander Tomate, Pilz, Käse und Speck schneidet
@@ -36,29 +40,6 @@ Jeder gelungene Handgriff SHALL sofort ein eigenes Geräusch auslösen.
 #### Scenario: In den Ofen
 - **WHEN** die belegte Pizza in den Ofen kommt
 - **THEN** ist zu hören, wie sie hineingeschoben wird
-
-### Requirement: Ergebnisse sind hörbar
-Verkauf, Verlust und Spielende SHALL sich im Klang unterscheiden.
-
-#### Scenario: Verkauft
-- **WHEN** der Spieler eine Pizza abkassiert
-- **THEN** ist die Kasse zu hören, bei Trinkgeld zusätzlich klimpernde Münzen
-
-#### Scenario: Nicht verkauft
-- **WHEN** der Spieler eine verbrannte Pizza wegwirft
-- **THEN** ist ein dumpfes Geräusch zu hören
-
-#### Scenario: Pizza verloren
-- **WHEN** eine Pizza überladen wird oder verdirbt
-- **THEN** ist das einmal zu hören
-
-#### Scenario: Geld reicht nicht
-- **WHEN** das Konto 1 $ zeigt und der Spieler einen Teigballen ablegen will
-- **THEN** ist ein kurzes Warngeräusch zu hören
-
-#### Scenario: Spiel vorbei
-- **WHEN** das Spiel vorbei ist
-- **THEN** ist der Schlussklang einmal zu hören
 
 ### Requirement: Geräusche abschalten
 Der Startbildschirm und das Endbild SHALL einen Schalter für die Geräusche zeigen. Anfangs sind sie an.
@@ -159,3 +140,26 @@ Erreicht eine Pizza die gewünschte Backstufe, SHALL auf jeder Station einmal ei
 #### Scenario: Verbrannt
 - **WHEN** eine Pizza 24 Sekunden im Ofen liegt
 - **THEN** ist einmal zu hören, dass sie verbrennt
+
+### Requirement: Erfolg und Pech sind hörbar
+Verkauf, Schimmel, verbrannte Pizza und Spielende SHALL sich im Klang unterscheiden.
+
+#### Scenario: Verkauft
+- **WHEN** der Spieler eine Pizza abkassiert
+- **THEN** ist die Kasse zu hören, bei Trinkgeld zusätzlich klimpernde Münzen
+
+#### Scenario: Nicht verkauft
+- **WHEN** der Spieler eine verbrannte Pizza wegwirft
+- **THEN** ist ein dumpfes Geräusch zu hören
+
+#### Scenario: Schimmel getroffen
+- **WHEN** der Spieler beim Schneiden durch Schimmel wischt
+- **THEN** ist das einmal zu hören
+
+#### Scenario: Geld reicht nicht
+- **WHEN** das Konto 1 $ zeigt und der Spieler einen Teigballen ablegen will
+- **THEN** ist ein kurzes Warngeräusch zu hören
+
+#### Scenario: Spiel vorbei
+- **WHEN** das Spiel vorbei ist
+- **THEN** ist der Schlussklang einmal zu hören

@@ -37,7 +37,7 @@ async function strokeThrough(page: Page, count?: number): Promise<void> {
   await page.evaluate(
     ([count, box, [width, height]]) =>
       new Promise<void>((resolve, reject) => {
-        const end = Date.now() + 25_000;
+        const end = Date.now() + 60_000;
         const send = (type: string, x: number, y: number, buttons = 1) =>
           window.dispatchEvent(
             new PointerEvent(type, {

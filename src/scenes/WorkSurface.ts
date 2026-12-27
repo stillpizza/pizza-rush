@@ -4,6 +4,7 @@ import type { Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
 import type { Round, ToppingResult } from '../core/round';
 import { addImage, type ImageName } from '../images';
+import { WIDTH } from '../screen';
 import type { Bowls } from './Bowls';
 import type { onLayer } from './look';
 import { createTopping, PIZZA_SPOT, TOPPING_SCALE, toppingSpot, touchesPizza } from './pizza';
@@ -133,6 +134,8 @@ export class WorkSurface {
   private gripAt(point: Point): Grip | null {
     const { x, y } = point;
     const { dough, toppings, stock } = this.round;
+    // Am Desktop gehören die Ränder neben dem Spielfeld nicht zur Arbeitsfläche.
+    if (x < 0 || x > WIDTH) return null;
     if (y < AREA_TOP) {
       if (x > BOX_EDGE) {
         const { root } = this.createDough(DOUGH_BOX);
