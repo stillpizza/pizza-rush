@@ -11,6 +11,14 @@ export function createCanvas(width: number, height = width): [Picture, CanvasRen
   return [canvas, pen];
 }
 
+/**
+ * Gibt den Speicher sofort frei. Safari begrenzt ihn für alle Zeichenflächen zusammen und räumt sonst
+ * erst spät auf.
+ */
+export function release(...canvases: readonly HTMLCanvasElement[]): void {
+  for (const canvas of canvases) canvas.width = canvas.height = 0;
+}
+
 export function toCanvas(pixels: Uint8ClampedArray<ArrayBuffer>, size: number): Picture {
   const [canvas, pen] = createCanvas(size);
   pen.putImageData(new ImageData(pixels, size), 0, 0);
@@ -24,8 +32,10 @@ function resize(picture: Picture, width: number, height: number): Picture {
     Math.max(height, picture.height / 2),
   );
   pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  const done = canvas.width <= Math.ceil(width) && canvas.height <= Math.ceil(height);
-  return done ? canvas : resize(canvas, width, height);
+  if (canvas.width <= Math.ceil(width) && canvas.height <= Math.ceil(height)) return canvas;
+  const smaller = resize(canvas, width, height);
+  release(canvas);
+  return smaller;
 }
 
 /** Aus welcher Richtung und wie groß eine Pizza zu sehen ist, in Punkten. */
@@ -52,10 +62,10 @@ export function view(
   side: string,
   pixels: number,
 ): Picture {
-  const [w, h] = [width * pixels, width * squash * pixels];
-  const top = resize(picture, w, h);
-  const [canvas, pen] = createCanvas(w + 2 * SHADOW * pixels, h + (edge + 2 * SHADOW) * pixels);
-  const at = SHADOW * pixels;
+  const top = resize(picture, width * pixels, width * squash * pixels);
+  // Alles auf ganze Bildpunkte: Sonst rechnet der Browser jede Lage neu um, das kostet das Zehnfache.
+  const at = Math.round(SHADOW * pixels);
+  const [canvas, pen] = createCanvas(top.width + 2 * at, top.height + 2 * at + edge * pixels);
   if (edge > 0) {
     // Der Teig von der Seite: dieselbe Form in einer Farbe, rechts im Schatten.
     const [rim, ink] = createCanvas(top.width, top.height);
@@ -74,11 +84,13 @@ export function view(
     for (let layer = layers; layer > 0; layer--) {
       // Nur die unterste Schicht wirft Schatten.
       castShadow(pen, layer === layers ? pixels : 0, 3);
-      pen.drawImage(rim, at, at + (layer / layers) * edge * pixels, w, h);
+      pen.drawImage(rim, at, at + Math.round((layer / layers) * edge * pixels));
     }
     castShadow(pen, 0, 0);
+    release(rim);
   } else castShadow(pen, pixels, 4);
-  pen.drawImage(top, at, at, w, h);
+  pen.drawImage(top, at, at);
+  release(top);
   return canvas;
 }
 

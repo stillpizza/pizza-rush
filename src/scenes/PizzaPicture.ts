@@ -2,7 +2,7 @@ import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import type { Piece } from '../core/spread';
 import { addImage, type ImageName } from '../images';
-import { scaleOf, SHADOW, view, type Angle, type Picture } from '../pizza/canvas';
+import { release, scaleOf, SHADOW, view, type Angle, type Picture } from '../pizza/canvas';
 import { sideColor, type Recipe } from '../pizza/paint';
 import { keyOf, Painter, type Urgency } from '../pizza/painter';
 import { PIXELS } from '../screen';
@@ -39,7 +39,10 @@ function addPicture(scene: Scene, picture: Picture, angle: Angle, side: string):
     .image(0, 0, key)
     .setScale(1 / PIXELS)
     .setOrigin(0.5, middle / canvas.height)
-    .once('destroy', () => scene.textures.remove(key));
+    .once('destroy', () => {
+      scene.textures.remove(key);
+      release(canvas);
+    });
 }
 
 /**

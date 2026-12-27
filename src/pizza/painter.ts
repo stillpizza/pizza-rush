@@ -1,4 +1,4 @@
-import { toCanvas, type Picture } from './canvas';
+import { release, toCanvas, type Picture } from './canvas';
 import { paintPizza, type Recipe } from './paint';
 import { createGround, FIELD, type Ground, type Steps } from './relief';
 import { drawLoad } from './shapes';
@@ -102,10 +102,11 @@ export class Painter {
     const picture = this.tools.toPicture(pixels, this.size);
     this.pictures.set(key, { picture, wanted: this.round });
     this.jobs.delete(key);
-    for (const [old, { wanted }] of this.pictures) {
+    for (const [old, { picture, wanted }] of this.pictures) {
       // Was eine Station gerade zeigt, bleibt auf jeden Fall.
       if (this.pictures.size <= KEPT || wanted >= this.round - 1) break;
       this.pictures.delete(old);
+      release(picture);
     }
   }
 }

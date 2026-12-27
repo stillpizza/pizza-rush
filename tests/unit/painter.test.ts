@@ -17,7 +17,7 @@ function setUp(stepMs = 1) {
   };
   const painter = new Painter(60 / FIELD, {
     draw,
-    toPicture: () => ({ number: painted++ }) as unknown as Picture,
+    toPicture: () => ({ number: painted++, width: 60 }) as unknown as Picture,
     now: () => (clock += stepMs),
   });
   /** Ein Bild des Spiels. Liefert, wie lange gemalt wurde. */
@@ -96,6 +96,8 @@ describe('Bilder werden wieder frei', () => {
   test('alte Bilder verschwinden, gebrauchte bleiben', () => {
     const { painter, until, painted } = setUp();
     const used = recipe('cheese');
+    until([[recipe(), 'now']]);
+    const first = painter.want(recipe(), 'now')!;
     for (let count = 1; count <= 20; count++) {
       const toppings = Array<Ingredient>(count).fill('tomato');
       until([
@@ -104,6 +106,8 @@ describe('Bilder werden wieder frei', () => {
       ]);
     }
     expect(painter.kept).toBeLessThanOrEqual(9);
+    // Safari räumt sonst zu spät auf: Verworfene Bilder geben ihren Speicher sofort her.
+    expect(first.width).toBe(0);
     const before = painted();
     until([[used, 'now']]);
     expect(painted()).toBe(before);

@@ -17,4 +17,4 @@
 
 - [x] 3.1 Kleine Pizza-Bilder (Knöpfe unten, Startbild) anpassen, alte Bilder entfernen
 - [x] 3.2 `docs/stil.md`, `docs/quellen.md` und `docs/spielidee.md` nachführen
-- [ ] 3.3 In Handygröße und am Desktop durchspielen, Bildrate messen
+- [x] 3.3 In Handygröße und am Desktop durchspielen, Bildrate messen

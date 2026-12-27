@@ -1,5 +1,6 @@
 import { seededRandom } from '../core/random';
 import type { Piece, PieceKind, Shred } from '../core/spread';
+import { release } from './canvas';
 import { FIELD, type Steps } from './relief';
 
 /** So hoch ist ein Stück an seiner höchsten Stelle, in Punkten. Weiß im Höhenbild steht dafür. */
@@ -513,5 +514,7 @@ export const drawLoad: Draw = function* (load, size, field = FIELD) {
   }
   const color = pens.color.getImageData(0, 0, size, size).data;
   yield;
-  return { color, height: pens.height.getImageData(0, 0, size, size).data };
+  const height = pens.height.getImageData(0, 0, size, size).data;
+  release(pens.color.canvas, pens.height.canvas);
+  return { color, height };
 };

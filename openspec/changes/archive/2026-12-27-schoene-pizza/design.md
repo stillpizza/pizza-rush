@@ -21,4 +21,8 @@ Bisher liegt ein fertiges Bild des Bodens unter einzelnen Bildern ganzer Zutaten
 
 - Rechenzeit auf dem iPhone ist nicht gemessen → Größe des Bildes und Zeit je Bildschirmbild begrenzen, nach dem Merge als Testauftrag an den PO.
 - Bis ein neues Bild fertig ist, vergeht etwas Zeit → bis dahin liegen lose Stücke auf denselben Plätzen, danach blendet es weich über.
-- Mehr Speicher je Pizza → nur die zuletzt gebrauchten Bilder bleiben, die Textur verschwindet mit der Pizza.
+- Mehr Speicher je Pizza → nur die zuletzt gebrauchten Bilder bleiben, die Textur verschwindet mit der Pizza, und Zwischenbilder geben ihren Speicher sofort frei.
+
+## Messung
+
+Am PC ohne Grafikkarte, in der Auflösung eines iPhones: Das Malen kostet je Bildschirmbild meist 3 bis 6 ms, in Spitzen 11 ms (Chromium) und 18 ms (WebKit). Ein fertiges Bild einzusetzen kostet einmalig 7 bis 12 ms (Chromium) und 16 bis 23 ms (WebKit).
