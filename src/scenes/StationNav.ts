@@ -19,9 +19,9 @@ const BADGE = 0.86;
 
 const ICONS: Record<Station, { name: ImageName; size: number; x: number }> = {
   counter: { name: 'icon-counter', size: 0.9, x: -17 },
-  prep: { name: 'pizza-raw', size: 0.21, x: -10 },
+  prep: { name: 'icon-prep', size: 0.95, x: -10 },
   oven: { name: 'icon-oven', size: 0.9, x: -10 },
-  finish: { name: 'icon-finish', size: 0.85, x: -10 },
+  finish: { name: 'icon-finish', size: 0.8, x: -10 },
 };
 
 /** Alles, was an den Knöpfen unten steht. Null heißt: nichts zu tun. */

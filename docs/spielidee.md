@@ -28,7 +28,7 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 - In der Mitte liegt der Bereich zum Ausrollen, links darüber steht ein Topf Tomatensauce mit Kelle, rechts darüber eine Teigballenbox. Darunter stehen vier Schalen mit geschnittenen Zutaten.
 - Der Spieler zieht einen Teigballen aus der Box in diesen Bereich und tippt ihn dreimal an. Mit jedem Antippen wird der Teig weiter ausgerollt.
 - Dann zieht er die gefüllte Kelle zum Teig. Sobald sie ihn erreicht, ist die Sauce fertig verteilt.
-- Erst mit Sauce kann der Spieler den Boden belegen. Er zieht Zutaten aus den Schalen darauf oder tippt eine Schale doppelt an. Ihren Platz auf der Pizza finden sie selbst.
+- Erst mit Sauce kann der Spieler den Boden belegen. Er zieht Zutaten aus den Schalen darauf oder tippt eine Schale doppelt an. Eine Portion sind mehrere Stücke, sie verteilen sich von selbst. Was schon liegt, bleibt liegen.
 - Mehr als 8 Portionen passen nicht darauf. Was nicht mehr passt, bleibt in der Schale.
 - Die Pizza gehört immer zur ältesten Bestellung, für die noch keine im Ofen ist. Nur deren Zettel zeigt die Zutaten und zählt mit.
 - „In den Ofen“ bringt sie zur nächsten Station.
@@ -43,12 +43,13 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 ## Ofen
 
 - Drei Pizzen backen gleichzeitig und durchlaufen fünf Stufen: roh, zart, klassisch, kross, verbrannt.
+- Man sieht der Pizza an, wie sie bäckt: Teig und Belag werden dunkler, der geriebene Käse schmilzt und läuft über die Zutaten. Je mehr Käse darauf ist, desto mehr bedeckt er.
 - Ein Tacho an jeder Pizza zeigt, wie weit sie ist, und in Grün die gewünschte Stufe. Ist sie erreicht, leuchtet die Pizza.
 - Ein Tipp holt sie heraus. Eine rohe bleibt liegen, eine verbrannte kommt weg, und ihre Bestellung ist wieder offen.
 
 ## Fertig
 
-- Die gebackene Pizza liegt groß von oben da. Kommen mehrere aus dem Ofen, ist die erste zuerst dran.
+- Die gebackene Pizza liegt groß von oben da, belegt wie im Ofen. Kommen mehrere aus dem Ofen, ist die erste zuerst dran.
 - Markierungen am Rand zeigen, wo die Schnitte für 4, 6 oder 8 Stücke liegen. Ein Wisch quer durch die Mitte schneidet und rastet an der nächsten Markierung ein. Ein Doppeltipp setzt den nächsten Schnitt.
 - Drei Schalen halten Basilikum, Rucola und Parmesan bereit, immer voll. Das Extra verteilt sich von selbst, vor oder nach dem Schneiden.
 - „Einpacken“ geht jederzeit, auch wenn noch etwas fehlt. Dann steht der Karton am Tresen.

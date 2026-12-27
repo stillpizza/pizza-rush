@@ -1,27 +1,19 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
-import type { Ingredient } from '../core/ingredients';
-import { addImage } from '../images';
+import { CRUST_RADIUS } from '../core/spread';
+import { scaleOf, type Angle } from '../pizza/canvas';
 
 /** Mitte des Ausrollbereichs. Dort liegt die Pizza beim Belegen. */
-export const PIZZA_SPOT = { x: 197, y: 286 };
-/** Größe eines ausgerollten Bodens. Sein Bild ist wegen des Schattens etwas größer. */
-export const PIZZA_SIZE = { width: 215, height: 102 };
-export const PIZZA_IMAGE_WIDTH = 244;
-/** So viel kleiner als im Flug liegt eine Zutat auf der Pizza. */
-export const TOPPING_SCALE = 0.67;
+export const PIZZA_SPOT = { x: 197, y: 282 };
+/** Beim Zubereiten von schräg oben. */
+export const PREP_ANGLE: Angle = { width: 238, squash: 0.6, edge: 9 };
 
-/** Plätze der Zutaten, gemessen von der Mitte der Pizza. Jede sucht sich ihren selbst. */
-const TOPPING_SPOTS: readonly Point[] = [
-  { x: -38, y: -17 },
-  { x: 27, y: -21 },
-  { x: -2, y: 9 },
-  { x: 59, y: -6 },
-  { x: -70, y: -2 },
-  { x: 35, y: 14 },
-  { x: -38, y: 14 },
-  { x: -5, y: -26 },
-];
+/** Größe der Pizza in diesem Winkel, ohne ihren Schatten. */
+export function sizeOf(angle: Angle): { width: number; height: number } {
+  const width = 2 * CRUST_RADIUS * scaleOf(angle);
+  return { width, height: width * angle.squash + angle.edge };
+}
+const PIZZA_SIZE = sizeOf(PREP_ANGLE);
 
 /**
  * Berührt etwas dieser Größe auf dem Weg von `from` nach `to` den ausgerollten Boden?
@@ -40,29 +32,10 @@ export function touchesPizza(from: Point, to: Point, size: readonly [number, num
   return false;
 }
 
-export const toppingSpot = (index: number): Point => TOPPING_SPOTS[index % TOPPING_SPOTS.length]!;
-
-export function createTopping(scene: Scene, kind: Ingredient, index: number): GameObjects.Image {
-  const { x, y } = toppingSpot(index);
-  return addImage(scene, kind, x, y, TOPPING_SCALE);
-}
-
-export interface PizzaView {
-  root: GameObjects.Container;
-  base: GameObjects.Image;
-  toppings: GameObjects.Image[];
-}
-
-/** Eine belegte Pizza an der Stelle, an der sie eben noch auf der Arbeitsfläche lag. */
-export function createPizza(scene: Scene, kinds: readonly Ingredient[]): PizzaView {
-  const base = addImage(scene, 'pizza-raw', 0, 0);
-  const toppings = kinds.map((kind, i) => createTopping(scene, kind, i));
-  const root = scene.add.container(PIZZA_SPOT.x, PIZZA_SPOT.y, [base, ...toppings]);
-  return { root, base, toppings };
-}
-
 /** Die Pizza fliegt auf den Knopf der Station, an der es mit ihr weitergeht. */
 export function sendPizza(scene: Scene, root: GameObjects.Container, x: number): void {
+  // Raus aus der Ebene ihrer Station, damit sie auch nach einem Wechsel zu sehen bleibt.
+  root.addToDisplayList();
   scene.tweens.add({
     targets: root.setDepth(13),
     x,

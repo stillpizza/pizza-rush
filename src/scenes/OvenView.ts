@@ -5,17 +5,20 @@ import type { Round, TakeOutResult } from '../core/round';
 import { addImage, type ImageName } from '../images';
 import { PIXELS, WIDTH } from '../screen';
 import { t } from '../texts';
-import { addNumber, GREEN, onLayer, ORANGE, RED, STAGE_TINT, TEXT } from './look';
+import { addNumber, GREEN, onLayer, ORANGE, RED, TEXT } from './look';
 import { Notice } from './Notice';
-import { createPizza, dropPizza, PIZZA_IMAGE_WIDTH, PIZZA_SIZE, sendPizza } from './pizza';
+import { dropPizza, sendPizza, sizeOf } from './pizza';
+import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
 import { navX } from './StationNav';
 
 /** Plätze im Ofen. Der erste liegt vorne und ist deshalb größer. */
 const SLOTS = [
-  { x: 168, y: 436, width: 174 },
-  { x: 110, y: 312, width: 146 },
-  { x: 274, y: 312, width: 146 },
+  { x: 168, y: 434, angle: { width: 164, squash: 0.52, edge: 7 } },
+  { x: 110, y: 310, angle: { width: 138, squash: 0.5, edge: 6 } },
+  { x: 274, y: 310, angle: { width: 138, squash: 0.5, edge: 6 } },
 ] as const;
+/** So lange geht eine Backstufe in die nächste über. */
+const FADE_MS = 400;
 const GAUGE_RADIUS = 32;
 const ARC_RADIUS = 24.6;
 const FLAME_Y = 182;
@@ -27,8 +30,7 @@ const radians = (progress: number) => ((angleOf(progress) - 90) * Math.PI) / 180
 
 interface BakingView {
   root: GameObjects.Container;
-  base: GameObjects.Image;
-  toppings: GameObjects.Image[];
+  picture: PizzaPicture;
   glow: GameObjects.Image;
   gauge: GameObjects.Image;
   arc: GameObjects.Graphics;
@@ -58,6 +60,11 @@ export class OvenView {
     this.fire = this.own(addImage(scene, 'fire', WIDTH / 2, FLAME_Y + 52).setOrigin(0.5, 1));
   }
 
+  /** Was gerade gemalt zu sehen ist, für Browser-Tests. */
+  get look(): string {
+    return [...this.views].map(([{ slot }, { picture }]) => `${slot}:${picture.key}`).join(' ');
+  }
+
   /** Was ein Tipp an dieser Stelle bewirkt. */
   tapAt(point: Point): (() => void) | null {
     const { pizzas } = this.round.oven;
@@ -68,12 +75,9 @@ export class OvenView {
         return Math.hypot(point.x - x, point.y - y) <= GAUGE_RADIUS + 4;
       }) ??
       pizzas.find(({ slot }) => {
-        const { x, y, width } = SLOTS[slot]!;
-        const scale = width / PIZZA_IMAGE_WIDTH;
-        const reach = {
-          x: (PIZZA_SIZE.width / 2 + 12) * scale,
-          y: (PIZZA_SIZE.height / 2 + 15) * scale,
-        };
+        const { x, y, angle } = SLOTS[slot]!;
+        const { width, height } = sizeOf(angle);
+        const reach = { x: width / 2 + 8, y: height / 2 + 8 };
         return Math.hypot((point.x - x) / reach.x, (point.y - y) / reach.y) <= 1;
       });
     return pizza ? () => this.takeOut(pizza) : null;
@@ -88,17 +92,27 @@ export class OvenView {
         view = this.create(pizza);
         this.views.set(pizza, view);
       }
+      this.updatePicture(pizza, view);
       this.updateStage(pizza, view);
       this.updateGauge(pizza, view);
     }
+  }
+
+  private updatePicture(pizza: BakingPizza, { picture }: BakingView): void {
+    const { toppings } = pizza;
+    const stage = stageOf(pizza);
+    const waiting = this.round.station === 'oven' || picture.empty;
+    picture.show({ ...SAUCED, stage, toppings }, waiting ? 'now' : 'ahead', FADE_MS);
+    // Wer sofort in den Ofen schaut, sieht bis dahin den Boden mit Sauce.
+    if (picture.empty) picture.show(SAUCED, 'now', FADE_MS);
+    const next = STAGES[STAGES.indexOf(stage) + 1];
+    if (next) painter.want({ ...SAUCED, stage: next, toppings }, 'ahead');
   }
 
   private updateStage(pizza: BakingPizza, view: BakingView): void {
     const stage = stageOf(pizza);
     if (view.stage === stage) return;
     view.stage = stage;
-    view.base.setTexture(`pizza-${stage}` satisfies ImageName);
-    for (const topping of view.toppings) topping.setTint(STAGE_TINT[stage]);
     const lit = isDone(pizza);
     const wish = pizza.ticket.customer.order.stage;
     view.glow.setVisible(lit);
@@ -127,16 +141,16 @@ export class OvenView {
 
   private create(pizza: BakingPizza): BakingView {
     const { scene } = this;
-    const { ticket, slot, toppings: kinds } = pizza;
-    const { x, y, width } = SLOTS[slot]!;
+    const { ticket, slot } = pizza;
+    const { x, y, angle } = SLOTS[slot]!;
+    const { width } = sizeOf(angle);
     const wish = ticket.customer.order.stage;
-    const { root: food, base, toppings } = createPizza(scene, kinds);
-    food.setPosition(0, 0).setScale(width / PIZZA_IMAGE_WIDTH);
-    const glow = addImage(scene, 'glow', 0, 2, (width * 1.04) / 196).setVisible(false);
+    const picture = new PizzaPicture(scene, angle);
+    const glow = addImage(scene, 'glow', 0, 4, (width * 1.18) / 196).setVisible(false);
     const gauge = addImage(scene, `gauge-${wish}`, 0, 0);
     const arc = scene.add.graphics();
     const needle = addImage(scene, 'needle', 0, 0);
-    const offset = { x: width * 0.38, y: -width * 0.29 };
+    const offset = { x: width * 0.43, y: -width * 0.33 };
     const dial = scene.add.container(offset.x, offset.y, [
       gauge,
       arc,
@@ -144,10 +158,10 @@ export class OvenView {
       needle,
     ]);
     const root = this.own(
-      scene.add.container(x, y, [glow, food, dial]).setDepth(slot === 0 ? 2 : 1),
+      scene.add.container(x, y, [glow, picture.root, dial]).setDepth(slot === 0 ? 2 : 1),
     );
     const center = { x: x + offset.x, y: y + offset.y };
-    return { root, base, toppings, glow, gauge, arc, needle, center, stage: null, progress: -1 };
+    return { root, picture, glow, gauge, arc, needle, center, stage: null, progress: -1 };
   }
 
   private takeOut(pizza: BakingPizza): void {
@@ -171,8 +185,6 @@ export class OvenView {
       dropPizza(this.scene, view.root.setDepth(3));
       return;
     }
-    this.layer.remove(view.root);
-    this.scene.add.existing(view.root);
     sendPizza(this.scene, view.root, navX('finish'));
   }
 

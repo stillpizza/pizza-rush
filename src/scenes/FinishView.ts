@@ -14,17 +14,23 @@ import type { Point } from '../core/flight';
 import { GARNISHES, type Garnish } from '../core/ingredients';
 import type { Round } from '../core/round';
 import type { Ticket } from '../core/tickets';
+import { CRUST_RADIUS, spreadGarnishes } from '../core/spread';
 import { addImage, type ImageName } from '../images';
-import { PIXELS, WIDTH } from '../screen';
+import type { Recipe } from '../pizza/paint';
+import { FIELD } from '../pizza/relief';
+import { WIDTH } from '../screen';
 import { t } from '../texts';
-import { addText, LIGHT, onLayer, STAGE_TINT, TEXT, YELLOW } from './look';
+import { addText, LIGHT, onLayer, TEXT, YELLOW } from './look';
 import { Notice } from './Notice';
 import { sendPizza } from './pizza';
+import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
 import { navX } from './StationNav';
 import { Trails } from './Trails';
 
 /** Die Pizza von oben. So groß, dass man sie mit dem Daumen gut durchschneiden kann. */
-const PIZZA: Circle = { x: WIDTH / 2, y: 262, radius: 146 };
+const PIZZA: Circle = { x: WIDTH / 2, y: 262, radius: CRUST_RADIUS };
+const FROM_ABOVE = { width: FIELD, squash: 1, edge: 0 };
+const FADE_MS = 140;
 /** Die Markierungen liegen außerhalb der Pizza auf dem Blech. */
 const MARK = { from: 153, to: 162, width: 7 };
 const NOTICE = { x: PIZZA.x, y: 215 };
@@ -32,17 +38,6 @@ const NOTICE = { x: PIZZA.x, y: 215 };
 const BOWL = { x: 42, step: 76, y: 495, width: 76, height: 92 };
 const PACK = { x: 311, y: 495, width: 154, height: 94 };
 
-/** Plätze des Belags ab der Mitte, gleichmäßig verteilt, egal wie viel es ist. */
-const TOPPING_SPOTS: readonly Point[] = [
-  ...[0, 2, 4, 6, 1, 3, 5].map((step) => {
-    const angle = ((step * 360) / 7 - 130) * (Math.PI / 180);
-    return { x: Math.cos(angle) * 72, y: Math.sin(angle) * 72 };
-  }),
-  { x: 0, y: 0 },
-];
-const TOPPING_SCALE = 0.72;
-/** So viele Blätter oder Späne verteilt ein Extra auf der Pizza. */
-const SPRIGS = 11;
 const GLIDE_MS = 150;
 
 /** Mitte des Rads im Bild des Pizzarollers, von der Bildmitte aus gemessen. */
@@ -55,9 +50,9 @@ type Grip = { press: Press } & (
 
 interface PizzaOnBoard {
   ticket: Ticket;
-  root: GameObjects.Container;
+  picture: PizzaPicture;
+  /** So viele Schnitte sind schon zu sehen. */
   cuts: number;
-  garnishes: number;
 }
 
 const isOnPizza = ({ x, y }: Point, margin = 0) =>
@@ -71,6 +66,17 @@ function toward(angle: number, distance: number): Point {
     y: PIZZA.y - Math.cos(turned) * distance,
   };
 }
+
+/** Was man ihr ansieht. In welcher Reihenfolge geschnitten wurde, sieht man nicht. */
+const recipeOf = ({ ticket, stage, toppings, cuts, garnishes }: BakedPizza): Recipe => ({
+  ...SAUCED,
+  stage,
+  toppings,
+  cuts: [...cuts]
+    .sort((a, b) => a - b)
+    .map((mark) => markAngle(ticket.customer.order.pieces, mark)),
+  garnishes,
+});
 
 /** Fertig: die Pizza von oben schneiden, ein Extra darauf verteilen und einpacken. */
 export class FinishView {
@@ -103,7 +109,8 @@ export class FinishView {
     this.marks = own(scene.add.graphics().setDepth(3));
     GARNISHES.forEach((kind, i) => {
       const x = BOWL.x + i * BOWL.step;
-      own(addImage(scene, `bowl-${kind}`, x, BOWL.y).setDepth(2));
+      own(addImage(scene, 'bowl-garnish', x, BOWL.y).setDepth(2));
+      own(addImage(scene, `heap-${kind}`, x, BOWL.y - 9.5).setDepth(2));
       own(addText(scene, x, BOWL.y + 30, t(`garnish.${kind}`), 12.5, TEXT.light).setDepth(2));
     });
     this.packButton = own(addImage(scene, 'pack-off', PACK.x, PACK.y).setDepth(2));
@@ -123,6 +130,11 @@ export class FinishView {
   /** Sind gerade Markierungen und Roller zu sehen? Für Browser-Tests. */
   get marksVisible(): boolean {
     return this.wheel.visible;
+  }
+
+  /** Was gerade gemalt zu sehen ist, für Browser-Tests. */
+  get look(): string {
+    return this.pizza?.picture.key ?? '';
   }
 
   /** Was ein Tipp an dieser Stelle bewirkt. Alles andere ist Wischen, Ziehen oder Doppeltippen. */
@@ -200,14 +212,14 @@ export class FinishView {
     this.pizza = null;
     this.notice.hide();
     scene.tweens.add({
-      targets: pizza.root.setDepth(6),
+      targets: pizza.picture.root.setDepth(6),
       x: PACK.x,
       y: PACK.y - 12,
       scale: 0.16,
       duration: 200,
       ease: 'Quad.easeIn',
       onComplete: () => {
-        pizza.root.destroy();
+        pizza.picture.root.destroy();
         const carton = scene.add.container(PACK.x, PACK.y - 12, [
           addImage(scene, 'carton', 0, 0, 0.75),
         ]);
@@ -256,7 +268,9 @@ export class FinishView {
   private drop(kind: Garnish, view: GameObjects.Image, wanted: boolean): void {
     const result = wanted ? this.round.garnish(kind) : null;
     if (result === 'placed') {
+      const { x, y } = view;
       view.destroy();
+      this.scatter(kind, { x, y });
       return;
     }
     if (result === 'already') this.notice.show(t('finish.garnished'), NOTICE);
@@ -269,59 +283,54 @@ export class FinishView {
     });
   }
 
-  /** Legt die Pizza aufs Blech und zeichnet, was seit dem letzten Bild dazukam. */
+  /** Legt die Pizza aufs Blech und zeigt, was seit dem letzten Bild dazukam. */
   private show(current: BakedPizza): void {
     const { scene } = this;
     if (this.pizza?.ticket !== current.ticket) {
-      const root = this.own(scene.add.container(PIZZA.x, PIZZA.y).setDepth(1));
-      root.add([
-        addImage(scene, `round-${current.stage}`, 0, 0),
-        ...current.toppings.map((kind, i) => {
-          const { x, y } = TOPPING_SPOTS[i % TOPPING_SPOTS.length]!;
-          return addImage(scene, kind, x, y, TOPPING_SCALE).setTint(STAGE_TINT[current.stage]);
-        }),
-      ]);
-      scene.tweens.add({ targets: root, scale: { from: 0.8, to: 1 }, duration: 160 });
-      this.pizza = { ticket: current.ticket, root, cuts: 0, garnishes: 0 };
+      const picture = new PizzaPicture(scene, FROM_ABOVE);
+      this.own(picture.root.setPosition(PIZZA.x, PIZZA.y).setDepth(1));
+      scene.tweens.add({ targets: picture.root, scale: { from: 0.8, to: 1 }, duration: 160 });
+      this.pizza = { ticket: current.ticket, picture, cuts: 0 };
     }
     const { pizza } = this;
     const { pieces } = current.ticket.customer.order;
     for (; pizza.cuts < current.cuts.length; pizza.cuts++) {
-      this.addCut(pizza.root, markAngle(pieces, current.cuts[pizza.cuts]!));
+      this.addCut(pizza.picture, markAngle(pieces, current.cuts[pizza.cuts]!));
     }
-    for (; pizza.garnishes < current.garnishes.length; pizza.garnishes++) {
-      this.addGarnish(pizza.root, current.garnishes[pizza.garnishes]!);
+    const visible = this.round.station === 'finish';
+    pizza.picture.show(recipeOf(current), visible ? 'now' : 'ahead', FADE_MS);
+    // Den nächsten Schnitt und die nächste Pizza schon malen, solange nichts anderes ansteht.
+    const { nextMark, pizzas } = this.round.board;
+    if (nextMark !== null) {
+      painter.want(recipeOf({ ...current, cuts: [...current.cuts, nextMark] }), 'ahead');
     }
+    if (pizzas[1]) painter.want(recipeOf(pizzas[1]), 'ahead');
   }
 
-  private addCut(root: GameObjects.Container, angle: number): void {
+  /** Bis der Spalt gemalt ist, liegt dort ein Strich: außen heller Teig, innen das Blech. */
+  private addCut(picture: PizzaPicture, angle: number): void {
     const { scene } = this;
     const length = PIZZA.radius * 2 - 3;
-    const cut = scene.add.container(0, 0, [
-      scene.add.rectangle(0, 0, 6, length, 0x4a1408, 0.9),
-      scene.add.rectangle(2.4, 0, 1.6, length - 4, 0xffe9b0, 0.75),
-    ]);
-    root.add(cut.setAngle(angle));
+    const cut = scene.add
+      .container(0, 0, [
+        scene.add.rectangle(0, 0, 5, length, 0xf0c07c, 0.75),
+        scene.add.rectangle(0, 0, 2.6, length, 0x23262d),
+      ])
+      .setAngle(angle);
+    picture.add([cut], ({ cuts = [] }) => cuts.includes(angle));
     scene.tweens.add({ targets: cut, scaleY: { from: 0.1, to: 1 }, duration: 110 });
   }
 
-  /** Jedes Extra hat eigene Plätze, damit auch zwei nebeneinander zu erkennen sind. */
-  private addGarnish(root: GameObjects.Container, kind: Garnish): void {
-    const { scene } = this;
-    const phase = GARNISHES.indexOf(kind) * 13;
-    for (let i = 0; i < SPRIGS; i++) {
-      const angle = ((i * 360) / SPRIGS + phase) * (Math.PI / 180);
-      const away = [98, 38, 70][i % 3]!;
-      const sprig = addImage(scene, kind, Math.cos(angle) * away, Math.sin(angle) * away, 0.8);
-      root.add(sprig.setAngle(i * 77 + phase));
-      scene.tweens.add({
-        targets: sprig,
-        scale: { from: 1.5 / PIXELS, to: 0.8 / PIXELS },
-        alpha: { from: 0, to: 1 },
-        delay: i * 14,
-        duration: 120,
-      });
-    }
+  /** Das Extra verteilt sich von dort, wo der Finger es losgelassen hat. */
+  private scatter(kind: Garnish, from: Point): void {
+    const { current } = this.round.board;
+    if (!current) return;
+    const pieces = spreadGarnishes(current.garnishes)[current.garnishes.indexOf(kind)]!;
+    this.pizza?.picture.scatter(
+      pieces.map((piece) => ({ ...piece, image: `piece-${kind}-${piece.shape}` })),
+      from,
+      ({ garnishes = [] }) => garnishes.includes(kind),
+    );
   }
 
   /** Gelbe Striche, wo noch geschnitten werden muss. Am nächsten Schnitt liegt der Roller bereit. */

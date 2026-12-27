@@ -9,7 +9,7 @@ import { t, type TextKey } from '../texts';
 import { Bowls } from './Bowls';
 import { Button, onLayer, type ButtonLook } from './look';
 import { Notice } from './Notice';
-import { createPizza, PIZZA_SPOT, sendPizza } from './pizza';
+import { PIZZA_SPOT, sendPizza } from './pizza';
 import { navX } from './StationNav';
 import { WorkSurface } from './WorkSurface';
 
@@ -58,6 +58,10 @@ export class PrepView {
     this.notice = new Notice(scene, own);
   }
 
+  get look(): string {
+    return this.work.look;
+  }
+
   /** Was ein Tipp an dieser Stelle bewirkt. Alles andere ist Ziehen oder Doppeltippen. */
   tapAt(point: Point, time: number): (() => void) | null {
     const { x, y } = point;
@@ -88,8 +92,9 @@ export class PrepView {
   }
 
   bake(): void {
-    const pizza = this.round.bake();
-    if (pizza) sendPizza(this.scene, createPizza(this.scene, pizza.toppings).root, navX('oven'));
+    if (!this.round.bake()) return;
+    const pizza = this.work.lift();
+    if (pizza) sendPizza(this.scene, pizza, navX('oven'));
   }
 
   update(): void {
