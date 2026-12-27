@@ -1,0 +1,83 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Spiel starten
+Das Spiel SHALL vom Startbildschirm aus per Tippen oder Leertaste beginnen. Der Startbildschirm SHALL die Versionsnummer zeigen.
+
+#### Scenario: Start per Tippen oder Taste
+- **WHEN** der Spieler auf dem Startbildschirm tippt oder die Leertaste drückt
+- **THEN** ist der Tresen mit dem ersten Kunden zu sehen, oben hängt noch kein Bestellzettel, und unten stehen die drei Stationen
+
+#### Scenario: Versionsnummer
+- **WHEN** der Startbildschirm zu sehen ist
+- **THEN** steht unten „Version“ mit einer Nummer und dahinter in Klammern der kurze Commit, aus dem das Spiel gebaut wurde
+
+### Requirement: Pizza überladen
+Mit der 9. Zutat SHALL die Pizza überladen sein und verloren gehen.
+
+#### Scenario: Eine Zutat zu viel
+- **WHEN** auf der Pizza 8 Zutaten liegen und eine weitere landet
+- **THEN** erscheint „Überladen!“, die Pizza fällt aus dem Bild, und alle fliegenden Zutaten verschwinden
+
+#### Scenario: Neuer Boden
+- **WHEN** seit dem Überladen 1,5 Sekunden vergangen sind
+- **THEN** fliegen wieder Zutaten, der Ausrollbereich ist leer, und der Spieler kann einen neuen Teigballen holen
+
+#### Scenario: Teig bleibt liegen
+- **WHEN** die Pizza überladen wird, während eine andere im Ofen backt
+- **THEN** geht nur der Teig im Ausrollbereich verloren, und die Pizza im Ofen backt weiter
+
+### Requirement: Zutaten fliegen in Bögen
+Beim Zubereiten SHALL das Spiel alle 1 bis 1,3 Sekunden zwei oder drei zufällige Zutaten hinter der Arbeitsfläche hochwerfen. Sie SHALL in einem Bogen über die freie Fläche fliegen und nach 2 bis 3 Sekunden wieder hinter der Arbeitsfläche verschwinden.
+
+#### Scenario: Gleiches Tempo auf jedem Gerät
+- **WHEN** das Spiel auf einem Gerät mit 60 Hz und auf einem mit 120 Hz läuft
+- **THEN** dauert derselbe Flug auf beiden gleich lang
+
+#### Scenario: Zwei zugleich
+- **WHEN** das Spiel zwei oder drei Zutaten auf einmal hochwirft
+- **THEN** bleibt jede in einem eigenen Drittel der Breite, und sie überdecken sich nicht
+
+#### Scenario: Im Bild
+- **WHEN** 100 Zutaten geflogen sind
+- **THEN** hat jede ihren höchsten Punkt unter den Bestellzetteln und über der Arbeitsfläche erreicht, und keine hat den linken oder rechten Rand verlassen
+
+#### Scenario: Ganze Fläche
+- **WHEN** 100 Zutaten geflogen sind
+- **THEN** flogen in jedem Drittel der Breite welche, manche nur bis in die untere Hälfte der freien Fläche und manche bis ins obere Viertel
+
+#### Scenario: Unterbrechung
+- **WHEN** der Spieler für 10 Sekunden in eine andere App wechselt und zurückkommt
+- **THEN** fliegen die Zutaten dort weiter, wo sie waren
+
+### Requirement: Zutat slicen
+Wischt der Spieler mit Finger oder gedrückter Maustaste durch eine fliegende Zutat oder tippt sie innerhalb von 0,4 Sekunden zweimal an, SHALL sie in zwei Hälften zerfallen und auf der Pizza landen, wenn im Ausrollbereich ein Boden mit Sauce liegt.
+
+#### Scenario: Treffer
+- **WHEN** ein Boden mit Sauce bereitliegt und der Spieler durch eine Tomate wischt
+- **THEN** fallen ihre Hälften auf die Pizza, und dort liegt eine Tomate
+
+#### Scenario: Mehrere in einem Zug
+- **WHEN** der Spieler in einem Zug durch zwei Zutaten wischt
+- **THEN** landen beide auf der Pizza
+
+#### Scenario: Schneller Zug
+- **WHEN** der Finger so schnell wischt, dass er zwischen zwei Meldungen über eine Zutat hinwegspringt
+- **THEN** ist sie trotzdem getroffen
+
+#### Scenario: Ruhender Finger
+- **WHEN** der Finger still auf der Fläche liegt und eine Zutat unter ihm hindurchfliegt
+- **THEN** ist sie nicht getroffen
+
+#### Scenario: Kein fertiger Boden
+- **WHEN** kein Boden mit Sauce bereitliegt und der Spieler durch eine Zutat wischt
+- **THEN** zerfällt sie, die Hälften fallen aus dem Bild, und auf der Arbeitsfläche ändert sich nichts
+
+#### Scenario: Doppelt angetippt
+- **WHEN** ein Boden mit Sauce bereitliegt und der Spieler eine Tomate antippt und innerhalb von 0,4 Sekunden an derselben Stelle noch einmal tippt
+- **THEN** landet diese Tomate auf der Pizza, auch wenn sie inzwischen ein Stück weitergeflogen ist
+
+#### Scenario: Nur einmal getippt
+- **WHEN** der Spieler einmal auf eine Zutat tippt, oder zweimal mit mehr als 0,4 Sekunden Abstand
+- **THEN** fliegt sie weiter
