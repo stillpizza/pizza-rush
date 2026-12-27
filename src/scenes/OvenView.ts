@@ -1,247 +1,222 @@
 import type { GameObjects, Scene } from 'phaser';
-import { DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
-import { OVEN_SLOTS, stageOf, type BakingPizza, type Stage } from '../core/oven';
-import type { Round, Served } from '../core/round';
-import { addImage } from '../images';
+import { isDone, STAGE_MS, STAGES, stageOf, type BakingPizza, type Stage } from '../core/oven';
+import type { Round, TakeOutResult } from '../core/round';
+import { addImage, type ImageName } from '../images';
+import { PIXELS, WIDTH } from '../screen';
 import { t } from '../texts';
-import { createBadge, FONT, PIZZA_SIZE, STAGE_LOOK, TEXT, type StageBadge } from './look';
-import { createPizza, PIZZA_SPOT, touchesPizza, type PizzaView } from './pizza';
+import {
+  addNumber,
+  GREEN,
+  onLayer,
+  ORANGE,
+  RED,
+  STAGE_TINT,
+  TEXT,
+  TITLE_FONT,
+  addText,
+} from './look';
+import { createPizza, dropPizza, PIZZA_IMAGE_WIDTH, PIZZA_SIZE, sendPizza } from './pizza';
+import { navX } from './StationNav';
 
-const TOP = 582;
-const BOTTOM = 712;
-const SLOT_WIDTH = 94;
-const FIRST_SLOT_X = 54;
-const PIZZA_Y = 650;
-/** Rechts vom letzten Platz liegt die Schaufel. */
-const SHOVEL = { x: 336, y: 666, edge: 289, top: 618, bladeY: 648 };
-const BLADE_SIZE = [52, 36] as const;
-/** So weit muss eine Pizza nach oben geschoben werden, um den Ofen zu verlassen. */
-const PUSH_OUT = PIZZA_SIZE[0] / 2;
-const BLINK_MS = 1000;
+/** Plätze im Ofen. Der erste liegt vorne und ist deshalb größer. */
+const SLOTS = [
+  { x: 168, y: 436, width: 174 },
+  { x: 110, y: 312, width: 146 },
+  { x: 274, y: 312, width: 146 },
+] as const;
+const GAUGE_RADIUS = 32;
+const ARC_RADIUS = 24.6;
+const FLAME_Y = 182;
+const NOTE_MS = 900;
 
-export const slotX = (slot: number) => FIRST_SLOT_X + slot * SLOT_WIDTH;
+/** Ausschlag des Tachos in Grad, 0 ist oben. */
+const angleOf = (progress: number) => -126 + (252 / STAGES.length) * progress;
+/** Phaser misst Bögen im Bogenmaß von rechts aus. */
+const radians = (progress: number) => ((angleOf(progress) - 90) * Math.PI) / 180;
 
-interface BakingView extends PizzaView {
-  badge: StageBadge;
-  arrow: GameObjects.Image;
+interface BakingView {
+  root: GameObjects.Container;
+  base: GameObjects.Image;
+  toppings: GameObjects.Image[];
+  glow: GameObjects.Image;
+  gauge: GameObjects.Image;
+  arc: GameObjects.Graphics;
+  needle: GameObjects.Image;
+  /** Mitte des Tachos im Bild. */
+  center: Point;
   stage: Stage | null;
+  progress: number;
 }
 
-/** Woran ein Finger gerade schiebt oder zieht. */
-interface Push {
-  target: BakingPizza | 'shovel';
-  press: Press;
-}
-
-/** Der Ofen quer über der Arbeitsfläche und daneben die Pizzaschaufel. */
+/** Der Ofen: drei Plätze, an jeder Pizza ein Tacho. Ein Tipp holt sie heraus. */
 export class OvenView {
-  private readonly views = new Map<number, BakingView>();
-  private readonly pushes = new Map<number, Push>();
-  private readonly doubleTap = new DoubleTap<Push['target']>();
-  private readonly shovel: GameObjects.Container;
-  private readonly shovelPlace: GameObjects.Container;
+  readonly layer: GameObjects.Layer;
+  /** Hinweis, der gerade zu sehen ist, für Browser-Tests. */
+  note = '';
+  private readonly own: ReturnType<typeof onLayer>;
+  private readonly views = new Map<BakingPizza, BakingView>();
+  private readonly fire: GameObjects.Image;
+  private notice: GameObjects.Text | null = null;
 
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
-    /** Liefert true, wenn die Pizza in den Ofen gekommen ist. */
-    private readonly onShovel: () => boolean,
-    private readonly onServed: (pizza: BakingPizza, served: Served) => void,
   ) {
-    const { add } = scene;
-    for (let slot = 0; slot < OVEN_SLOTS; slot++) {
-      add
-        .text(slotX(slot), PIZZA_Y - 2, t('play.oven'), {
-          ...FONT,
-          fontSize: '16px',
-          color: TEXT.glow,
-        })
-        .setOrigin(0.5)
-        .setDepth(3);
-    }
-    this.shovel = add
-      .container(SHOVEL.x, SHOVEL.bladeY, [addImage(scene, 'shovel', 0, 14)])
-      .setDepth(6);
-    this.shovelPlace = add
-      .container(SHOVEL.x, SHOVEL.y, [
-        addImage(scene, 'shovel-place', 0, 0),
-        add
-          .text(0, 32, t('play.shovel'), { ...FONT, fontSize: '14px', color: TEXT.dark })
-          .setOrigin(0.5),
-      ])
-      .setDepth(4);
+    this.layer = scene.add.layer();
+    this.own = onLayer(this.layer);
+    this.own(addImage(scene, 'oven', WIDTH / 2, 315.5));
+    this.fire = this.own(addImage(scene, 'fire', WIDTH / 2, FLAME_Y + 52).setOrigin(0.5, 1));
   }
 
-  /** Liefert true, wenn die Berührung der Schaufel oder einer Pizza gilt. */
-  press(event: PointerEvent, point: Point): boolean {
-    if (point.y < TOP || point.y >= BOTTOM) return false;
-    if (point.x > SHOVEL.edge) {
-      // Darüber ist nichts zu sehen, dort beginnt ein Wisch.
-      if (point.y < SHOVEL.top) return false;
-      this.hold(event, 'shovel', point);
-      return true;
-    }
-    const slot = Math.min(
-      OVEN_SLOTS - 1,
-      Math.max(0, Math.round((point.x - FIRST_SLOT_X) / SLOT_WIDTH)),
-    );
-    const pizza = this.round.oven.pizzas.find((candidate) => candidate.slot === slot);
-    if (!pizza) return false;
-    this.hold(event, pizza, point);
-    return true;
-  }
-
-  move(pointer: number, point: Point): void {
-    const push = this.pushes.get(pointer);
-    if (!push) return;
-    const { target, press } = push;
-    press.move(point);
-    if (target === 'shovel') {
-      // Erst beim Ziehen, sonst zuckt sie bei jedem Tipp zum Finger.
-      if (press.isTap) return;
-      this.scene.tweens.killTweensOf(this.shovel);
-      if (touchesPizza(this.shovel, point, BLADE_SIZE)) this.onShovel();
-      this.shovel.setPosition(point.x, point.y);
-      return;
-    }
-    const root = this.views.get(target.id)?.root;
-    if (!root) return;
-    this.scene.tweens.killTweensOf(root);
-    root.setPosition(slotX(target.slot), PIZZA_Y + Math.min(0, point.y - press.start.y));
-  }
-
-  /** Ohne Punkt ist das Loslassen verloren gegangen, dann kehrt alles an seinen Platz zurück. */
-  release(pointer: number, point: Point | null): void {
-    const push = this.pushes.get(pointer);
-    if (!push) return;
-    if (point) this.move(pointer, point);
-    this.pushes.delete(pointer);
-    const { target, press } = push;
-    const twice = point !== null && press.isTap && this.doubleTap.tap(target, press.time);
-    if (target === 'shovel') {
-      if (twice) this.useShovel();
-      else this.returnShovel();
-    } else if (twice || (point && press.start.y - point.y >= PUSH_OUT)) this.serve(target);
-    else this.toSlot(target);
-  }
-
-  releaseAll(): void {
-    for (const pointer of [...this.pushes.keys()]) this.release(pointer, null);
-  }
-
-  /** Ohne Ziehen: Die Schaufel holt die Pizza selbst. */
-  useShovel(): void {
-    if (this.onShovel() && !this.isHeld('shovel')) {
-      this.scene.tweens.killTweensOf(this.shovel);
-      this.shovel.setPosition(PIZZA_SPOT.x, PIZZA_SPOT.y);
-    }
-    this.returnShovel();
-  }
-
-  /** Die Pizza kommt von der Arbeitsfläche auf ihren Platz. */
-  insert(pizza: BakingPizza): void {
-    const view = createPizza(this.scene, pizza.toppings);
-    const badge = createBadge(this.scene, -20, 36);
-    // Zeigt nach oben zum Kunden.
-    const arrow = addImage(this.scene, 'arrow', 18, 36).setVisible(false);
-    view.root.add([...badge.parts, arrow, ...this.createWish(pizza.order.stage)]);
-    this.views.set(pizza.id, { ...view, badge, arrow, stage: null });
-    this.toSlot(pizza);
+  /** Was ein Tipp an dieser Stelle bewirkt. */
+  tapAt(point: Point): (() => void) | null {
+    const { pizzas } = this.round.oven;
+    // Ein Tacho kann über der Pizza dahinter liegen, deshalb zählt er zuerst.
+    const pizza =
+      pizzas.find((candidate) => {
+        const { x, y } = this.views.get(candidate)?.center ?? { x: -100, y: 0 };
+        return Math.hypot(point.x - x, point.y - y) <= GAUGE_RADIUS + 4;
+      }) ??
+      pizzas.find(({ slot }) => {
+        const { x, y, width } = SLOTS[slot]!;
+        const scale = width / PIZZA_IMAGE_WIDTH;
+        const reach = {
+          x: (PIZZA_SIZE.width / 2 + 8) * scale,
+          y: (PIZZA_SIZE.height / 2 + 10) * scale,
+        };
+        return Math.hypot((point.x - x) / reach.x, (point.y - y) / reach.y) <= 1;
+      });
+    return pizza ? () => this.takeOut(pizza) : null;
   }
 
   update(): void {
-    const { round, scene } = this;
-    const ready = round.toppings.length > 0 && !round.lost;
-    this.shovelPlace.setAlpha(ready ? 1 : 0.4);
-    this.shovel.setAlpha(ready || this.shovel.x !== SHOVEL.x ? 1 : 0.4);
-    for (const pizza of round.oven.pizzas) {
-      const view = this.views.get(pizza.id);
-      const stage = stageOf(pizza);
-      if (!view) continue;
-      // Weich an und aus, einmal pro Sekunde.
-      view.arrow.alpha = 0.55 + 0.45 * Math.cos((scene.time.now / BLINK_MS) * 2 * Math.PI);
-      if (view.stage === stage) continue;
-      view.stage = stage;
-      view.base.setTexture(`pizza-${stage}`);
-      for (const topping of view.toppings) topping.setTint(STAGE_LOOK[stage].tint);
-      view.arrow.setVisible(stage === pizza.order.stage);
-      view.badge.show(stage);
+    const { pizzas } = this.round.oven;
+    this.fire.scaleY = (1 + 0.035 * Math.sin(this.scene.time.now / 110)) / PIXELS;
+    for (const pizza of pizzas) {
+      let view = this.views.get(pizza);
+      if (!view) {
+        view = this.create(pizza);
+        this.views.set(pizza, view);
+      }
+      this.updateStage(pizza, view);
+      this.updateGauge(pizza, view);
     }
   }
 
-  /** Plätze, an denen gerade ein Pfeil zu sehen ist, für Browser-Tests. */
-  get arrows(): string {
-    return this.round.oven.pizzas
-      .filter((pizza) => this.views.get(pizza.id)?.arrow.visible)
-      .map((pizza) => pizza.slot)
-      .join(' ');
+  private updateStage(pizza: BakingPizza, view: BakingView): void {
+    const stage = stageOf(pizza);
+    if (view.stage === stage) return;
+    view.stage = stage;
+    view.base.setTexture(`pizza-${stage}` satisfies ImageName);
+    for (const topping of view.toppings) topping.setTint(STAGE_TINT[stage]);
+    const lit = isDone(pizza);
+    const wish = pizza.ticket.customer.order.stage;
+    view.glow.setVisible(lit);
+    view.gauge.setTexture(`gauge-${wish}${lit ? '-lit' : ''}` satisfies ImageName);
   }
 
-  private isHeld(target: Push['target']): boolean {
-    return [...this.pushes.values()].some((push) => push.target === target);
+  private updateGauge(pizza: BakingPizza, view: BakingView): void {
+    const progress = Math.min(STAGES.length, pizza.bakedMs / STAGE_MS);
+    // Kleinere Schritte sieht man nicht, sie kosten aber Rechenzeit.
+    if (Math.abs(progress - view.progress) < 0.02) return;
+    view.progress = progress;
+    const wish = STAGES.indexOf(pizza.ticket.customer.order.stage);
+    const color = progress < wish ? ORANGE : progress < wish + 1 ? GREEN : RED;
+    view.arc.clear().lineStyle(7, color);
+    // Die gewünschte Stufe bleibt frei, damit sie immer zu sehen ist.
+    for (const [from, to] of [
+      [0, Math.min(progress, wish)],
+      [wish + 1, progress],
+    ] as const) {
+      if (to <= from) continue;
+      view.arc.beginPath().arc(0, 0, ARC_RADIUS, radians(from), radians(to)).strokePath();
+    }
+    const angle = radians(progress);
+    view.needle.setPosition(Math.cos(angle) * ARC_RADIUS, Math.sin(angle) * ARC_RADIUS);
   }
 
-  /** Ein zweiter Finger am selben Ziel zählt nicht. */
-  private hold(event: PointerEvent, target: Push['target'], point: Point): void {
-    if (this.isHeld(target)) return;
-    this.pushes.set(event.pointerId, { target, press: new Press(point, event.timeStamp) });
+  private create(pizza: BakingPizza): BakingView {
+    const { scene } = this;
+    const { ticket, slot, toppings: kinds } = pizza;
+    const { x, y, width } = SLOTS[slot]!;
+    const wish = ticket.customer.order.stage;
+    const { root: food, base, toppings } = createPizza(scene, kinds);
+    food.setPosition(0, 0).setScale(width / PIZZA_IMAGE_WIDTH);
+    const glow = addImage(scene, 'glow', 0, 2, (width * 1.04) / 196).setVisible(false);
+    const gauge = addImage(scene, `gauge-${wish}`, 0, 0);
+    const arc = scene.add.graphics();
+    const needle = addImage(scene, 'needle', 0, 0);
+    const offset = { x: width * 0.38, y: -width * 0.29 };
+    const dial = scene.add.container(offset.x, offset.y, [
+      gauge,
+      arc,
+      ...addNumber(scene, ticket, 0, 0, 34),
+      needle,
+    ]);
+    const root = this.own(
+      scene.add.container(x, y, [glow, food, dial]).setDepth(slot === 0 ? 2 : 1),
+    );
+    const center = { x: x + offset.x, y: y + offset.y };
+    return { root, base, toppings, glow, gauge, arc, needle, center, stage: null, progress: -1 };
   }
 
-  private returnShovel(): void {
-    if (this.isHeld('shovel')) return;
-    this.scene.tweens.add({
-      targets: this.shovel,
-      x: SHOVEL.x,
-      y: SHOVEL.bladeY,
-      duration: 180,
+  private takeOut(pizza: BakingPizza): void {
+    const result = this.round.takeOut(pizza.id);
+    const view = this.views.get(pizza);
+    if (!result || !view) return;
+    this.show(result, view.root);
+    if (result === 'raw') {
+      this.scene.tweens.add({
+        targets: view.root,
+        x: { from: view.root.x - 5, to: view.root.x },
+        duration: 70,
+        repeat: 2,
+        onComplete: () => view.root.setX(SLOTS[pizza.slot]!.x),
+      });
+      return;
+    }
+    this.views.delete(pizza);
+    view.glow.setVisible(false);
+    if (result === 'burnt') {
+      dropPizza(this.scene, view.root.setDepth(3));
+      return;
+    }
+    this.layer.remove(view.root);
+    this.scene.add.existing(view.root);
+    sendPizza(this.scene, view.root, navX('counter'));
+  }
+
+  /** Kurzer Hinweis über der Pizza. Ein neuer ersetzt ihn. */
+  private show(result: TakeOutResult, { x, y }: Point): void {
+    const { scene } = this;
+    if (this.notice) {
+      scene.tweens.killTweensOf(this.notice);
+      this.notice.destroy();
+    }
+    this.note = t(`oven.${result}`);
+    const color =
+      result === 'hit' ? TEXT.goodLight : result === 'burnt' ? TEXT.badLight : TEXT.yellow;
+    const notice = addText(scene, x, y - 95, this.note, 30, color)
+      .setFontFamily(TITLE_FONT.fontFamily)
+      .setStroke(TEXT.outline, 8)
+      .setDepth(5);
+    // Auch der längste Hinweis bleibt im Bild.
+    const half = notice.width / 2 + 8;
+    notice.setX(Math.min(WIDTH - half, Math.max(half, x)));
+    this.notice = this.own(notice);
+    scene.tweens.add({
+      targets: notice,
+      y: y - 115,
+      alpha: { from: 1, to: 0, delay: NOTE_MS, duration: 250 },
+      duration: 250,
       ease: 'Quad.easeOut',
+      onComplete: () => {
+        notice.destroy();
+        if (this.notice !== notice) return;
+        this.notice = null;
+        this.note = '';
+      },
     });
-  }
-
-  /** Kleiner Zettel über der Pizza mit der Backstufe, die ihr Kunde möchte. */
-  private createWish(stage: Stage): GameObjects.GameObject[] {
-    const { add } = this.scene;
-    const badge = createBadge(this.scene, 28, -55, 10);
-    badge.show(stage);
-    return [
-      addImage(this.scene, 'wish', 0, -55),
-      add
-        .text(-38, -55, t('play.wish'), { ...FONT, fontSize: '12px', color: TEXT.dark })
-        .setOrigin(0, 0.5),
-      ...badge.parts,
-    ];
-  }
-
-  private toSlot(pizza: BakingPizza): void {
-    const root = this.views.get(pizza.id)?.root;
-    if (!root) return;
-    this.scene.tweens.add({
-      targets: root,
-      x: slotX(pizza.slot),
-      y: PIZZA_Y,
-      duration: 180,
-      ease: 'Quad.easeOut',
-      onComplete: () => root.setDepth(4),
-    });
-  }
-
-  private serve(pizza: BakingPizza): void {
-    const served = this.round.serve(pizza.id);
-    const root = this.views.get(pizza.id)?.root;
-    if (!served || !root) return;
-    this.views.delete(pizza.id);
-    this.scene.tweens.killTweensOf(root);
-    this.scene.tweens.add({
-      targets: root.setDepth(6),
-      x: 330,
-      y: 80,
-      scale: 0.5,
-      alpha: 0.2,
-      duration: 320,
-      ease: 'Quad.easeIn',
-      onComplete: () => root.destroy(),
-    });
-    this.onServed(pizza, served);
   }
 }

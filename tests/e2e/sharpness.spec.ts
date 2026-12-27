@@ -12,14 +12,14 @@ test('das Bild nutzt die volle Auflösung, und Berührungen treffen', async ({ p
   expect(Math.abs(pixels - box.width * 3)).toBeLessThan(3);
 
   const click = (x: number, y: number) =>
-    page.mouse.click(box.x + (x / 390) * box.width, box.y + (y / 844) * box.height);
+    page.mouse.click(box.x + (x / 393) * box.width, box.y + (y / 659) * box.height);
   // Knapp innerhalb der Ecken des Musikschalters, dann knapp darunter.
   const html = page.locator('html');
-  await click(100, 582);
+  await click(206, 575);
   await expect(html).toHaveAttribute('data-music', 'off');
-  await click(290, 626);
+  await click(375, 621);
   await expect(html).toHaveAttribute('data-music', 'on');
-  await click(195, 640);
+  await click(291, 632);
   await expect(html).toHaveAttribute('data-scene', 'play');
 });
 

@@ -13,7 +13,7 @@ audioOutput.init(
 new Game({
   type: AUTO,
   parent: 'game',
-  backgroundColor: '#3a1a0d',
+  backgroundColor: '#141519',
   banner: false,
   // Den Ton steuert src/audioOutput.ts selbst.
   audio: { noAudio: true },

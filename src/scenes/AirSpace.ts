@@ -1,12 +1,12 @@
 import type { GameObjects, Scene } from 'phaser';
 import { DoubleTap, Press } from '../core/doubleTap';
-import { itemAt, positionOf, type Flying, type Point } from '../core/flight';
+import { FIELD, itemAt, positionOf, type Flying, type Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
 import type { Round, Slice } from '../core/round';
 import { addImage } from '../images';
-import { PIXELS } from '../screen';
+import { HEIGHT, PIXELS } from '../screen';
 import { speaker } from '../sound';
-import { LIGHT, MOLD_GREEN } from './look';
+import { LIGHT, MOLD_GREEN, type onLayer } from './look';
 import { PIZZA_SPOT, TOPPING_SCALE, toppingSpot } from './pizza';
 
 /** Kleinere Bewegungen sind das Zittern eines ruhenden Fingers. */
@@ -49,11 +49,12 @@ export class AirSpace {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
+    private readonly own: ReturnType<typeof onLayer>,
     private readonly onSlice: (slices: Slice[]) => void,
     /** Die Hälften sind auf der Pizza angekommen. */
     private readonly onLanded: (kind: Ingredient, index: number) => void,
   ) {
-    this.trail = scene.add.graphics().setDepth(6);
+    this.trail = own(scene.add.graphics().setDepth(6));
   }
 
   press({ pointerId: pointer, timeStamp }: PointerEvent, point: Point): void {
@@ -62,7 +63,8 @@ export class AirSpace {
       press: new Press(point, timeStamp),
       length: 0,
       movedAt: 0,
-      item: this.itemAt(point, timeStamp),
+      // Oben auf den Bestellzetteln kann nur ein Wisch beginnen.
+      item: point.y < FIELD.top ? null : this.itemAt(point, timeStamp),
     });
     const points = [{ ...point, time: this.scene.time.now }];
     this.current.set(pointer, points);
@@ -136,7 +138,7 @@ export class AirSpace {
     for (const item of this.round.flying) {
       let view = this.views.get(item.id);
       if (!view) {
-        view = addImage(this.scene, item.kind, 0, 0).setDepth(1);
+        view = this.own(addImage(this.scene, item.kind, 0, 0).setDepth(1));
         this.views.set(item.id, view);
       }
       const { x, y } = positionOf(item);
@@ -170,9 +172,11 @@ export class AirSpace {
     if (kind === 'mold') return;
     const spot = index === null ? null : toppingSpot(index);
     for (const side of [-1, 1]) {
-      const half = addImage(scene, kind, x, y)
-        .setAngle(item.spin * item.age)
-        .setDepth(6);
+      const half = this.own(
+        addImage(scene, kind, x, y)
+          .setAngle(item.spin * item.age)
+          .setDepth(6),
+      );
       const { width, height } = half.frame;
       if (across) half.setCrop(0, side < 0 ? 0 : height / 2, width, height / 2);
       else half.setCrop(side < 0 ? 0 : width / 2, 0, width / 2, height);
@@ -184,7 +188,7 @@ export class AirSpace {
             angle: 0,
             duration: DROP_MS,
           }
-        : { x: x + side * 30, y: 900, angle: side * 90, duration: 420 };
+        : { x: x + side * 30, y: HEIGHT + 80, angle: side * 90, duration: 420 };
       scene.tweens.add({
         targets: half,
         x: x + (across ? 0 : side * 16),
@@ -205,7 +209,7 @@ export class AirSpace {
   }
 
   private splat(x: number, y: number, color: number): void {
-    const ring = addImage(this.scene, 'splash', x, y).setTint(color).setDepth(6);
+    const ring = this.own(addImage(this.scene, 'splash', x, y).setTint(color).setDepth(6));
     this.scene.tweens.add({
       targets: ring,
       scale: 2.6 / PIXELS,

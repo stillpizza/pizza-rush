@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   FIELD,
   isHit,
+  ITEM_SIZE,
   itemAt,
   MOLD_GAP,
   positionOf,
@@ -24,21 +25,28 @@ function throwMany(count: number, random = seeded()): Flying[][] {
   return throws;
 }
 
+/** Zutaten fliegen nur, solange der Spieler zubereitet. */
+function preparing(): Round {
+  const round = new Round(seeded());
+  round.station = 'prep';
+  return round;
+}
+
 const at = (item: Flying, age: number) => positionOf({ ...item, age });
 
 describe('Zutaten fliegen in Bögen', () => {
-  test('100 Zutaten bleiben zwischen den Rändern, dem Zettel und dem Ofen', () => {
+  test('100 Zutaten bleiben zwischen den Rändern, den Zetteln und der Arbeitsfläche', () => {
     for (const item of throwMany(100).flat()) {
       expect(item.duration).toBeGreaterThanOrEqual(2000);
       expect(item.duration).toBeLessThanOrEqual(3001);
       const peak = at(item, item.duration / 2).y;
-      expect(peak).toBeGreaterThan(FIELD.top + 40);
-      expect(peak).toBeLessThan(FIELD.bottom - 100);
+      expect(peak).toBeGreaterThan(FIELD.top + ITEM_SIZE / 2);
+      expect(peak).toBeLessThan(FIELD.bottom - ITEM_SIZE / 2);
       for (const age of [0, item.duration]) {
         const { x, y } = at(item, age);
-        expect(x).toBeGreaterThanOrEqual(40);
-        expect(x).toBeLessThanOrEqual(350);
-        expect(y).toBeGreaterThan(FIELD.bottom + 30);
+        expect(x).toBeGreaterThanOrEqual(ITEM_SIZE / 2);
+        expect(x).toBeLessThanOrEqual(393 - ITEM_SIZE / 2);
+        expect(y).toBeGreaterThan(FIELD.bottom + ITEM_SIZE / 2);
       }
     }
   });
@@ -47,7 +55,7 @@ describe('Zutaten fliegen in Bögen', () => {
     const peaks = throwMany(100)
       .flat()
       .map((item) => at(item, item.duration / 2));
-    expect(new Set(peaks.map(({ x }) => Math.floor(x / 130)))).toEqual(new Set([0, 1, 2]));
+    expect(new Set(peaks.map(({ x }) => Math.floor(x / 131)))).toEqual(new Set([0, 1, 2]));
     const height = FIELD.bottom - FIELD.top;
     expect(peaks.some(({ y }) => y > FIELD.top + height / 2)).toBe(true);
     expect(peaks.some(({ y }) => y < FIELD.top + height / 4)).toBe(true);
@@ -59,7 +67,7 @@ describe('Zutaten fliegen in Bögen', () => {
     for (const items of throws) {
       for (let age = 0; age < 2000; age += 100) {
         const xs = items.map((item) => at(item, age).x).sort((a, b) => a - b);
-        for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThan(50);
+        for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThan(ITEM_SIZE);
       }
     }
   });
@@ -84,13 +92,13 @@ describe('Zutaten fliegen in Bögen', () => {
   });
 
   test.each([60, 120])('fliegen bei %i Hz gleich weit', (hertz) => {
-    const round = new Round(seeded());
+    const round = preparing();
     for (let i = 0; i < hertz; i++) round.advance(1000 / hertz);
     expect(round.flying[0]!.age).toBeCloseTo(1000, 6);
   });
 
   test('verschwinden nach ihrem Flug', () => {
-    const round = new Round(seeded());
+    const round = preparing();
     round.advance(10);
     const { id, duration } = round.flying[0]!;
     for (let time = 0; time < duration; time += 10) round.advance(10);
@@ -98,11 +106,24 @@ describe('Zutaten fliegen in Bögen', () => {
   });
 
   test('10 Sekunden Unterbrechung spulen das Spiel nicht vor', () => {
-    const round = new Round(seeded());
+    const round = preparing();
     round.advance(10);
     const before = round.flying[0]!.age;
     round.advance(10_000);
     expect(round.flying[0]!.age - before).toBeLessThanOrEqual(50);
+  });
+
+  test('warten auf den anderen Stationen dort, wo sie sind', () => {
+    const round = preparing();
+    for (let i = 0; i < 100; i++) round.advance(10);
+    const before = structuredClone(round.flying);
+    expect(before.length).toBeGreaterThan(0);
+    round.station = 'counter';
+    for (let i = 0; i < 500; i++) round.advance(10);
+    expect(round.flying).toEqual(before);
+    round.station = 'prep';
+    round.advance(10);
+    expect(round.flying[0]!.age).toBeCloseTo(before[0]!.age + 10, 6);
   });
 });
 
@@ -123,16 +144,16 @@ test('zwischen zwei Mal Schimmel fliegen immer 13 bis 20 Zutaten', () => {
 
 describe('Tipp auf eine Zutat', () => {
   const left = flying('tomato', 100);
-  const right = flying('cheese', 150);
+  const right = flying('cheese', 160);
   const { y } = positionOf(left);
 
   test('trifft die nächste in Reichweite', () => {
-    expect(itemAt([left, right], { x: 118, y })).toBe(left);
-    expect(itemAt([left, right], { x: 132, y })).toBe(right);
+    expect(itemAt([left, right], { x: 125, y })).toBe(left);
+    expect(itemAt([left, right], { x: 135, y })).toBe(right);
     expect(itemAt([left, right], { x: 100, y: y + 60 })).toBeNull();
   });
 
-  test('nicht hinter dem Ofen', () => {
+  test('nicht hinter der Arbeitsfläche', () => {
     const hidden = { ...left, age: 0 };
     expect(itemAt([hidden], positionOf(hidden))).toBeNull();
   });
@@ -154,7 +175,7 @@ describe('Treffer', () => {
     expect(isHit(item, from, to)).toBe(false);
   });
 
-  test('nicht hinter dem Ofen', () => {
+  test('nicht hinter der Arbeitsfläche', () => {
     const hidden = { ...item, age: 0 };
     const { x, y: hiddenY } = positionOf(hidden);
     expect(isHit(hidden, { x: x - 50, y: hiddenY }, { x: x + 50, y: hiddenY })).toBe(false);

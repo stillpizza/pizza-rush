@@ -1,44 +1,43 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
 import { positionOf, type Point } from '../core/flight';
-import { stageOf, type BakingPizza } from '../core/oven';
-import { Round, type LostReason, type Served } from '../core/round';
-import { addImage } from '../images';
+import { isDone, stageOf } from '../core/oven';
+import { Round } from '../core/round';
+import { STATIONS, type Station } from '../core/stations';
 import { music } from '../music';
-import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
+import { toField, useSharpCamera } from '../screen';
 import { speaker } from '../sound';
-import { t } from '../texts';
-import { AirSpace } from './AirSpace';
+import { CounterView } from './CounterView';
 import { showGameOver } from './gameOver';
-import { BakeBars } from './BakeBars';
-import { TEXT, TITLE_FONT } from './look';
 import { MoneyView } from './MoneyView';
-import { OrderSlip } from './OrderSlip';
 import { OvenView } from './OvenView';
-import { createPizza } from './pizza';
-import { reviewKey, showResult } from './result';
-import { WorkSurface } from './WorkSurface';
+import { PrepView } from './PrepView';
+import { NAV_TOP, StationNav } from './StationNav';
+import { Taps } from './Taps';
+import { HEADER_BOTTOM, TicketBar } from './TicketBar';
+import { TicketDetails } from './TicketDetails';
 
 /** Wer beim Spielende noch tippt oder wischt, soll das Ergebnis nicht wegtippen. */
 const RESTART_LOCK_MS = 1000;
 
+/** Was jede Station können muss. Nur die gewählte ist zu sehen. */
+interface StationView {
+  readonly layer: GameObjects.Layer;
+  /** Was ein Tipp an dieser Stelle bewirkt. */
+  tapAt(point: Point): (() => void) | null;
+  update(): void;
+}
+
 export class PlayScene extends Scene {
   private round!: Round;
-  private air!: AirSpace;
+  private counter!: CounterView;
+  private prep!: PrepView;
   private oven!: OvenView;
-  private bars!: BakeBars;
-  private work!: WorkSurface;
-  private slip!: OrderSlip;
+  private views!: Record<Station, StationView>;
+  private nav!: StationNav;
+  private tickets!: TicketBar;
+  private details!: TicketDetails;
   private money!: MoneyView;
-  private message!: GameObjects.Text;
-  /** Hinweis, der gerade zu sehen ist. */
-  private lost: LostReason | null = null;
-  /** Das letzte Ergebnis. Ein neues ersetzt es. */
-  private shownResult: GameObjects.Container | null = null;
-  private result = '';
-  /** Bewertung, solange sie zu sehen ist. */
-  private review = '';
-  /** Preis und Trinkgeld, solange die Bewertung zu sehen ist. */
-  private income = '';
+  private taps!: Taps;
   /** Seit wann das Endbild steht. */
   private overSince: number | null = null;
   /** Die Schalter auf dem Endbild. */
@@ -51,51 +50,19 @@ export class PlayScene extends Scene {
   create(): void {
     useSharpCamera(this.cameras.main);
     this.round = new Round(Math.random, (cue, detail) => speaker.play(cue, detail));
-    this.lost = null;
-    this.shownResult = null;
-    this.result = '';
-    this.review = '';
-    this.income = '';
     this.overSince = null;
     this.switched = () => false;
 
-    // Reicht nur knapp unter Kopfzeile und Ofen, verdeckte Fläche kostet auch Bildrate.
-    addImage(this, 'background', WIDTH / 2, 345);
-    // Ofen und Arbeitsfläche sind ein Bild: Als Einzelteile kosten sie spürbar Bildrate.
-    addImage(this, 'counter', WIDTH / 2, 713).setDepth(3);
-    addImage(this, 'header', WIDTH / 2, 60).setDepth(3);
-    this.air = new AirSpace(
-      this,
-      this.round,
-      () => this.showSliced(),
-      (kind, index) => this.work.land(kind, index),
-    );
-    this.oven = new OvenView(
-      this,
-      this.round,
-      () => this.shovel(),
-      (pizza, served) => this.showServed(pizza, served),
-    );
-    this.bars = new BakeBars(this, this.round);
-    this.work = new WorkSurface(
-      this,
-      this.round,
-      () => this.money.alarm(),
-      () => this.oven.useShovel(),
-    );
-    this.slip = new OrderSlip(this);
+    this.taps = new Taps();
+    this.counter = new CounterView(this, this.round);
+    this.prep = new PrepView(this, this.round, () => this.money.alarm());
+    this.oven = new OvenView(this, this.round);
+    this.views = { counter: this.counter, prep: this.prep, oven: this.oven };
+    this.details = new TicketDetails(this, this.round);
+    this.tickets = new TicketBar(this, this.round);
+    this.nav = new StationNav(this, this.round);
     this.money = new MoneyView(this, this.round);
-    this.message = this.add
-      .text(WIDTH / 2, 330, '', {
-        ...TITLE_FONT,
-        fontSize: '44px',
-        color: TEXT.light,
-        stroke: TEXT.outline,
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5)
-      .setDepth(7);
-    this.showOrder();
+    this.goTo('counter');
     this.listen();
     music.start();
     document.documentElement.dataset.scene = 'play';
@@ -103,22 +70,26 @@ export class PlayScene extends Scene {
 
   override update(_time: number, delta: number): void {
     this.round.advance(delta);
-    if (this.lost && !this.round.lost) {
-      this.lost = null;
-      this.message.setText('');
-      this.showOrder();
-    }
-    this.air.update();
-    this.oven.update();
-    this.bars.update();
-    this.work.update();
+    for (const station of STATIONS) this.views[station].update();
+    this.tickets.update();
+    this.details.update();
+    this.nav.update();
     this.money.update();
     if (this.round.over && this.overSince === null) {
       this.overSince = this.time.now;
+      this.details.close();
       music.stop();
       this.switched = showGameOver(this, this.round.sold, RESTART_LOCK_MS);
     }
     this.report();
+  }
+
+  private goTo(station: Station): void {
+    this.round.station = station;
+    // Was ein anderer Finger noch hält, bleibt nicht an der alten Station hängen.
+    this.prep.releaseAll();
+    this.taps.releaseAll();
+    for (const name of STATIONS) this.views[name].layer.setVisible(name === station);
   }
 
   /** Für Browser-Tests, siehe StartScene. */
@@ -126,6 +97,14 @@ export class PlayScene extends Scene {
     const { round } = this;
     const { dough, oven } = round;
     Object.assign(document.documentElement.dataset, {
+      station: round.station,
+      badges: this.nav.badges,
+      tickets: this.tickets.key,
+      details: this.details.content,
+      waiting: round.queue.waiting.length,
+      offer: this.counter.offer,
+      accept: this.counter.accept.text,
+      bill: this.counter.bill,
       flying: round.flying
         .map((item) => {
           const { x, y } = positionOf(item);
@@ -136,20 +115,49 @@ export class PlayScene extends Scene {
       sauce: dough.present ? dough.sauced : '',
       toppings: round.toppings.length,
       lost: round.lost ?? '',
-      oven: oven.pizzas.map((pizza) => `${pizza.slot}:${stageOf(pizza)}`).join(' '),
-      arrows: this.oven.arrows,
-      bars: this.bars.key,
-      result: this.result,
-      order: this.slip.key,
-      wish: round.order.stage,
-      wishes: oven.pizzas.map((pizza) => `${pizza.slot}:${pizza.order.stage}`).join(' '),
-      review: this.review,
-      income: this.income,
+      bake: `${this.prep.button.look}: ${this.prep.button.text}`,
+      oven: oven.pizzas
+        .map((pizza) => `${pizza.slot}:${pizza.ticket.number}:${stageOf(pizza)}`)
+        .join(' '),
+      lit: oven.pizzas
+        .filter(isDone)
+        .map((pizza) => pizza.slot)
+        .join(' '),
+      note: this.oven.note,
       money: round.money,
       change: this.money.change,
       alarm: this.money.alarmed,
       over: this.overSince === null ? '' : `sold:${round.sold}`,
     });
+  }
+
+  private press(event: PointerEvent, point: Point): void {
+    const { details, round, taps } = this;
+    const station = this.nav.stationAt(point);
+    const ticket = this.tickets.ticketAt(point);
+    const opened = details.ticket;
+    details.close();
+    if (station) {
+      this.goTo(station);
+      return;
+    }
+    if (ticket && ticket !== opened) {
+      taps.press(event, point, () => {
+        // Inzwischen kann ein anderer Finger diese Bestellung abkassiert haben.
+        if (round.rail.tickets.includes(ticket)) details.open(ticket);
+      });
+    }
+    // Wer Details schließt, will nicht zugleich etwas in der Station dahinter auslösen.
+    if (opened || point.y >= NAV_TOP) return;
+    if (point.y >= HEADER_BOTTOM) {
+      const act = this.views[round.station].tapAt(point);
+      if (act) {
+        taps.press(event, point, act);
+        return;
+      }
+    }
+    // Ein Wisch darf auch oben auf einem Zettel beginnen.
+    if (round.station === 'prep') this.prep.press(event, point);
   }
 
   /** Am Fenster statt am Canvas: So reißt das Wischen neben dem Spielfeld nicht ab. */
@@ -159,94 +167,54 @@ export class PlayScene extends Scene {
     const release = (event: PointerEvent) => {
       // Nur ein echtes Loslassen zählt, ein Abbruch durch das System nicht.
       const point = event.type === 'pointerup' ? toField(this.scale, event) : null;
-      this.work.release(event.pointerId, point);
-      this.oven.release(event.pointerId, point);
-      this.air.release(event.pointerId, point);
+      this.taps.release(event.pointerId, point);
+      this.prep.release(event.pointerId, point);
     };
     const press = (event: PointerEvent) => {
+      const point = toField(this.scale, event);
       if (this.round.over) {
-        if (!this.switched(toField(this.scale, event))) this.restart();
+        if (!this.switched(point)) this.restart();
         return;
       }
       // Ein neuer erster Finger heißt: Kein anderer liegt mehr auf, auch wenn sein Loslassen fehlt.
       if (event.isPrimary) {
-        this.work.releaseAll();
-        this.oven.releaseAll();
-        this.air.releaseAll();
+        this.taps.releaseAll();
+        this.prep.releaseAll();
       }
-      const point = toField(this.scale, event);
-      if (this.oven.press(event, point) || this.work.press(event, point)) return;
-      this.air.press(event, point);
+      this.press(event, point);
     };
     const move = (event: PointerEvent) => {
       // Das Loslassen kann verloren gehen, etwa bei einem Fensterwechsel oder Anruf.
       if (event.buttons === 0) return release(event);
       const point = toField(this.scale, event);
-      this.work.move(event.pointerId, point);
-      this.oven.move(event.pointerId, point);
-      this.air.move(event.pointerId, point);
+      this.taps.move(event.pointerId, point);
+      this.prep.move(event.pointerId, point);
     };
     window.addEventListener('pointerdown', press, { signal });
     window.addEventListener('pointermove', move, { signal });
     window.addEventListener('pointerup', release, { signal });
     window.addEventListener('pointercancel', release, { signal });
-    window.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.code !== 'Space' || event.repeat) return;
-        if (this.round.over) this.restart();
-        else this.oven.useShovel();
-      },
-      { signal },
-    );
+    window.addEventListener('keydown', (event) => !event.repeat && this.key(event.code), {
+      signal,
+    });
     this.events.once(Scenes.Events.SHUTDOWN, () => listeners.abort());
+  }
+
+  private key(code: string): void {
+    if (this.round.over) {
+      if (code === 'Space') this.restart();
+      return;
+    }
+    const station = STATIONS[Number(/^(?:Digit|Numpad)([1-3])$/.exec(code)?.[1]) - 1];
+    if (station) {
+      this.details.close();
+      this.goTo(station);
+    }
+    if (code === 'Space' && this.round.station === 'prep') this.prep.bake();
   }
 
   private restart(): void {
     if (this.overSince === null || this.time.now - this.overSince < RESTART_LOCK_MS) return;
     this.scene.restart();
-  }
-
-  private showSliced(): void {
-    this.showOrder();
-    const { lost, toppings } = this.round;
-    if (!lost || this.lost) return;
-    this.lost = lost;
-    this.message.setText(t(`play.${lost}`));
-    const { root } = createPizza(this, toppings);
-    this.tweens.add({
-      targets: root,
-      angle: 35,
-      y: HEIGHT + 80,
-      duration: 700,
-      ease: 'Quad.easeIn',
-      onComplete: () => root.destroy(),
-    });
-  }
-
-  private shovel(): boolean {
-    const pizza = this.round.shovel();
-    if (!pizza) return false;
-    this.oven.insert(pizza);
-    this.showOrder();
-    return true;
-  }
-
-  private showServed(pizza: BakingPizza, served: Served): void {
-    this.result = `${served.sold ? 'sold' : 'failed'}:${served.stage}`;
-    this.review = reviewKey(served.review);
-    this.income = `${served.price}+${served.tip}`;
-    if (this.shownResult) {
-      this.tweens.killTweensOf(this.shownResult);
-      this.shownResult.destroy();
-    }
-    this.shownResult = showResult(this, served, pizza.order.stage, () => {
-      this.review = '';
-      this.income = '';
-    });
-  }
-
-  private showOrder(): void {
-    this.slip.show(this.round.order, this.round.toppings);
   }
 }

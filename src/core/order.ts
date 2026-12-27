@@ -2,7 +2,7 @@ import { INGREDIENTS, type Ingredient } from './ingredients';
 import type { Stage } from './oven';
 
 /** Nur diese Backstufen lassen sich verkaufen und deshalb auch wünschen. */
-export const WISH_STAGES = ['half', 'done', 'browned'] as const satisfies readonly Stage[];
+export const WISH_STAGES = ['light', 'classic', 'crisp'] as const satisfies readonly Stage[];
 export type WishStage = (typeof WISH_STAGES)[number];
 
 const MIN_KINDS = 2;

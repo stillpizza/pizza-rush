@@ -1,25 +1,27 @@
 import { INGREDIENTS, type Ingredient } from './ingredients';
 
-/** Alle Maße in Punkten des Spielfelds (390 × 844), y nach unten. */
-export const FIELD = { top: 110, bottom: 582 };
-/** Geworfen wird verdeckt hinter dem Ofen. */
-export const THROW_Y = 625;
-export const PEAK = { min: 175, max: 420 };
+/** Alle Maße in Punkten des Spielfelds (393 × 659), y nach unten. Oben hängen die Bestellzettel. */
+export const FIELD = { top: 82, bottom: 380 };
+/** Breite einer fliegenden Zutat. */
+export const ITEM_SIZE = 72;
+/** Geworfen wird verdeckt hinter der Arbeitsfläche. */
+export const THROW_Y = 422;
+export const PEAK = { min: 122, max: 286 };
 /** Drei Bahnen mit so viel Abstand, dass sich zwei Zutaten nicht überdecken. */
 export const LANES = [
-  { min: 42, max: 112 },
-  { min: 166, max: 224 },
-  { min: 278, max: 348 },
+  { min: 38, max: 93 },
+  { min: 169, max: 224 },
+  { min: 300, max: 355 },
 ] as const;
 export const THROW_MS = { min: 1000, max: 1300 };
 /** Die Zutaten eines Wurfs starten kurz nacheinander. */
 const STAGGER_MS = 200;
 export const MOLD_GAP = { min: 13, max: 20 };
-const GRAVITY = 0.0004;
+const GRAVITY = 0.00027;
 /** So nah muss der Wischweg an der Mitte vorbeiführen. */
-export const HIT_RADIUS = 30;
+export const HIT_RADIUS = 34;
 /** So nah muss ein Tipp an der Mitte liegen. */
-const TAP_RADIUS = 42;
+const TAP_RADIUS = 46;
 
 export interface Point {
   readonly x: number;

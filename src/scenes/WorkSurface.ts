@@ -1,24 +1,22 @@
 import type { GameObjects, Scene } from 'phaser';
 import { speaker } from '../sound';
 import { DoubleTap, Press } from '../core/doubleTap';
-import type { Point } from '../core/flight';
+import { FIELD, type Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
 import type { Round } from '../core/round';
 import { addImage, type ImageName } from '../images';
-import { t } from '../texts';
-import { FONT, TEXT } from './look';
+import type { onLayer } from './look';
 import { createTopping, PIZZA_SPOT, touchesPizza } from './pizza';
 
-/** Ab hier beginnt unten die Arbeitsfläche: Dose, Ausrollbereich, Teigballenbox. */
-const TOP = 712;
-const CENTER_Y = PIZZA_SPOT.y;
-const CAN_X = 49;
-const ROLL_AREA_X = PIZZA_SPOT.x;
-const DOUGH_BOX_X = 336;
+/** Ab hier beginnt unten die Arbeitsfläche: Topf, Ausrollbereich, Teigballenbox. */
+const TOP = FIELD.bottom;
+/** Mitte der Kelle, wenn sie im Topf steht. */
+const POT = { x: 48, y: 436 };
+const DOUGH_BOX = { x: 347, y: 434 };
 /** Grenzen mitten in den Lücken, damit kein Finger dazwischen ins Leere trifft. */
-const CAN_EDGE = 94;
-const BOX_EDGE = 286;
-const LADLE_SIZE = [36, 28] as const;
+const POT_EDGE = 92;
+const BOX_EDGE = 302;
+const LADLE_SIZE = [40, 30] as const;
 
 interface DoughView {
   root: GameObjects.Container;
@@ -39,23 +37,16 @@ export class WorkSurface {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
+    private readonly own: ReturnType<typeof onLayer>,
     /** Das Geld reicht nicht für einen Boden. */
     private readonly onBroke: () => void,
     /** Doppeltipp auf die belegte Pizza. */
     private readonly onPizza: () => void,
   ) {
-    const label = (x: number, y: number, text: string, color: string) =>
-      scene.add
-        .text(x, CENTER_Y + y, text, { ...FONT, fontSize: '15px', color })
-        .setOrigin(0.5)
-        .setDepth(3);
-    label(ROLL_AREA_X, 40, t('play.roll'), '#6b4a32');
-    label(DOUGH_BOX_X, 40, t('play.doughBox'), TEXT.light);
-    label(CAN_X, 24, t('play.sauce'), TEXT.light);
     // Der Griff ragt nach rechts oben, die Mitte liegt in der Kelle.
-    this.ladle = scene.add
-      .container(CAN_X, CENTER_Y - 16, [addImage(scene, 'ladle', 14, -16)])
-      .setDepth(5);
+    this.ladle = own(
+      scene.add.container(POT.x, POT.y, [addImage(scene, 'ladle', 14, -16)]).setDepth(5),
+    );
   }
 
   /** Liefert true, wenn die Berührung auf der Arbeitsfläche beginnt. */
@@ -89,15 +80,15 @@ export class WorkSurface {
     const twice = point !== null && press.isTap && this.doubleTap.tap(kind, press.time);
     if (kind === 'pizza' && twice) this.onPizza();
     if (grip.kind === 'ladle') {
-      if (twice && this.round.dough.addSauce()) this.ladle.setPosition(ROLL_AREA_X, CENTER_Y);
-      this.glide(this.ladle, CAN_X, CENTER_Y - 16);
+      if (twice && this.round.dough.addSauce()) this.ladle.setPosition(PIZZA_SPOT.x, PIZZA_SPOT.y);
+      this.glide(this.ladle, POT);
     }
     if (grip.kind === 'ball') {
-      const inArea = point && point.y >= TOP && point.x > CAN_EDGE && point.x <= BOX_EDGE;
+      const inArea = point && point.y >= TOP && point.x > POT_EDGE && point.x <= BOX_EDGE;
       const placed = inArea || twice ? this.round.placeDough() : null;
       if (placed === 'broke') this.onBroke();
       if (placed === 'placed') grip.view.destroy();
-      else this.glide(grip.view, DOUGH_BOX_X, CENTER_Y, () => grip.view.destroy());
+      else this.glide(grip.view, DOUGH_BOX, () => grip.view.destroy());
     }
   }
 
@@ -122,7 +113,7 @@ export class WorkSurface {
       this.dough = null;
       return;
     }
-    this.dough ??= this.createDough(ROLL_AREA_X, CENTER_Y);
+    this.dough ??= this.createDough(PIZZA_SPOT);
     const image = dough.sauced ? 'pizza-raw' : (`dough-${dough.taps}` as const);
     if (this.dough.image === image) return;
     this.dough.image = image;
@@ -133,10 +124,10 @@ export class WorkSurface {
 
   private gripAt({ x }: Point): Grip | null {
     if (x > BOX_EDGE) {
-      const { root } = this.createDough(DOUGH_BOX_X, CENTER_Y);
+      const { root } = this.createDough(DOUGH_BOX);
       return { kind: 'ball', view: root.setDepth(6) };
     }
-    if (x <= CAN_EDGE) {
+    if (x <= POT_EDGE) {
       if (this.holds('ladle')) return null;
       this.scene.tweens.killTweensOf(this.ladle);
       return { kind: 'ladle' };
@@ -151,18 +142,13 @@ export class WorkSurface {
     return [...this.grips.values()].some((grip) => grip.kind === kind);
   }
 
-  private glide(
-    target: GameObjects.Container,
-    x: number,
-    y: number,
-    onComplete?: () => void,
-  ): void {
+  private glide(target: GameObjects.Container, { x, y }: Point, onComplete?: () => void): void {
     this.scene.tweens.add({ targets: target, x, y, duration: 150, onComplete });
   }
 
-  private createDough(x: number, y: number): DoughView {
+  private createDough({ x, y }: Point): DoughView {
     const body = addImage(this.scene, 'dough-0', 0, 0);
-    const root = this.scene.add.container(x, y, [body]).setDepth(4);
+    const root = this.own(this.scene.add.container(x, y, [body]).setDepth(4));
     return { root, body, image: 'dough-0' };
   }
 }

@@ -7,7 +7,7 @@ Beschreibt, wie der Spieler auf der Arbeitsfläche aus einem Teigballen einen Pi
 ## Requirements
 
 ### Requirement: Teigballen auf die Arbeitsfläche ziehen
-Unter dem Ofen SHALL eine waagerechte Arbeitsfläche liegen, mit einem Ausrollbereich und daneben einer Teigballenbox. Der Spieler zieht Teigballen mit dem Finger oder der Maus aus der Box in den Ausrollbereich oder tippt die Box innerhalb von 0,4 Sekunden zweimal an. Ablegen lässt er sich nur, wenn das Konto mindestens 2 € zeigt.
+Beim Zubereiten SHALL unter der freien Fläche eine Arbeitsfläche liegen, in der Mitte der Ausrollbereich und rechts eine Teigballenbox. Der Spieler zieht Teigballen mit dem Finger oder der Maus aus der Box in den Ausrollbereich oder tippt die Box innerhalb von 0,4 Sekunden zweimal an. Ablegen lässt er sich nur, wenn das Konto mindestens 2 $ zeigt.
 
 #### Scenario: Ballen ablegen
 - **WHEN** der Ausrollbereich leer ist und der Spieler einen Teigballen aus der Box dorthin zieht und loslässt
@@ -22,15 +22,15 @@ Unter dem Ofen SHALL eine waagerechte Arbeitsfläche liegen, mit einem Ausrollbe
 - **THEN** kehrt der neue Ballen in die Box zurück, und der vorhandene Teig bleibt unverändert
 
 #### Scenario: Zu wenig Geld
-- **WHEN** das Konto unter 2 € liegt und der Spieler einen Teigballen in den leeren Ausrollbereich zieht
+- **WHEN** das Konto unter 2 $ liegt und der Spieler einen Teigballen in den leeren Ausrollbereich zieht
 - **THEN** kehrt der Ballen in die Box zurück, und das Konto ist kurz rot hervorgehoben
 
 #### Scenario: Doppelt angetippt
-- **WHEN** der Ausrollbereich leer ist, das Konto mindestens 2 € zeigt und der Spieler die Teigballenbox doppelt antippt
-- **THEN** liegt ein Teigballen im Ausrollbereich, und er kostet 2 €
+- **WHEN** der Ausrollbereich leer ist, das Konto mindestens 2 $ zeigt und der Spieler die Teigballenbox doppelt antippt
+- **THEN** liegt ein Teigballen im Ausrollbereich, und er kostet 2 $
 
 #### Scenario: Doppeltipp geht nicht
-- **WHEN** im Ausrollbereich schon ein Teig liegt oder das Konto unter 2 € liegt und der Spieler die Box doppelt antippt
+- **WHEN** im Ausrollbereich schon ein Teig liegt oder das Konto unter 2 $ liegt und der Spieler die Box doppelt antippt
 - **THEN** passiert dasselbe wie beim Ziehen: Es kommt kein neuer Ballen, und bei zu wenig Geld ist das Konto kurz rot
 
 ### Requirement: Teig durch Antippen ausrollen
@@ -52,16 +52,16 @@ Jedes Antippen SHALL den Teig im Ausrollbereich sichtbar weiter ausrollen. Nach 
 - **WHEN** Zutaten fliegen und der Spieler den Teig antippt
 - **THEN** wird der Teig weiter ausgerollt, und die Zutaten fliegen weiter
 
-### Requirement: Tomatensauce auftragen
-Links auf der Arbeitsfläche SHALL eine geöffnete Dose Tomatensauce mit einer gefüllten Kelle stehen. Erreicht der Spieler mit der gezogenen Kelle den vollständig ausgerollten Teig, SHALL die Sauce sofort fertig darauf verteilt sein. Dasselbe SHALL passieren, wenn der Spieler die Dose innerhalb von 0,4 Sekunden zweimal antippt.
+### Requirement: Sauce aus dem Topf verteilen
+Links auf der Arbeitsfläche SHALL ein Topf Tomatensauce mit einer gefüllten Kelle stehen. Erreicht der Spieler mit der gezogenen Kelle den vollständig ausgerollten Teig, SHALL die Sauce sofort fertig darauf verteilt sein. Dasselbe SHALL passieren, wenn der Spieler den Topf innerhalb von 0,4 Sekunden zweimal antippt.
 
 #### Scenario: Kelle erreicht den Teig
-- **WHEN** der Spieler die Kelle aus der Dose zieht und sie den vollständig ausgerollten Teig berührt
+- **WHEN** der Spieler die Kelle aus dem Topf zieht und sie den vollständig ausgerollten Teig berührt
 - **THEN** ist der Teig sofort bis zum Rand mit Sauce bedeckt, noch bevor der Spieler loslässt
 
 #### Scenario: Kelle loslassen
 - **WHEN** der Spieler die Kelle irgendwo loslässt
-- **THEN** kehrt sie gefüllt in die Dose zurück, und Sauce auf dem Teig bleibt dort
+- **THEN** kehrt sie gefüllt in den Topf zurück, und Sauce auf dem Teig bleibt dort
 
 #### Scenario: Teig noch nicht ausgerollt
 - **WHEN** der Spieler die Kelle über einen leeren Ausrollbereich, einen Ballen oder halb ausgerollten Teig zieht
@@ -71,10 +71,10 @@ Links auf der Arbeitsfläche SHALL eine geöffnete Dose Tomatensauce mit einer g
 - **WHEN** Zutaten fliegen und der Spieler die Kelle zieht
 - **THEN** fliegen die Zutaten weiter, und die Kelle trifft keine davon
 
-#### Scenario: Dose doppelt angetippt
-- **WHEN** ein vollständig ausgerollter Teig bereitliegt und der Spieler die Dose doppelt antippt
-- **THEN** ist der Teig mit Sauce bedeckt, und die Kelle steht wieder in der Dose
+#### Scenario: Topf doppelt angetippt
+- **WHEN** ein vollständig ausgerollter Teig bereitliegt und der Spieler den Topf doppelt antippt
+- **THEN** ist der Teig mit Sauce bedeckt, und die Kelle steht wieder im Topf
 
 #### Scenario: Doppeltipp zu früh
-- **WHEN** der Ausrollbereich leer oder der Teig noch nicht vollständig ausgerollt ist und der Spieler die Dose doppelt antippt
+- **WHEN** der Ausrollbereich leer oder der Teig noch nicht vollständig ausgerollt ist und der Spieler den Topf doppelt antippt
 - **THEN** kommt keine Sauce darauf

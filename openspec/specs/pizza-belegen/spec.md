@@ -11,7 +11,7 @@ Das Spiel SHALL vom Startbildschirm aus per Tippen oder Leertaste beginnen. Der 
 
 #### Scenario: Start per Tippen oder Taste
 - **WHEN** der Spieler auf dem Startbildschirm tippt oder die Leertaste drückt
-- **THEN** ist oben die freie Fläche zu sehen, darunter quer der leere Ofen mit der Pizzaschaufel und ganz unten die Arbeitsfläche ohne Teig, und die ersten Zutaten fliegen
+- **THEN** ist der Tresen mit dem ersten Kunden zu sehen, oben hängt noch kein Bestellzettel, und unten stehen die drei Stationen
 
 #### Scenario: Versionsnummer
 - **WHEN** der Startbildschirm zu sehen ist
@@ -26,14 +26,14 @@ Mit der 9. Zutat SHALL die Pizza überladen sein und verloren gehen.
 
 #### Scenario: Neuer Boden
 - **WHEN** seit dem Überladen 1,5 Sekunden vergangen sind
-- **THEN** steht die Anzeige auf 0, Zutaten fliegen wieder, der Ausrollbereich ist leer, und der Spieler kann einen neuen Teigballen holen
+- **THEN** fliegen wieder Zutaten, der Ausrollbereich ist leer, und der Spieler kann einen neuen Teigballen holen
 
 #### Scenario: Teig bleibt liegen
 - **WHEN** die Pizza überladen wird, während eine andere im Ofen backt
 - **THEN** geht nur der Teig im Ausrollbereich verloren, und die Pizza im Ofen backt weiter
 
 ### Requirement: Zutaten fliegen in Bögen
-Alle 1 bis 1,3 Sekunden SHALL das Spiel zwei oder drei zufällige Zutaten hinter dem Ofen hochwerfen. Sie SHALL in einem Bogen über die freie Fläche fliegen und nach 2 bis 3 Sekunden wieder hinter dem Ofen verschwinden.
+Beim Zubereiten SHALL das Spiel alle 1 bis 1,3 Sekunden zwei oder drei zufällige Zutaten hinter der Arbeitsfläche hochwerfen. Sie SHALL in einem Bogen über die freie Fläche fliegen und nach 2 bis 3 Sekunden wieder hinter der Arbeitsfläche verschwinden.
 
 #### Scenario: Gleiches Tempo auf jedem Gerät
 - **WHEN** das Spiel auf einem Gerät mit 60 Hz und auf einem mit 120 Hz läuft
@@ -45,7 +45,7 @@ Alle 1 bis 1,3 Sekunden SHALL das Spiel zwei oder drei zufällige Zutaten hinter
 
 #### Scenario: Im Bild
 - **WHEN** 100 Zutaten geflogen sind
-- **THEN** hat jede ihren höchsten Punkt unter dem Bestellzettel und über dem Ofen erreicht, und keine hat den linken oder rechten Rand verlassen
+- **THEN** hat jede ihren höchsten Punkt unter den Bestellzetteln und über der Arbeitsfläche erreicht, und keine hat den linken oder rechten Rand verlassen
 
 #### Scenario: Ganze Fläche
 - **WHEN** 100 Zutaten geflogen sind
@@ -60,7 +60,7 @@ Wischt der Spieler mit Finger oder gedrückter Maustaste durch eine fliegende Zu
 
 #### Scenario: Treffer
 - **WHEN** ein Boden mit Sauce bereitliegt und der Spieler durch eine Tomate wischt
-- **THEN** fallen ihre Hälften auf die Pizza, dort liegt eine Tomate, und die Anzeige der Zutaten steigt um 1
+- **THEN** fallen ihre Hälften auf die Pizza, und dort liegt eine Tomate
 
 #### Scenario: Mehrere in einem Zug
 - **WHEN** der Spieler in einem Zug durch zwei Zutaten wischt
@@ -76,7 +76,7 @@ Wischt der Spieler mit Finger oder gedrückter Maustaste durch eine fliegende Zu
 
 #### Scenario: Kein fertiger Boden
 - **WHEN** kein Boden mit Sauce bereitliegt und der Spieler durch eine Zutat wischt
-- **THEN** zerfällt sie, die Hälften fallen aus dem Bild, und die Anzeige bleibt auf 0
+- **THEN** zerfällt sie, die Hälften fallen aus dem Bild, und auf der Arbeitsfläche ändert sich nichts
 
 #### Scenario: Doppelt angetippt
 - **WHEN** ein Boden mit Sauce bereitliegt und der Spieler eine Tomate antippt und innerhalb von 0,4 Sekunden an derselben Stelle noch einmal tippt
