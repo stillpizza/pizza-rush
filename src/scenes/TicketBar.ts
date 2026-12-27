@@ -1,11 +1,14 @@
 import type { GameObjects, Scene } from 'phaser';
+import { cutsFor } from '../core/board';
 import { moodOf, patienceOf } from '../core/customers';
 import type { Point } from '../core/flight';
-import { slipEntries, type SlipEntry } from '../core/order';
+import type { Garnish } from '../core/ingredients';
+import { garnishEntries, slipEntries, type Pieces, type SlipEntry } from '../core/order';
 import type { Need, Round } from '../core/round';
 import type { Ticket } from '../core/tickets';
 import { addImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
+import { t } from '../texts';
 import { addNumber, addText, TEXT } from './look';
 import { PatienceBar } from './PatienceBar';
 
@@ -15,7 +18,8 @@ const LEFT = 71;
 const LEFT_CUTTING = 3;
 const GAP = 3.5;
 const NARROW = 55;
-/** Der Zettel, dessen Pizza gerade dran ist, mit bis zu drei oder mit vier Zutaten. */
+/** Der Zettel, dessen Pizza gerade dran ist. Mehr Einträge brauchen mehr Platz. */
+const SHORT = 110;
 const OPEN = 147;
 const WIDE = 167;
 /** Ein Zettel mit fehlenden Zutaten beim Schneiden. Vier davon passen nebeneinander. */
@@ -25,11 +29,19 @@ const CUT = 95;
 type Slip =
   | { type: 'plain'; width: number }
   | { type: 'counting'; width: number; entries: readonly SlipEntry[] }
-  | { type: 'missing'; width: number; needs: readonly Need[] };
+  | { type: 'missing'; width: number; needs: readonly Need[] }
+  | {
+      type: 'finishing';
+      width: number;
+      pieces: Pieces;
+      cuts: number;
+      garnishes: readonly SlipEntry<Garnish>[];
+    };
 const PLAIN: Slip = { type: 'plain', width: NARROW };
 
 const PAPER: Record<number, ImageName> = {
   [NARROW]: 'ticket',
+  [SHORT]: 'ticket-short',
   [OPEN]: 'ticket-open',
   [WIDE]: 'ticket-wide',
   [CUT]: 'ticket-cut',
@@ -44,8 +56,19 @@ function contentOf(slip: Slip): string {
       .map(({ kind, count, covered }) => `${kind}:${count}${covered ? ':ok' : ''}`)
       .join(',');
   }
+  if (slip.type === 'finishing') {
+    const { pieces, cuts, garnishes } = slip;
+    return [
+      `cuts:${cuts}/${cutsFor(pieces)}`,
+      ...garnishes.map(({ kind, have, want }) => `${kind}:${have}/${want}`),
+    ].join(',');
+  }
   return '';
 }
+
+/** Offen hell, erledigt grün, Fehler rot. */
+const stateOf = ({ have, want }: SlipEntry<unknown>) =>
+  have > want ? 'mistake' : have === want ? 'done' : 'open';
 
 interface View {
   root: GameObjects.Container;
@@ -69,7 +92,7 @@ export class TicketBar {
 
   /**
    * Zettel für Browser-Tests, etwa „1:happy 2:angry:tomato:1/2,cheese:0/1“, beim Schneiden
-   * „1:happy:tomato:2,cheese:1:ok“.
+   * „1:happy:tomato:2,cheese:1:ok“ und an der Station Fertig „1:happy:cuts:1/3,basil:0/1“.
    */
   get key(): string {
     return this.round.rail.tickets
@@ -111,9 +134,19 @@ export class TicketBar {
     });
   }
 
-  /** Zutaten stehen nur dort, wo sie für den aktuellen Schritt zählen. */
+  /** Auf den Zetteln steht nur, was für den aktuellen Schritt zählt. */
   private slips(tickets: readonly Ticket[]): Slip[] {
-    const { station, cutting, current, needs: missing, toppings } = this.round;
+    const { station, cutting, current, needs: missing, toppings, board } = this.round;
+    if (station === 'finish') {
+      return tickets.map((ticket) => {
+        if (ticket !== board.current?.ticket) return PLAIN;
+        const { order } = ticket.customer;
+        const { cuts, garnishes: placed } = board.current;
+        const garnishes = garnishEntries(order, placed);
+        const width = [SHORT, OPEN][garnishes.length] ?? WIDE;
+        return { type: 'finishing', width, pieces: order.pieces, cuts: cuts.length, garnishes };
+      });
+    }
     if (station !== 'prep') return tickets.map(() => PLAIN);
     return tickets.map((ticket) => {
       const needs = missing.get(ticket);
@@ -155,6 +188,7 @@ export class TicketBar {
         ...(slip.type === 'counting'
           ? slip.entries.flatMap((entry, i) => this.entry(entry, i, slip.entries.length))
           : []),
+        ...(slip.type === 'finishing' ? this.finishing(slip) : []),
         ...(slip.type === 'missing'
           ? slip.needs.flatMap((need, i) => this.need(need, i, slip.needs.length))
           : []),
@@ -182,14 +216,44 @@ export class TicketBar {
     ];
   }
 
-  /** Offen hell, erledigt grün, Fehler rot. */
-  private entry(
-    { kind, have, want }: SlipEntry,
-    index: number,
-    count: number,
-  ): GameObjects.GameObject[] {
+  /** Bestellte Stücke und Extras. */
+  private finishing({
+    width,
+    pieces,
+    cuts,
+    garnishes,
+  }: Extract<Slip, { type: 'finishing' }>): GameObjects.GameObject[] {
     const { scene } = this;
-    const state = have > want ? 'mistake' : have === want ? 'done' : 'open';
+    const done = cuts >= cutsFor(pieces);
+    const left = 58;
+    // Rechts neben den Stücken teilen sich die Extras den Platz.
+    const step = (width - 5 - left - 48) / Math.max(1, garnishes.length);
+    const scale = Math.min(1, (step - 2) / 27);
+    return [
+      addImage(scene, `entry-wide-${done ? 'done' : 'open'}`, left + 24, 42.5),
+      addImage(scene, 'wheel', left + 24, 32, 0.38),
+      addText(
+        scene,
+        left + 24,
+        56,
+        `${pieces} ${t('pieces')}`,
+        11.5,
+        done ? TEXT.light : TEXT.dark,
+      ),
+      ...garnishes.flatMap((entry, i) => {
+        const x = left + 48 + (i + 0.5) * step + 1;
+        return [
+          addImage(scene, `entry-${stateOf(entry)}`, x, 42.5, scale),
+          addImage(scene, entry.kind, x, 42.5, 0.6 * scale),
+        ];
+      }),
+    ];
+  }
+
+  private entry(entry: SlipEntry, index: number, count: number): GameObjects.GameObject[] {
+    const { scene } = this;
+    const { kind, have, want } = entry;
+    const state = stateOf(entry);
     const step = count > 3 ? 27 : 28;
     const x = (count > 3 ? 70.5 : 73.5) + (index + (count < 3 ? 0.5 : 0)) * step;
     return [

@@ -1,39 +1,38 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Customer } from '../core/customers';
 import type { Point } from '../core/flight';
-import type { Mistake } from '../core/order';
+import type { Garnish, Ingredient } from '../core/ingredients';
+import { garnishEntries, type Mistake } from '../core/order';
 import type { ReadyPizza, Round } from '../core/round';
+import type { Ticket } from '../core/tickets';
 import { addImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
 import { dollars, t } from '../texts';
 import { Figure, type Spot } from './Figure';
 import { addNumber, addText, Button, onLayer, TEXT } from './look';
 
-/** Plätze in der Schlange, der vorderste zuerst. */
+/** Links steht, wer bestellen will, der vorderste zuerst. */
 const QUEUE: readonly Spot[] = [
-  { x: 76, size: 0.8 },
-  { x: 160, size: 0.52 },
-  { x: 215, size: 0.42 },
-  { x: 254, size: 0.36 },
+  { x: 50, size: 0.72 },
+  { x: 104, size: 0.42 },
+  { x: 136, size: 0.34 },
+  { x: 160, size: 0.28 },
 ];
-/** Hier steht, wer abholt, und davor sein Karton auf dem Tresen. */
-const PICKUP: Spot = { x: 316, size: 0.8 };
-const CARTON_Y = 362;
+/** Rechts wartet, wer schon bestellt hat. Vor dem vordersten steht sein Karton auf dem Tresen. */
+const EXPECTING = QUEUE.map(({ x, size }): Spot => ({ x: WIDTH - x, size }));
+const CARTON = { x: WIDTH - 50, y: 362 };
 /** So weit gehen Kunden, bis sie nicht mehr zu sehen sind. */
-const AWAY = { left: -70, right: WIDTH + 70 };
+const AWAY = WIDTH + 70;
 
 const CARD_Y = 394;
 const BUTTON_Y = 519;
 /** Linker Rand der beiden Felder und Mitte ihrer Knöpfe. */
 const LEFT = { x: 6, center: 99 };
 const RIGHT = { x: 201, center: 294 };
-const LINE_HEIGHT = 16.5;
+type Kind = Ingredient | Garnish;
 
-interface Pickup {
-  pizza: ReadyPizza;
-  figure: Figure;
-  carton: GameObjects.Container;
-}
+/** Platz der Rechnung zwischen Kopf und Knopf. Mehr Zeilen rücken enger zusammen. */
+const LINES = { top: 429, bottom: 493, height: 15.5, size: 13.5 };
 
 /** Der Tresen: Kunden auf der Straße, links annehmen, rechts abkassieren. */
 export class CounterView {
@@ -44,7 +43,8 @@ export class CounterView {
   private shownBill = '';
   private readonly own: ReturnType<typeof onLayer>;
   private readonly figures = new Map<Customer, Figure>();
-  private pickup: Pickup | null = null;
+  /** Der Karton auf dem Tresen. */
+  private carton: { pizza: ReadyPizza; root: GameObjects.Container } | null = null;
   private readonly orderCard: GameObjects.Container;
   private readonly billCard: GameObjects.Container;
   private readonly billPaper: GameObjects.Image;
@@ -83,64 +83,74 @@ export class CounterView {
     return null;
   }
 
+  /** Wer wo steht, für Browser-Tests: etwa „3@50 0#1@343“, also Aussehen, Nummer und Ort. */
+  get people(): string {
+    const { queue, expecting } = this.round;
+    const describe = (customer: Customer, number = '') =>
+      `${customer.look}${number}@${Math.round(this.figures.get(customer)?.root.x ?? -1)}`;
+    return [
+      ...queue.waiting.map((customer) => describe(customer)),
+      ...expecting.map(({ customer, number }) => describe(customer, `#${number}`)),
+    ].join(' ');
+  }
+
   update(): void {
-    this.updateQueue();
-    this.updatePickup();
+    this.updatePeople();
+    this.updateCarton();
     this.updateOrder();
     this.updateBill();
   }
 
-  private updateQueue(): void {
-    const { waiting } = this.round.queue;
-    for (const [customer, figure] of this.figures) {
-      if (waiting.includes(customer)) continue;
-      this.figures.delete(customer);
-      figure.leave(AWAY.left);
-    }
-    waiting.forEach((customer, place) => {
-      const spot = QUEUE[place]!;
+  /** Jeder Kunde behält seine Figur, vom Anstellen bis zum Bezahlen. */
+  private updatePeople(): void {
+    const { queue, expecting } = this.round;
+    const here = new Set<Customer>();
+    const place = (customer: Customer, spot: Spot, depth: number, ticket?: Ticket) => {
+      here.add(customer);
       let figure = this.figures.get(customer);
       if (!figure) {
         figure = new Figure(this.scene, customer, spot);
         this.own(figure.root);
         this.figures.set(customer, figure);
       }
-      figure.root.setDepth(QUEUE.length - place);
+      if (ticket) figure.wear(ticket);
+      figure.root.setDepth(depth);
       figure.walkTo(spot);
       figure.update();
-    });
+    };
+    queue.waiting.forEach((customer, i) => place(customer, QUEUE[i]!, QUEUE.length - i));
+    // Wer nach rechts geht, geht vor denen vorbei, die links noch warten.
+    expecting.forEach((ticket, i) =>
+      place(ticket.customer, EXPECTING[i]!, 10 + QUEUE.length - i, ticket),
+    );
+    for (const [customer, figure] of this.figures) {
+      if (here.has(customer)) continue;
+      this.figures.delete(customer);
+      figure.leave(AWAY);
+    }
   }
 
-  private updatePickup(): void {
-    const { scene, own } = this;
+  private updateCarton(): void {
+    const { scene } = this;
     const next = this.round.ready[0] ?? null;
-    if (this.pickup?.pizza !== next) {
-      if (this.pickup) {
-        const { figure, carton } = this.pickup;
-        figure.leave(AWAY.right);
-        scene.tweens.add({
-          targets: carton,
-          x: AWAY.right,
-          duration: 400,
-          ease: 'Quad.easeIn',
-          onComplete: () => carton.destroy(),
-        });
-      }
-      this.pickup = null;
-      if (next) {
-        const { ticket } = next;
-        const figure = new Figure(scene, ticket.customer, PICKUP);
-        own(figure.root.setDepth(10));
-        const carton = scene.add.container(PICKUP.x, CARTON_Y, [
-          addImage(scene, 'carton', 0, 0),
-          ...addNumber(scene, ticket, 34, -22, 28),
-        ]);
-        own(carton.setDepth(24));
-        scene.tweens.add({ targets: carton, scale: { from: 0.6, to: 1 }, duration: 180 });
-        this.pickup = { pizza: next, figure, carton };
-      }
+    if ((this.carton?.pizza ?? null) === next) return;
+    const root = this.carton?.root;
+    if (root) {
+      scene.tweens.add({
+        targets: root,
+        x: AWAY,
+        duration: 400,
+        ease: 'Quad.easeIn',
+        onComplete: () => root.destroy(),
+      });
     }
-    this.pickup?.figure.update();
+    this.carton = null;
+    if (!next) return;
+    // Die Nummer trägt der Kunde dahinter.
+    const carton = scene.add.container(CARTON.x, CARTON.y, [addImage(scene, 'carton', 0, 0)]);
+    this.own(carton.setDepth(24));
+    scene.tweens.add({ targets: carton, scale: { from: 0.6, to: 1 }, duration: 180 });
+    this.carton = { pizza: next, root: carton };
   }
 
   /** Links: was der vorderste Kunde möchte. */
@@ -153,7 +163,9 @@ export class CounterView {
 
     const { order } = customer ?? {};
     const kinds = order?.items.map(({ kind, count }) => `${kind}:${count}`).join(',');
-    const offer = customer ? `${customer.id} ${kinds} ${order!.stage}` : 'nobody';
+    const offer = customer
+      ? `${customer.id} ${kinds} ${order!.stage} ${order!.pieces} ${order!.garnish ?? '-'}`
+      : 'nobody';
     if (offer === this.offer) return;
     this.offer = offer;
     orderCard.removeAll(true);
@@ -163,15 +175,18 @@ export class CounterView {
     }
     orderCard.add([
       ...order.items.flatMap(({ kind, count }, i) => {
-        const x = LEFT.x + 61 + (i - (order.items.length - 1) / 2) * 40;
+        const x = LEFT.center + (i - (order.items.length - 1) / 2) * 58;
         return [
-          addImage(scene, kind, x, 449, 0.5),
-          addText(scene, x, 479, `×${count}`, 17, TEXT.dark),
+          addImage(scene, kind, x - 13, 447, 0.45),
+          addText(scene, x + 4, 448, `×${count}`, 16, TEXT.dark, 0),
         ];
       }),
-      scene.add.rectangle(LEFT.x + 121, 459, 1.5, 52, 0xc9ced3),
-      addImage(scene, `wish-${order.stage}`, LEFT.x + 153, 447, 0.62),
-      addText(scene, LEFT.x + 153, 479, t(`stage.${order.stage}`), 13, TEXT.dark),
+      scene.add.rectangle(LEFT.center, 466, 166, 1.5, 0xc9ced3),
+      addImage(scene, `wish-${order.stage}`, LEFT.x + 22, 481, 0.42),
+      addText(scene, LEFT.x + 37, 481, t(`stage.${order.stage}`), 13.5, TEXT.dark, 0),
+      addImage(scene, 'wheel', LEFT.x + 116, 481, 0.36),
+      addText(scene, LEFT.x + 129, 481, String(order.pieces), 16, TEXT.dark, 0),
+      ...(order.garnish ? [addImage(scene, order.garnish, LEFT.x + 163, 480, 0.6)] : []),
     ]);
   }
 
@@ -192,59 +207,88 @@ export class CounterView {
       return;
     }
     collect.show('green', `${dollars(total)} ${t('counter.collect')}`);
-    const { ticket, stage, review } = pizza;
-    const { mistakes, stageHit } = review;
+    const { ticket, review } = pizza;
+    const { order } = ticket.customer;
+    const { stage, pieces, garnishes } = pizza.pizza;
+    const { mistakes, garnishMistakes, stageHit, piecesHit } = review;
+    const right = t('bill.right');
     const baking = stageHit
-      ? t('bill.right')
-      : `${t(`stage.${stage}`)} ${t('bill.insteadOf')} ${t(`stage.${ticket.customer.order.stage}`)}`;
+      ? right
+      : `${t(`stage.${stage}`)} ${t('bill.insteadOf')} ${t(`stage.${order.stage}`)}`;
+    const uncut = pieces === 1 ? t('bill.uncut') : '';
+    const cut = piecesHit
+      ? right
+      : uncut || `${pieces} ${t('bill.insteadOf')} ${order.pieces} ${t('pieces')}`;
+    const garnished = garnishEntries(order, garnishes).length > 0;
     const tipText = dollars(tip, tip > 0);
+    const list = (all: readonly Mistake<Kind>[]) =>
+      all.map(({ type, kind, count }) => `${count} ${kind} ${t(`bill.${type}`)}`).join(', ');
     this.bill = [
       ticket.number,
-      mistakes.map(({ type, kind, count }) => `${count} ${kind} ${t(`bill.${type}`)}`).join(', ') ||
-        t('bill.right'),
+      list(mistakes) || right,
       baking,
+      cut,
+      ...(garnished ? [list(garnishMistakes) || right] : []),
       tipText,
       collect.text,
     ]
       .join(' | ')
       .replaceAll('\u00a0', ' ');
 
-    // Bei vielen Fehlern braucht der Belag zwei Zeilen, dann rückt alles darunter nach.
-    const rows = Math.max(1, Math.ceil(mistakes.length / 2));
-    const top = 432 + (rows > 1 ? 0 : 5);
-    const line = (row: number, label: string, value: string, color: string) => {
-      const y = top + row * LINE_HEIGHT;
-      const left = addText(scene, RIGHT.x + 10, y, label, 13.5, TEXT.muted, 0);
-      const right = addText(scene, RIGHT.x + 176, y, value, 13.5, color, 1);
+    // Bei vielen Fehlern braucht der Belag zwei Zeilen.
+    const toppingRows = Math.max(1, Math.ceil(mistakes.length / 2));
+    const rows = toppingRows + 3 + (garnished ? 1 : 0);
+    const space = LINES.bottom - LINES.top;
+    const height = Math.min(LINES.height, space / rows);
+    const size = Math.min(LINES.size, height * 0.98);
+    const first = LINES.top + (space - (rows - 1) * height) / 2;
+    let row = 0;
+    const add = (label: string, value: GameObjects.Text | GameObjects.Container, width: number) => {
+      const y = first + row++ * height;
+      const left = addText(scene, RIGHT.x + 10, y, label, size, TEXT.muted, 0);
       // Lange Angaben wie „Kross statt Klassisch“ sollen nicht an die Beschriftung stoßen.
-      right.setScale(Math.min(1, (166 - left.width - 8) / Math.max(1, right.width)));
-      return [left, right];
+      const scale = Math.min(1, (166 - left.width - 8) / Math.max(1, width));
+      billCard.add([left, value.setPosition(RIGHT.x + 176, y).setScale(scale)]);
+    };
+    const line = (label: string, value: string, color: string) => {
+      const text = addText(scene, 0, 0, value, size, color, 1);
+      add(label, text, text.width);
+    };
+    const wrong = (label: string, some: readonly Mistake<Kind>[], counted: boolean) => {
+      const { parts, width } = this.mistakes(some, size, counted);
+      add(label, scene.add.container(0, 0, parts), width);
     };
     const judge = (good: boolean) => (good ? TEXT.good : TEXT.bad);
-    billCard.add([
-      ...addNumber(scene, ticket, RIGHT.x + 171, CARD_Y + 15, 25),
-      ...line(0, t('bill.toppings'), mistakes.length ? '' : t('bill.right'), TEXT.good),
-      ...this.mistakes(mistakes, top),
-      ...line(rows, t('bill.baking'), baking, judge(stageHit)),
-      ...line(rows + 1, t('bill.tip'), tipText, tip ? TEXT.good : TEXT.muted),
-    ]);
+    billCard.add(addNumber(scene, ticket, RIGHT.x + 171, CARD_Y + 15, 25));
+    if (mistakes.length === 0) line(t('bill.toppings'), right, TEXT.good);
+    for (let i = 0; i < mistakes.length; i += 2) {
+      wrong(i ? '' : t('bill.toppings'), mistakes.slice(i, i + 2), true);
+    }
+    line(t('bill.baking'), baking, judge(stageHit));
+    line(t('bill.cut'), cut, judge(piecesHit));
+    if (garnishMistakes.length) wrong(t('bill.garnish'), garnishMistakes, false);
+    else if (garnished) line(t('bill.garnish'), right, TEXT.good);
+    line(t('bill.tip'), tipText, tip ? TEXT.good : TEXT.muted);
   }
 
-  /** Etwa „1 (Bild) fehlt“, höchstens zwei nebeneinander, am rechten Rand ausgerichtet. */
-  private mistakes(mistakes: readonly Mistake[], top: number): GameObjects.GameObject[] {
+  /** Etwa „1 (Bild) fehlt“ nebeneinander. Rechts endet die Reihe bei 0. */
+  private mistakes(mistakes: readonly Mistake<Kind>[], size: number, counted: boolean) {
     const { scene } = this;
     const parts: GameObjects.GameObject[] = [];
-    for (let row = 0; row * 2 < mistakes.length; row++) {
-      const y = top + row * LINE_HEIGHT;
-      let right = RIGHT.x + 176;
-      for (const { type, kind, count } of mistakes.slice(row * 2, row * 2 + 2).reverse()) {
-        const word = addText(scene, right, y, t(`bill.${type}`), 12, TEXT.bad, 1);
-        const x = right - word.displayWidth - 8;
-        const number = addText(scene, x - 9, y, String(count), 13, TEXT.bad, 1);
-        parts.push(word, addImage(scene, kind, x, y, 0.2), number);
-        right = x - 9 - number.displayWidth - 6;
+    let right = 0;
+    for (const { type, kind, count } of [...mistakes].reverse()) {
+      const word = addText(scene, right, 0, t(`bill.${type}`), size * 0.9, TEXT.bad, 1);
+      const image = addImage(scene, kind, right - word.width - size * 0.6, 0);
+      image.setScale((image.scale * size * 1.05) / image.displayHeight);
+      parts.push(word, image);
+      right += -word.width - size * 1.2;
+      if (counted) {
+        const number = addText(scene, right, 0, String(count), size, TEXT.bad, 1);
+        parts.push(number);
+        right -= number.width;
       }
+      right -= 6;
     }
-    return parts;
+    return { parts, width: -right - 6 };
   }
 }

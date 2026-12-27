@@ -24,7 +24,7 @@ Nach dem Backen fehlt der letzte Handgriff: Die Pizza steht sofort am Tresen. Un
 - `stationen`: vierter Knopf
 - `bestellung`: Stücke, Extra, Zettel an der neuen Station
 - `tresen`: wartende Kunden, Extra auf der Rechnung
-- `pizza-backen`, `geld`, `ton`: Folgen daraus
+- `pizza-backen`, `pizza-belegen`, `geld`, `ton`: Folgen daraus
 
 ## Impact
 
@@ -35,5 +35,4 @@ Spielregeln, neue Ansicht, Tresen, Knöpfe unten, Zettelleiste, Tests, `docs/spi
 - Ein Extra zählt wie eine Zutat: Es kostet 1 $ und bringt 2 $. Fehlt es oder ist es falsch, kostet das je 2 $.
 - Einpacken geht immer. Eine nicht fertig geschnittene Pizza bringt 2 $ weniger.
 - Die Geduld der Kunden bleibt bei 180 Sekunden.
-
 - Schiefes Schneiden kostet nichts. Der Schnitt rastet an der Markierung ein.

@@ -1,6 +1,7 @@
+import { cutsFor } from '../../src/core/board';
 import { FULL_TAPS, type Dough } from '../../src/core/dough';
 import { positionOf, type Flying, type FlyingKind } from '../../src/core/flight';
-import { INGREDIENTS, type Ingredient } from '../../src/core/ingredients';
+import { INGREDIENTS, type Garnish, type Ingredient } from '../../src/core/ingredients';
 import type { Order } from '../../src/core/order';
 import { STAGE_MS, STAGES, type Stage } from '../../src/core/oven';
 import type { Round, Slice } from '../../src/core/round';
@@ -11,6 +12,8 @@ export const TWO_TOMATOES_ONE_CHEESE: Order = {
     { kind: 'cheese', count: 1 },
   ],
   stage: 'classic',
+  pieces: 4,
+  garnish: null,
 };
 /** Belag, der genau zu dieser Bestellung passt. */
 export const FITTING: readonly Ingredient[] = ['tomato', 'cheese', 'tomato'];
@@ -82,7 +85,7 @@ export function bakeNext(round: Round, toppings: readonly Ingredient[] = FITTING
 }
 
 /** Macht eine Pizza zu einer neuen Bestellung und holt sie bei dieser Backstufe heraus. */
-export function finish(
+export function takeOut(
   round: Round,
   { order = TWO_TOMATOES_ONE_CHEESE, toppings = FITTING, stage = order.stage as Stage } = {},
 ) {
@@ -91,6 +94,29 @@ export function finish(
   if (pizza.ticket !== ticket) throw new Error('Eine ältere Bestellung ist noch offen');
   pizza.bakedMs = STAGES.indexOf(stage) * STAGE_MS;
   return { ticket, result: round.takeOut(pizza.id) };
+}
+
+/** Macht eine Pizza ganz fertig, bis sie zum Abholen bereitsteht. */
+export function finish(
+  round: Round,
+  {
+    order = TWO_TOMATOES_ONE_CHEESE,
+    cuts = cutsFor(order.pieces),
+    garnishes = order.garnish ? [order.garnish] : [],
+    ...baking
+  }: {
+    order?: Order;
+    toppings?: readonly Ingredient[];
+    stage?: Stage;
+    cuts?: number;
+    garnishes?: readonly Garnish[];
+  } = {},
+) {
+  const taken = takeOut(round, { order, ...baking });
+  for (let mark = 0; mark < cuts; mark++) round.board.cut(mark);
+  for (const kind of garnishes) round.garnish(kind);
+  round.pack();
+  return taken;
 }
 
 export function run(round: Round, ms: number, step = 10): void {

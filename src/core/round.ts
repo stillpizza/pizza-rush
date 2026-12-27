@@ -1,10 +1,11 @@
+import { Board, piecesOf, type GarnishResult } from './board';
 import { SILENT, type OnCue } from './cues';
 import { moodOf, Queue } from './customers';
 import { Dough } from './dough';
 import { isHit, positionOf, Thrower, type Flying, type Point } from './flight';
-import { INGREDIENTS, type Ingredient } from './ingredients';
-import { billFor, DOUGH_COST, START_MONEY, TOPPING_COST, type Bill } from './money';
-import { reviewPizza, slipEntries, type Review, type WishStage } from './order';
+import { INGREDIENTS, type Garnish, type Ingredient } from './ingredients';
+import { billFor, DOUGH_COST, GARNISH_COST, START_MONEY, TOPPING_COST, type Bill } from './money';
+import { reviewPizza, slipEntries, type FinishedPizza, type Review } from './order';
 import { Oven, STAGES, stageOf, type BakingPizza } from './oven';
 import { deriveRandom } from './random';
 import type { Station } from './stations';
@@ -43,7 +44,7 @@ export type TakeOutResult = 'raw' | 'early' | 'hit' | 'late' | 'burnt';
 /** Eine Pizza im Karton, die auf ihren Kunden wartet. */
 export interface ReadyPizza {
   readonly ticket: Ticket;
-  readonly stage: WishStage;
+  readonly pizza: FinishedPizza;
   readonly review: Review;
 }
 
@@ -51,6 +52,7 @@ export interface ReadyPizza {
 export class Round {
   readonly dough: Dough;
   readonly oven: Oven;
+  readonly board: Board;
   readonly queue: Queue;
   readonly rail = new TicketRail();
   readonly stock = new Stock();
@@ -77,7 +79,10 @@ export class Round {
   ) {
     this.dough = new Dough(onCue);
     this.oven = new Oven(onCue);
-    this.queue = new Queue(deriveRandom(random));
+    this.board = new Board(onCue);
+    this.queue = new Queue(deriveRandom(random), () =>
+      this.rail.tickets.map(({ customer }) => customer),
+    );
     this.thrower = new Thrower(deriveRandom(random));
   }
 
@@ -87,6 +92,7 @@ export class Round {
       this.money < DOUGH_COST &&
       !this.dough.present &&
       this.oven.pizzas.length === 0 &&
+      this.board.pizzas.length === 0 &&
       this.ready.length === 0
     );
   }
@@ -133,8 +139,17 @@ export class Round {
 
   /** Wo diese Bestellung gerade ist. */
   stationOf(ticket: Ticket): Station {
-    if (this.oven.pizzas.some((pizza) => pizza.ticket === ticket)) return 'oven';
-    return this.ready.some((pizza) => pizza.ticket === ticket) ? 'counter' : 'prep';
+    const holds = (pizzas: readonly { readonly ticket: Ticket }[]) =>
+      pizzas.some((pizza) => pizza.ticket === ticket);
+    if (holds(this.oven.pizzas)) return 'oven';
+    if (holds(this.board.pizzas)) return 'finish';
+    return holds(this.ready) ? 'counter' : 'prep';
+  }
+
+  /** Wer auf seine Pizza wartet. Vorne, wer sie schon abholen kann, dann, wer am längsten wartet. */
+  get expecting(): readonly Ticket[] {
+    const collecting = this.ready.map(({ ticket }) => ticket);
+    return [...collecting, ...this.rail.tickets.filter((ticket) => !collecting.includes(ticket))];
   }
 
   advance(elapsedMs: number): void {
@@ -249,7 +264,10 @@ export class Round {
     return pizza;
   }
 
-  /** Holt eine Pizza aus dem Ofen. Verbrannte kommen weg, und ihre Bestellung ist wieder offen. */
+  /**
+   * Holt eine Pizza aus dem Ofen, dann ist sie an der Station Fertig. Verbrannte kommen weg, und
+   * ihre Bestellung ist wieder offen.
+   */
   takeOut(id: number): TakeOutResult | null {
     const pizza = this.oven.pizzas.find((candidate) => candidate.id === id);
     if (!pizza) return null;
@@ -262,11 +280,29 @@ export class Round {
       this.onCue('failed');
       return 'burnt';
     }
-    const review = reviewPizza(order, toppings, stage);
-    this.ready = [...this.ready, { ticket, stage, review }];
+    this.board.add(ticket, stage, toppings);
     this.onCue('out');
-    if (review.stageHit) return 'hit';
+    if (stage === order.stage) return 'hit';
     return STAGES.indexOf(stage) < STAGES.indexOf(order.stage) ? 'early' : 'late';
+  }
+
+  /** Verteilt ein Extra auf der Pizza an der Station Fertig und bezahlt es. */
+  garnish(kind: Garnish): GarnishResult {
+    const result = this.board.garnish(kind);
+    if (result === 'placed') this.money -= GARNISH_COST;
+    return result;
+  }
+
+  /** Packt die Pizza an der Station Fertig ein, dann kann der Kunde sie abholen. */
+  pack(): ReadyPizza | null {
+    const baked = this.board.take();
+    if (!baked) return null;
+    const { ticket, toppings, stage, garnishes } = baked;
+    const pizza = { toppings, stage, garnishes, pieces: piecesOf(baked) };
+    const ready = { ticket, pizza, review: reviewPizza(ticket.customer.order, pizza) };
+    this.ready = [...this.ready, ready];
+    this.onCue('pack');
+    return ready;
   }
 
   /** Was der Kunde für diese Pizza jetzt zahlen würde. Je länger er wartet, desto weniger Trinkgeld. */

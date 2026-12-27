@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { createOrder, reviewPizza, slipEntries } from '../../src/core/order';
+import {
+  createOrder,
+  garnishEntries,
+  reviewPizza,
+  slipEntries,
+  type FinishedPizza,
+} from '../../src/core/order';
 import { seeded, TWO_TOMATOES_ONE_CHEESE as ORDER } from './helpers';
 
 test('100 Kunden bestellen zwei oder drei verschiedene Zutaten, je 1 oder 2 Stück', () => {
@@ -12,13 +18,19 @@ test('100 Kunden bestellen zwei oder drei verschiedene Zutaten, je 1 oder 2 Stü
   }
   expect(new Set(orders.map((order) => order.stage)).size).toBe(3);
   expect(new Set(orders.map((order) => order.items.length)).size).toBe(2);
+  expect(new Set(orders.map((order) => order.pieces))).toEqual(new Set([4, 6, 8]));
+  const garnishes = orders.flatMap(({ garnish }) => garnish ?? []);
+  expect(new Set(garnishes)).toEqual(new Set(['basil', 'rocket', 'parmesan']));
+  expect(garnishes.length).toBeGreaterThan(55);
+  expect(garnishes.length).toBeLessThan(85);
   expect(new Set(orders.flatMap((order) => order.items.map((item) => item.kind))).size).toBe(4);
 });
 
 test.each([0, 0.999_999])('Zufallswert %d ergibt eine gültige Bestellung', (value) => {
-  const { items, stage } = createOrder(() => value);
+  const { items, stage, pieces } = createOrder(() => value);
   expect(items.every((item) => item.kind && item.count > 0)).toBe(true);
   expect(stage).toBeDefined();
+  expect(pieces).toBeDefined();
 });
 
 test('der Zettel zählt bestellte Zutaten und hängt falsche an', () => {
@@ -33,30 +45,59 @@ test('der Zettel zählt bestellte Zutaten und hängt falsche an', () => {
   ]);
 });
 
+test('der Zettel an der Station Fertig zeigt das bestellte und jedes falsche Extra', () => {
+  expect(garnishEntries(ORDER, [])).toEqual([]);
+  const order = { ...ORDER, garnish: 'basil' } as const;
+  expect(garnishEntries(order, [])).toEqual([{ kind: 'basil', have: 0, want: 1 }]);
+  expect(garnishEntries(order, ['rocket', 'basil'])).toEqual([
+    { kind: 'basil', have: 1, want: 1 },
+    { kind: 'rocket', have: 1, want: 0 },
+  ]);
+});
+
 describe('Pizza mit der Bestellung vergleichen', () => {
-  test('alles richtig ist perfekt, egal in welcher Reihenfolge', () => {
-    expect(reviewPizza(ORDER, ['tomato', 'cheese', 'tomato'], 'classic')).toEqual({
-      mistakes: [],
-      stageHit: true,
-      perfect: true,
-    });
+  const PIZZA: FinishedPizza = {
+    toppings: ['tomato', 'cheese', 'tomato'],
+    stage: 'classic',
+    pieces: 4,
+    garnishes: [],
+  };
+  const PERFECT = { mistakes: [], garnishMistakes: [], stageHit: true, piecesHit: true };
+
+  test('alles richtig, egal in welcher Reihenfolge', () => {
+    expect(reviewPizza(ORDER, PIZZA)).toEqual(PERFECT);
   });
 
   test('fehlt, zu viel und falsch', () => {
-    const review = reviewPizza(ORDER, ['cheese', 'tomato', 'bacon', 'cheese'], 'classic');
-    expect(review.mistakes).toEqual([
+    const toppings = ['cheese', 'tomato', 'bacon', 'cheese'] as const;
+    expect(reviewPizza(ORDER, { ...PIZZA, toppings }).mistakes).toEqual([
       { type: 'missing', kind: 'tomato', count: 1 },
       { type: 'extra', kind: 'cheese', count: 1 },
       { type: 'wrong', kind: 'bacon', count: 1 },
     ]);
-    expect(review.perfect).toBe(false);
   });
 
   test('andere Backstufe', () => {
-    expect(reviewPizza(ORDER, ['tomato', 'cheese', 'tomato'], 'crisp')).toEqual({
-      mistakes: [],
+    expect(reviewPizza(ORDER, { ...PIZZA, stage: 'crisp' })).toEqual({
+      ...PERFECT,
       stageHit: false,
-      perfect: false,
     });
+  });
+
+  test('nicht oder nicht fertig geschnitten', () => {
+    for (const pieces of [1, 2]) {
+      const review = reviewPizza(ORDER, { ...PIZZA, pieces });
+      expect(review).toEqual({ ...PERFECT, piecesHit: false });
+    }
+  });
+
+  test('Extra vergessen, vertauscht oder gar nicht bestellt', () => {
+    const order = { ...ORDER, garnish: 'basil' } as const;
+    const missing = { type: 'missing', kind: 'basil', count: 1 };
+    const wrong = { type: 'wrong', kind: 'rocket', count: 1 };
+    const rocket = { ...PIZZA, garnishes: ['rocket'] } as const;
+    expect(reviewPizza(order, PIZZA).garnishMistakes).toEqual([missing]);
+    expect(reviewPizza(order, rocket).garnishMistakes).toEqual([missing, wrong]);
+    expect(reviewPizza(ORDER, rocket).garnishMistakes).toEqual([wrong]);
   });
 });

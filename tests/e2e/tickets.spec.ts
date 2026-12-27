@@ -8,6 +8,8 @@ import {
   expectState,
   goTo,
   makeDough,
+  pack,
+  SIX_PIECES_WITH_BASIL,
   SLOTS,
   start,
   STATION,
@@ -24,6 +26,7 @@ test('Nummern laufen weiter, die älteste Bestellung hängt links', async ({ pag
   await expectState(page, 'tickets', /^1:\w+ 2:\w+ 3:\w+$/);
   await bake(page);
   await takeOut(page, 0, '(light|classic|crisp)');
+  await pack(page);
   await goTo(page, 'counter');
   await tap(page, COLLECT);
   await expectState(page, 'tickets', /^2:\w+ 3:\w+$/);
@@ -58,13 +61,13 @@ test('Details öffnen sich per Tipp, die nächste Berührung schließt sie nur',
   page,
 }, info) => {
   test.slow();
-  await start(page, { order });
+  await start(page, { order: SIX_PIECES_WITH_BASIL });
   await accept(page);
   await accept(page);
   await bake(page, ['tomato']);
   await goTo(page, 'oven');
   await tap(page, ticketAt(0));
-  await expectState(page, 'details', '1 happy tomato:2,cheese:1 classic oven');
+  await expectState(page, 'details', '1 happy tomato:2,cheese:1 classic 6 basil oven');
   await page.waitForTimeout(200);
   await page.screenshot({ path: info.outputPath('details.png') });
   await tap(page, SLOTS[0]!);

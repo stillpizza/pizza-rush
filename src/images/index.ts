@@ -1,38 +1,43 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Mood } from '../core/customers';
-import type { Ingredient } from '../core/ingredients';
+import type { Garnish, Ingredient } from '../core/ingredients';
 import type { WishStage } from '../core/order';
 import type { Stage } from '../core/oven';
 import { PIXELS } from '../screen';
 
 export type ImageName =
   | Ingredient
+  | Garnish
   | 'mold'
   | `badge${'' | '-go' | '-orders' | '-pickups'}`
-  | `bowl${'' | '-small'}`
+  | `bowl${'' | '-small' | `-${Garnish}`}`
   | `button-${'yellow' | 'green' | 'red' | 'light' | 'off'}`
   | `card-${'order' | 'pickup' | 'empty'}`
   | `customer-${number}`
   | `done${'' | '-go'}`
   | `dough-${number}`
   | `entry-${'open' | 'done' | 'mistake'}`
+  | `entry-wide-${'open' | 'done'}`
   | `face-${Mood}`
   | `gauge-${WishStage}${'' | '-lit'}`
-  | `icon-${'counter' | 'oven'}`
+  | `icon-${'counter' | 'oven' | 'finish'}`
   | `money${'' | '-alarm'}`
   | `mood-${Mood}`
   | `need-${'open' | 'done'}`
   | `number-${number}`
+  | `pack${'' | '-off'}`
   | `pizza-${Stage}`
+  | `round-${WishStage}`
   | `sign${'' | '-cut' | '-full'}`
   | `station-${'on' | 'off'}`
   | `switch-${'on' | 'off'}`
-  | `ticket${'' | '-cut' | '-open' | '-wide'}`
+  | `ticket${'' | '-cut' | '-open' | '-short' | '-wide'}`
   | `wish-${WishStage}`
   | 'bar'
   | 'bowls'
   | 'carton'
   | 'counter'
+  | 'finish'
   | 'fire'
   | 'glow'
   | 'header'
@@ -45,6 +50,7 @@ export type ImageName =
   | 'start'
   | 'street'
   | 'wall'
+  | 'wheel'
   | 'worktop';
 
 // Als Dateien statt eingebettet: Phaser lädt keine SVG aus Daten-Adressen.

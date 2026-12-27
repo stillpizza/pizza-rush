@@ -113,7 +113,7 @@ test.describe('Herausholen', () => {
     await tap(page, SLOTS[0]!);
     await expectState(page, 'note', 'Genau richtig!');
     await expectState(page, 'oven', '');
-    await expectState(page, 'badges', /pickups:1/);
+    await expectState(page, 'badges', /finish:1/);
     await expectState(page, 'note', '');
   });
 
@@ -133,7 +133,7 @@ test.describe('Herausholen', () => {
       await expectState(page, 'lit', '');
       await tap(page, gauge);
       await expectState(page, 'note', note);
-      await expectState(page, 'badges', /pickups:1/);
+      await expectState(page, 'badges', /finish:1/);
     }
   });
 

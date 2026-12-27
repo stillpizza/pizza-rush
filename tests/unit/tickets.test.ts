@@ -79,7 +79,11 @@ describe('Bestellung gehört zur Pizza', () => {
     const pizzas = tickets.map(() => bakeNext(round)!);
     pizzas[1]!.bakedMs = 2 * STAGE_MS;
     expect(round.takeOut(pizzas[1]!.id)).toBe('hit');
-    expect(round.ready[0]).toMatchObject({ ticket: tickets[1], review: { perfect: true } });
+    expect(round.board.current).toMatchObject({ ticket: tickets[1], stage: 'classic' });
+    expect(round.stationOf(tickets[1]!)).toBe('finish');
+    expect(round.open).toEqual([]);
+    round.pack();
+    expect(round.ready[0]!.ticket).toBe(tickets[1]);
     expect(round.stationOf(tickets[1]!)).toBe('counter');
     expect(round.oven.pizzas.map((pizza) => pizza.ticket)).toEqual([tickets[0], tickets[2]]);
   });
@@ -112,6 +116,6 @@ describe('Bestellung gehört zur Pizza', () => {
     expect(round.takeOut(pizza.id)).toBe('burnt');
     expect(round.current).toBe(first);
     expect(numbers(round)).toEqual([1, 2]);
-    expect(round.ready).toEqual([]);
+    expect(round.board.pizzas).toEqual([]);
   });
 });

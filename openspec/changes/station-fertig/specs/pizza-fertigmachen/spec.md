@@ -26,7 +26,7 @@ Die Station Fertig SHALL eine gebackene Pizza groß von oben zeigen, mit ihrem B
 - **THEN** steht dort „Noch keine Pizza hier“, und ein Tipp auf den blassen Knopf „Einpacken“ ändert nichts
 
 ### Requirement: Pizza in Stücke schneiden
-Markierungen am Rand SHALL zeigen, wo die Schnitte für die bestellten 4, 6 oder 8 Stücke liegen, keine davon senkrecht unter den Zetteln. Ein Wisch quer über die Pizza und durch ihr mittleres Drittel SHALL einen Schnitt an der Markierung setzen, die seiner Richtung am nächsten ist. Ein Doppeltipp auf die Pizza innerhalb von 0,4 Sekunden SHALL den nächsten offenen Schnitt setzen.
+Markierungen am Rand SHALL zeigen, wo die Schnitte für die bestellten 4, 6 oder 8 Stücke liegen, keine davon senkrecht unter den Zetteln. Ein Wisch quer über die Pizza und durch ihr mittleres Drittel SHALL einen Schnitt an der Markierung setzen, die seiner Richtung am nächsten ist, etwa mittig zwischen zweien an der noch offenen. Ein Doppeltipp auf die Pizza innerhalb von 0,4 Sekunden SHALL den nächsten offenen Schnitt setzen.
 
 #### Scenario: Sechs Stücke
 - **WHEN** 6 Stücke bestellt sind und der Spieler einmal an jeder der drei Markierungen entlang wischt
@@ -35,6 +35,10 @@ Markierungen am Rand SHALL zeigen, wo die Schnitte für die bestellten 4, 6 oder
 #### Scenario: Etwas schief
 - **WHEN** der Wisch um 10 Grad von einer Markierung abweicht
 - **THEN** sitzt der Schnitt trotzdem genau an ihr
+
+#### Scenario: Zwischen zwei Markierungen
+- **WHEN** 4 Stücke bestellt sind und der Spieler einmal waagerecht und einmal senkrecht wischt
+- **THEN** ist die Pizza in 4 gleiche Stücke geschnitten
 
 #### Scenario: Doppelt antippen
 - **WHEN** 4 Stücke bestellt sind und der Spieler die Pizza zweimal doppelt antippt
@@ -80,7 +84,7 @@ Sobald eine Pizza bereitliegt, SHALL der Knopf „Einpacken“ gelb sein, auch w
 
 #### Scenario: Eingepackt
 - **WHEN** Pizza 2 fertig geschnitten ist und der Spieler „Einpacken“ antippt
-- **THEN** steht am Tresen der Karton mit der Nummer 2 zum Abholen bereit, und die Station Fertig zeigt die nächste Pizza oder „Noch keine Pizza hier“
+- **THEN** steht am Tresen der Karton zu Bestellung 2 zum Abholen bereit, und die Station Fertig zeigt die nächste Pizza oder „Noch keine Pizza hier“
 
 #### Scenario: Nicht fertig geschnitten
 - **WHEN** 6 Stücke bestellt sind, erst zwei Schnitte gesetzt sind und der Spieler „Einpacken“ antippt

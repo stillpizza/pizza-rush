@@ -7,6 +7,7 @@ import { HEIGHT, PIXELS } from '../screen';
 import { speaker } from '../sound';
 import type { Bowls } from './Bowls';
 import { LIGHT, MOLD_GREEN, type onLayer } from './look';
+import { Trails } from './Trails';
 
 /** Kleinere Bewegungen sind das Zittern eines ruhenden Fingers. */
 const MIN_MOVE = 4;
@@ -16,13 +17,8 @@ const SAME_SPOT = 60;
 const WHOOSH_LENGTH = 45;
 /** Nach einer Pause dieser Dauer beginnt ein neuer Wisch, auch ohne den Finger zu heben. */
 const WHOOSH_PAUSE_MS = 120;
-const TRAIL_MS = 140;
 const SPLIT_MS = 110;
 const DROP_MS = 260;
-
-interface TrailPoint extends Point {
-  time: number;
-}
 
 interface Swipe {
   /** Bis hierher ist schon geschnitten. */
@@ -43,9 +39,7 @@ export class AirSpace {
   private readonly swipes = new Map<number, Swipe>();
   private readonly doubleTap = new DoubleTap<Flying>();
   private lastTap: Point = { x: 0, y: 0 };
-  private trails: TrailPoint[][] = [];
-  private readonly current = new Map<number, TrailPoint[]>();
-  private readonly trail: GameObjects.Graphics;
+  private readonly trails: Trails;
 
   constructor(
     private readonly scene: Scene,
@@ -58,7 +52,7 @@ export class AirSpace {
       land: () => void;
     },
   ) {
-    this.trail = own(scene.add.graphics().setDepth(6));
+    this.trails = new Trails(scene, own);
   }
 
   press({ pointerId: pointer, timeStamp }: PointerEvent, point: Point): void {
@@ -71,9 +65,7 @@ export class AirSpace {
       item: point.y < FIELD.top ? null : this.itemAt(point, timeStamp),
       hits: 0,
     });
-    const points = [{ ...point, time: this.scene.time.now }];
-    this.current.set(pointer, points);
-    this.trails.push(points);
+    this.trails.start(pointer, point);
   }
 
   move(pointer: number, point: Point): void {
@@ -85,7 +77,7 @@ export class AirSpace {
     if (swipe.press.isTap || Math.hypot(point.x - from.x, point.y - from.y) < MIN_MOVE) return;
     swipe.from = point;
     this.whoosh(swipe, Math.hypot(point.x - from.x, point.y - from.y));
-    this.current.get(pointer)?.push({ ...point, time: this.scene.time.now });
+    this.trails.move(pointer, point);
     const across = Math.abs(point.x - from.x) > Math.abs(point.y - from.y);
     const slices = this.round.slice(from, point, swipe.hits);
     swipe.hits += slices.filter(({ hit }) => hit > 0).length;
@@ -112,7 +104,7 @@ export class AirSpace {
     if (point) this.move(pointer, point);
     const swipe = this.swipes.get(pointer);
     this.swipes.delete(pointer);
-    this.current.delete(pointer);
+    this.trails.release(pointer);
     if (!point || !swipe?.item || !swipe.press.isTap) return;
     const { item, press } = swipe;
     this.lastTap = press.start;
@@ -131,7 +123,7 @@ export class AirSpace {
 
   releaseAll(): void {
     this.swipes.clear();
-    this.current.clear();
+    this.trails.releaseAll();
   }
 
   update(): void {
@@ -150,23 +142,7 @@ export class AirSpace {
       const { x, y } = positionOf(item);
       view.setPosition(x, y).setAngle(item.spin * Math.max(0, item.age));
     }
-    this.drawTrails();
-  }
-
-  private drawTrails(): void {
-    const { now } = this.scene.time;
-    const held = new Set(this.current.values());
-    this.trail.clear();
-    this.trails = this.trails.filter((points) => {
-      while (points[0] && now - points[0].time > TRAIL_MS) points.shift();
-      points.slice(1).forEach((point, i) => {
-        const before = points[i]!;
-        this.trail
-          .lineStyle(((i + 1) / points.length) * 9, LIGHT, 0.9)
-          .lineBetween(before.x, before.y, point.x, point.y);
-      });
-      return points.length > 0 || held.has(points);
-    });
+    this.trails.update();
   }
 
   /** Zwei Hälften trennen sich und fallen in ihre Schale, aus einer vollen aus dem Bild. */

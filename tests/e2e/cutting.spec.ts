@@ -437,7 +437,7 @@ test.describe('Zettel beim Schneiden', () => {
     await page.waitForTimeout(100);
     await expectState(page, 'details', '');
     await tap(page, first);
-    await expectState(page, 'details', /^1 happy tomato:2,cheese:1 classic prep$/);
+    await expectState(page, 'details', /^1 happy tomato:2,cheese:1 classic 4 - prep$/);
     await tap(page, DONE);
     await expectState(page, 'details', '');
     await expectState(page, 'cutting', 'false');

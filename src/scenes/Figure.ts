@@ -1,12 +1,18 @@
-import type { GameObjects, Scene } from 'phaser';
+import type { GameObjects, Scene, Tweens } from 'phaser';
 import { moodOf, type Customer, type Mood } from '../core/customers';
+import type { Ticket } from '../core/tickets';
 import { addImage, type ImageName } from '../images';
+import { addNumber } from './look';
 
 /** Größe, in der die Figur gezeichnet ist. Sie steht vorne am Tresen. */
 const DRAWN = 0.8;
 /** Weiter hinten stehen Kunden kleiner und mit den Füßen höher im Bild. */
 const BASE_Y = 332;
 const PERSPECTIVE = 30;
+/** Seine Bestellnummer vorne auf der Kleidung. Auch weiter hinten muss sie lesbar bleiben. */
+const NUMBER = { y: 34, size: 30, smallest: 17 };
+/** So schnell läuft er, in Punkten je Millisekunde, aber nie länger als ein paar Schritte. */
+const WALK = { speed: 0.45, shortest: 350, longest: 600 };
 
 export interface Spot {
   readonly x: number;
@@ -20,6 +26,8 @@ export class Figure {
   private readonly face: GameObjects.Image;
   private mood: Mood;
   private spot: Spot;
+  private walk: Tweens.Tween | null = null;
+  private number: GameObjects.Container | null = null;
 
   constructor(
     private readonly scene: Scene,
@@ -36,7 +44,16 @@ export class Figure {
     scene.tweens.add({ targets: this.root, alpha: { from: 0, to: 1 }, duration: 250 });
   }
 
+  /** Ab jetzt trägt er die Nummer seiner Bestellung. */
+  wear(ticket: Ticket): void {
+    if (this.number) return;
+    const { scene } = this;
+    this.number = scene.add.container(0, NUMBER.y, addNumber(scene, ticket, 0, 0, NUMBER.size));
+    this.root.add(this.number);
+  }
+
   update(): void {
+    this.number?.setScale(Math.max(1, NUMBER.smallest / NUMBER.size / this.root.scale));
     const mood = moodOf(this.customer);
     if (mood === this.mood) return;
     this.mood = mood;
@@ -46,18 +63,22 @@ export class Figure {
   walkTo(spot: Spot): void {
     if (spot === this.spot) return;
     this.spot = spot;
-    this.scene.tweens.add({
+    const { speed, shortest, longest } = WALK;
+    const duration = Math.abs(spot.x - this.root.x) / speed;
+    this.walk?.stop();
+    this.walk = this.scene.tweens.add({
       targets: this.root,
       x: spot.x,
       y: Figure.y(spot),
       scale: spot.size / DRAWN,
-      duration: 350,
+      duration: Math.min(longest, Math.max(shortest, duration)),
       ease: 'Quad.easeInOut',
     });
   }
 
   /** Geht aus dem Bild und verschwindet. */
   leave(x: number): void {
+    this.walk?.stop();
     this.scene.tweens.add({
       targets: this.root,
       x,

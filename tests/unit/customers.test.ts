@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { moodOf, patienceOf, type Customer } from '../../src/core/customers';
+import { STAGE_MS } from '../../src/core/oven';
 import { Round } from '../../src/core/round';
-import { finish, run, seeded } from './helpers';
+import { bakeNext, finish, hang, run, seeded } from './helpers';
 
 const waitedFor = (seconds: number): Customer => ({
   id: 0,
   look: 0,
-  order: { items: [], stage: 'classic' },
+  order: { items: [], stage: 'classic', pieces: 4, garnish: null },
   waitedMs: seconds * 1000,
 });
 
@@ -50,12 +51,62 @@ describe('Kunden stellen sich an', () => {
     expect(first.waitedMs).toBeCloseTo(300_000, 3);
   });
 
-  test('wer nebeneinander wartet, sieht verschieden aus', () => {
+  test('auch bei acht Kunden am Tresen sieht keiner aus wie ein anderer', () => {
     const round = new Round(seeded());
-    run(round, 100_000, 50);
-    const looks = round.queue.waiting.map((customer) => customer.look);
-    expect(looks).toHaveLength(4);
-    expect(new Set(looks).size).toBe(4);
+    const looks = () =>
+      [...round.queue.waiting, ...round.expecting.map(({ customer }) => customer)].map(
+        ({ look }) => look,
+      );
+    // Der erste wartet die ganze Zeit, die anderen kommen und gehen.
+    round.accept();
+    for (let i = 0; i < 40; i++) {
+      run(round, 27_000, 50);
+      if (i > 5 && round.rail.full) round.rail.remove(round.rail.tickets[1 + (i % 3)]!);
+      if (i % 2) round.accept();
+      expect(new Set(looks()).size).toBe(looks().length);
+    }
+    while (!round.rail.full) round.accept();
+    run(round, 110_000, 50);
+    expect(looks()).toHaveLength(8);
+    expect(new Set(looks()).size).toBe(8);
+  });
+});
+
+describe('Kunden warten auf ihre Pizza', () => {
+  const numbers = (round: Round) => round.expecting.map(({ number }) => number);
+
+  test('nach dem Annehmen steht derselbe Kunde bei den Wartenden, bis er bezahlt hat', () => {
+    const round = new Round(seeded());
+    const customer = round.queue.waiting[0]!;
+    expect(round.expecting).toEqual([]);
+    const ticket = round.accept()!;
+    expect(ticket.customer).toBe(customer);
+    expect(round.expecting).toEqual([ticket]);
+    bakeNext(round)!.bakedMs = 2 * STAGE_MS;
+    round.takeOut(round.oven.pizzas[0]!.id);
+    round.pack();
+    expect(round.expecting).toEqual([ticket]);
+    round.collect();
+    expect(round.expecting).toEqual([]);
+  });
+
+  test('vorne steht, wessen Pizza am längsten bereitsteht, dann, wer am längsten wartet', () => {
+    const round = new Round(seeded());
+    for (let i = 0; i < 4; i++) hang(round);
+    expect(numbers(round)).toEqual([1, 2, 3, 4]);
+    const pizzas = [1, 2, 3].map(() => bakeNext(round)!);
+    for (const slot of [2, 1]) {
+      pizzas[slot]!.bakedMs = 2 * STAGE_MS;
+      round.takeOut(pizzas[slot]!.id);
+    }
+    // An der Station Fertig hilft noch nicht, erst der Karton zählt.
+    expect(numbers(round)).toEqual([1, 2, 3, 4]);
+    round.pack();
+    expect(numbers(round)).toEqual([3, 1, 2, 4]);
+    round.pack();
+    expect(numbers(round)).toEqual([3, 2, 1, 4]);
+    round.collect();
+    expect(numbers(round)).toEqual([2, 1, 4]);
   });
 });
 

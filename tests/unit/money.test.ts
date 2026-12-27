@@ -13,6 +13,8 @@ import {
   run,
   seeded,
   sliceThrough,
+  takeOut,
+  TWO_TOMATOES_ONE_CHEESE,
 } from './helpers';
 
 describe('Kosten', () => {
@@ -53,6 +55,8 @@ describe('Kosten', () => {
   });
 });
 
+const WITH_BASIL: Order = { ...TWO_TOMATOES_ONE_CHEESE, garnish: 'basil' };
+
 describe('Verkauf', () => {
   test('perfekt: 10 $ und 3 $ Trinkgeld, und der Zettel ist weg', () => {
     const round = new Round(seeded());
@@ -82,9 +86,34 @@ describe('Verkauf', () => {
         { kind: 'cheese', count: 1 },
       ],
       stage: 'crisp',
+      pieces: 4,
+      garnish: null,
     };
     finish(round, { order, toppings: Array<Ingredient>(5).fill('mushroom') });
     expect(round.collect()).toEqual({ price: 0, tip: 3, total: 3 });
+  });
+
+  test('ein bestelltes Extra kostet 1 $ und bringt 2 $', () => {
+    const round = new Round(seeded());
+    finish(round, { order: WITH_BASIL });
+    expect(round.money).toBe(19);
+    expect(round.collect()).toEqual({ price: 12, tip: 3, total: 15 });
+  });
+
+  test('ein fehlendes oder falsches Extra kostet je 2 $', () => {
+    const round = new Round(seeded());
+    finish(round, { order: WITH_BASIL, garnishes: [] });
+    expect(round.collect()!.total).toBe(13);
+    finish(round, { order: WITH_BASIL, garnishes: ['rocket'] });
+    expect(round.collect()!.total).toBe(11);
+    finish(round, { garnishes: ['rocket'] });
+    expect(round.collect()!.total).toBe(11);
+  });
+
+  test.each([0, 1, 3])('mit %i von 4 Schnitten zahlt der Kunde einmal 2 $ weniger', (cuts) => {
+    const round = new Round(seeded());
+    finish(round, { order: { ...TWO_TOMATOES_ONE_CHEESE, pieces: 8 }, cuts });
+    expect(round.collect()).toEqual({ price: 8, tip: 3, total: 11 });
   });
 
   test.each([
@@ -157,6 +186,17 @@ describe('Spielende', () => {
     expect(round.over).toBe(false);
     round.collect();
     expect(round.money).toBe(8);
+    expect(round.over).toBe(false);
+  });
+
+  test('auch eine Pizza an der Station Fertig hält es am Leben', () => {
+    const round = new Round(seeded());
+    round.money = -2;
+    takeOut(round);
+    expect(round.over).toBe(false);
+    round.garnish('basil');
+    expect(round.money).toBe(-3);
+    round.pack();
     expect(round.over).toBe(false);
   });
 

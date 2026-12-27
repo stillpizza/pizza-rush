@@ -7,6 +7,7 @@ import {
   expectState,
   goTo,
   makeDough,
+  pack,
   skip,
   start,
   STATION,
@@ -28,7 +29,7 @@ test('per Tippen beginnt das Spiel am Tresen mit dem ersten Kunden', async ({ pa
   await page.screenshot({ path: info.outputPath('tresen.png') });
 });
 
-test('ein Knopf wechselt schon beim Aufsetzen, die Tasten 1 bis 3 auch', async ({ page }) => {
+test('ein Knopf wechselt schon beim Aufsetzen, die Tasten 1 bis 4 auch', async ({ page }) => {
   await start(page);
   await page.mouse.move(...(await at(page, STATION.oven)));
   await page.mouse.down();
@@ -37,6 +38,7 @@ test('ein Knopf wechselt schon beim Aufsetzen, die Tasten 1 bis 3 auch', async (
   for (const [key, station] of [
     ['2', 'prep'],
     ['3', 'oven'],
+    ['4', 'finish'],
     ['1', 'counter'],
   ] as const) {
     await page.keyboard.press(key);
@@ -92,6 +94,8 @@ test('die Zahlen an den Knöpfen zeigen, wo etwas wartet', async ({ page }, info
   await skip(page, 6);
   await expectState(page, 'badges', /^(orders:\d )?prep:2 oven:1$/);
   await takeOut(page, 0, 'crisp');
+  await expectState(page, 'badges', /^(orders:\d )?prep:2 finish:1$/);
+  await pack(page);
   await expectState(page, 'badges', /^(orders:\d )?pickups:1 prep:2$/);
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('zahlen.png') });

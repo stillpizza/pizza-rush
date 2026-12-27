@@ -4,6 +4,8 @@ import {
   bake,
   DOUGH_BOX,
   goTo,
+  pack,
+  SIX_PIECES_WITH_BASIL,
   skip,
   start,
   startCutting,
@@ -16,7 +18,7 @@ import {
 import { openGame } from './open';
 import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
 
-const SOUND_COUNT = '23';
+const SOUND_COUNT = '26';
 
 const expectState = (page: Page, name: string, value: string | RegExp) =>
   expect(page.locator('html')).toHaveAttribute(`data-${name}`, value);
@@ -96,16 +98,20 @@ test('ein langer Wisch ist zu hören, ein kurzer nicht', async ({ page }) => {
 
 test('eine perfekte Pizza klingt vom Zettel bis zur Kasse', async ({ page }) => {
   test.slow();
-  await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
+  await start(page, { order: SIX_PIECES_WITH_BASIL });
   await accept(page);
   await bake(page, ['tomato', 'cheese', 'tomato']);
   await takeOut(page, 0, 'classic');
+  await pack(page, { cuts: 3, garnishes: ['basil'] });
   await goTo(page, 'counter');
   await press(page, COLLECT);
   await expectState(
     page,
     'sounds',
-    'accept place tap1 tap2 tap3 sauce topping topping topping oven ready out tip',
+    [
+      'accept place tap1 tap2 tap3 sauce topping topping topping oven ready out',
+      'wheel wheel wheel garnish pack tip',
+    ].join(' '),
   );
 });
 

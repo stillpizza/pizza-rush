@@ -33,6 +33,7 @@ export const TEXT = {
 };
 /** Wischspur und Treffer. */
 export const LIGHT = 0xffffff;
+export const YELLOW = 0xffc81e;
 export const MOLD_GREEN = 0xa4d92e;
 /** Zeitbalken und Tacho: gut, es wird Zeit, zu spät. */
 export const GREEN = 0x43b84c;

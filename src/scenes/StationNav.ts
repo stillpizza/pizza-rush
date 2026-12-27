@@ -11,13 +11,17 @@ import { addText, onLayer, TEXT } from './look';
 export const NAV_TOP = 549;
 /** Der karierte Rand gehört noch keinem Knopf, damit ein tiefer Tipp darüber nichts umschaltet. */
 const TOUCH_TOP = 557;
-const FIRST_X = 68;
-const STEP = 128.5;
+const FIRST_X = 51;
+const STEP = 97;
+
+/** Größe der Zahlen an den Knöpfen. */
+const BADGE = 0.86;
 
 const ICONS: Record<Station, { name: ImageName; size: number; x: number }> = {
-  counter: { name: 'icon-counter', size: 0.96, x: -18 },
-  prep: { name: 'pizza-raw', size: 0.25, x: -8 },
-  oven: { name: 'icon-oven', size: 0.96, x: -8 },
+  counter: { name: 'icon-counter', size: 0.9, x: -17 },
+  prep: { name: 'pizza-raw', size: 0.21, x: -10 },
+  oven: { name: 'icon-oven', size: 0.9, x: -10 },
+  finish: { name: 'icon-finish', size: 0.85, x: -10 },
 };
 
 /** Alles, was an den Knöpfen unten steht. Null heißt: nichts zu tun. */
@@ -26,6 +30,7 @@ interface Counts {
   pickups: number;
   prep: number;
   oven: number;
+  finish: number;
   /** Eine Pizza hat gerade die gewünschte Backstufe. */
   go: boolean;
 }
@@ -37,7 +42,7 @@ interface Badge {
   label: GameObjects.Text;
 }
 
-/** Die drei Stationsknöpfe unten. Sie zeigen, wo etwas wartet. Beim Schneiden sind sie weg. */
+/** Die vier Stationsknöpfe unten. Sie zeigen, wo etwas wartet. Beim Schneiden sind sie weg. */
 export class StationNav {
   /** Inhalt für Browser-Tests, etwa „orders:3 prep:1“. */
   badges = '';
@@ -51,6 +56,7 @@ export class StationNav {
   private readonly pickups: Badge;
   private readonly prep: Badge;
   private readonly oven: Badge;
+  private readonly finish: Badge;
 
   constructor(
     scene: Scene,
@@ -62,17 +68,23 @@ export class StationNav {
     const button = (station: Station) => ({
       paper: own(addImage(scene, 'station-off', navX(station), 0)),
       icon: own(addImage(scene, ICONS[station].name, navX(station) + ICONS[station].x, 0)),
-      label: own(addText(scene, navX(station), 0, t(`station.${station}`), 18, TEXT.dark)),
+      label: own(addText(scene, navX(station), 0, t(`station.${station}`), 16, TEXT.dark)),
     });
-    this.buttons = { counter: button('counter'), prep: button('prep'), oven: button('oven') };
+    this.buttons = {
+      counter: button('counter'),
+      prep: button('prep'),
+      oven: button('oven'),
+      finish: button('finish'),
+    };
     const badge = (name: ImageName, station: Station, x: number): Badge => ({
-      paper: own(addImage(scene, name, navX(station) + x, 0)),
-      label: own(addText(scene, navX(station) + 44, 0, '', 16, TEXT.light)),
+      paper: own(addImage(scene, name, navX(station) + x, 0, BADGE)),
+      label: own(addText(scene, navX(station) + 34, 0, '', 14, TEXT.light)),
     });
-    this.orders = badge('badge-orders', 'counter', 34);
-    this.pickups = badge('badge-pickups', 'counter', 34);
-    this.prep = badge('badge', 'prep', 44);
-    this.oven = badge('badge', 'oven', 44);
+    this.orders = badge('badge-orders', 'counter', 26);
+    this.pickups = badge('badge-pickups', 'counter', 26);
+    this.prep = badge('badge', 'prep', 34);
+    this.oven = badge('badge', 'oven', 34);
+    this.finish = badge('badge', 'finish', 34);
   }
 
   stationAt({ x, y }: Point): Station | null {
@@ -92,6 +104,7 @@ export class StationNav {
       pickups: round.ready.length,
       prep: round.open.length,
       oven: pizzas.length,
+      finish: round.board.pizzas.length,
       go: pizzas.some(isDone),
     };
     const badges = Object.entries(counts)
@@ -104,7 +117,7 @@ export class StationNav {
     this.badges = badges;
     for (const station of STATIONS) this.place(station, station === round.station);
 
-    const { counter, prep, oven } = this.buttons;
+    const { counter, prep, oven, finish } = this.buttons;
     const write = ({ paper, label }: Badge, count: number, y: number) => {
       paper.setVisible(count > 0).setY(y + 1);
       label
@@ -113,10 +126,11 @@ export class StationNav {
         .setText(String(count));
     };
     const top = (view: typeof counter) => view.paper.y - view.paper.displayHeight / 2 + 4;
-    write(this.orders, counts.orders, top(counter) + 17);
-    write(this.pickups, counts.pickups, top(counter) + (counts.orders ? 46 : 17));
-    write(this.prep, counts.prep, top(prep) + 18);
-    write(this.oven, counts.oven, top(oven) + 18);
+    write(this.orders, counts.orders, top(counter) + 13);
+    write(this.pickups, counts.pickups, top(counter) + (counts.orders ? 38 : 13));
+    write(this.prep, counts.prep, top(prep) + 13);
+    write(this.oven, counts.oven, top(oven) + 13);
+    write(this.finish, counts.finish, top(finish) + 13);
     this.oven.paper.setTexture((counts.go ? 'badge-go' : 'badge') satisfies ImageName);
   }
 
@@ -126,6 +140,6 @@ export class StationNav {
     const [top, height] = active ? [561, 90] : [567, 80];
     paper.setTexture(`station-${active ? 'on' : 'off'}`).setY(top - 4 + (height + 10) / 2);
     icon.setY(top + height * 0.38).setScale((ICONS[station].size * (active ? 1 : 0.9)) / PIXELS);
-    label.setY(top + height - 15).setFontSize(active ? 18 : 17);
+    label.setY(top + height - 15).setFontSize(active ? 16.5 : 16);
   }
 }
