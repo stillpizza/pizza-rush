@@ -1,22 +1,25 @@
 import type { GameObjects, Scene } from 'phaser';
-import { speaker } from '../sound';
 import { DoubleTap, Press } from '../core/doubleTap';
-import { FIELD, type Point } from '../core/flight';
+import type { Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
-import type { Round } from '../core/round';
+import type { Round, ToppingResult } from '../core/round';
 import { addImage, type ImageName } from '../images';
+import type { Bowls } from './Bowls';
 import type { onLayer } from './look';
-import { createTopping, PIZZA_SPOT, touchesPizza } from './pizza';
+import { createTopping, PIZZA_SPOT, TOPPING_SCALE, toppingSpot, touchesPizza } from './pizza';
 
-/** Ab hier beginnt unten die Arbeitsfläche: Topf, Ausrollbereich, Teigballenbox. */
-const TOP = FIELD.bottom;
 /** Mitte der Kelle, wenn sie im Topf steht. */
-const POT = { x: 48, y: 436 };
-const DOUGH_BOX = { x: 347, y: 434 };
-/** Grenzen mitten in den Lücken, damit kein Finger dazwischen ins Leere trifft. */
-const POT_EDGE = 92;
-const BOX_EDGE = 302;
-const LADLE_SIZE = [40, 30] as const;
+const POT = { x: 62, y: 136 };
+const DOUGH_BOX = { x: 330, y: 138 };
+/** Topf und Box stehen über dem Ausrollbereich, dazwischen ist nichts. */
+const AREA_TOP = 192;
+const POT_EDGE = 130;
+const BOX_EDGE = 262;
+/** Der Ausrollbereich mit etwas Rand für den Daumen. */
+const AREA = { left: 30, right: 364, bottom: 384 };
+const LADLE_SIZE = [48, 36] as const;
+const TOPPING_SIZE = [56, 56] as const;
+const GLIDE_MS = 150;
 
 interface DoughView {
   root: GameObjects.Container;
@@ -25,9 +28,16 @@ interface DoughView {
 }
 
 /** Was ein Finger gerade zieht. Die belegte Pizza bleibt liegen und lässt sich nur antippen. */
-type Grip = { kind: 'ladle' } | { kind: 'pizza' } | { kind: 'ball'; view: GameObjects.Container };
+type Grip =
+  | { kind: 'ladle' }
+  | { kind: 'pizza' }
+  | { kind: 'ball'; view: GameObjects.Container }
+  | { kind: Ingredient; view: GameObjects.Image };
 
-/** Die Arbeitsfläche: Teigballen holen, ausrollen, Sauce verteilen, Pizza belegen. */
+const isInArea = ({ x, y }: Point) =>
+  y >= AREA_TOP && y <= AREA.bottom && x >= AREA.left && x <= AREA.right;
+
+/** Die Arbeitsfläche: Teigballen holen, ausrollen, Sauce verteilen, aus den Schalen belegen. */
 export class WorkSurface {
   private readonly grips = new Map<number, Grip & { press: Press }>();
   private readonly doubleTap = new DoubleTap<Grip['kind']>();
@@ -38,24 +48,26 @@ export class WorkSurface {
     private readonly scene: Scene,
     private readonly round: Round,
     private readonly own: ReturnType<typeof onLayer>,
-    /** Das Geld reicht nicht für einen Boden. */
-    private readonly onBroke: () => void,
-    /** Doppeltipp auf die belegte Pizza. */
-    private readonly onPizza: () => void,
+    private readonly bowls: Bowls,
+    private readonly on: {
+      /** Das Geld reicht nicht für einen Boden. */
+      broke: () => void;
+      /** Doppeltipp auf die belegte Pizza. */
+      pizza: () => void;
+      /** Eine Zutat liegt auf der Pizza oder bleibt aus diesem Grund in der Schale. */
+      topping: (kind: Ingredient, result: ToppingResult, time: number) => void;
+    },
   ) {
     // Der Griff ragt nach rechts oben, die Mitte liegt in der Kelle.
     this.ladle = own(
-      scene.add.container(POT.x, POT.y, [addImage(scene, 'ladle', 14, -16)]).setDepth(5),
+      scene.add.container(POT.x, POT.y, [addImage(scene, 'ladle', 17, -19)]).setDepth(5),
     );
   }
 
-  /** Liefert true, wenn die Berührung auf der Arbeitsfläche beginnt. */
-  press({ pointerId: pointer, timeStamp }: PointerEvent, point: Point): boolean {
-    if (point.y < TOP) return false;
+  press({ pointerId: pointer, timeStamp }: PointerEvent, point: Point): void {
     const grip = this.gripAt(point);
     if (grip) this.grips.set(pointer, { ...grip, press: new Press(point, timeStamp) });
     this.move(pointer, point);
-    return true;
   }
 
   move(pointer: number, point: Point): void {
@@ -63,7 +75,7 @@ export class WorkSurface {
     if (!grip) return;
     const { x, y } = point;
     grip.press.move(point);
-    if (grip.kind === 'ball') grip.view.setPosition(x, y);
+    if ('view' in grip) grip.view.setPosition(x, y);
     if (grip.kind === 'ladle') {
       if (touchesPizza(this.ladle, point, LADLE_SIZE)) this.round.dough.addSauce();
       this.ladle.setPosition(x, y);
@@ -74,32 +86,28 @@ export class WorkSurface {
   release(pointer: number, point: Point | null): void {
     const grip = this.grips.get(pointer);
     if (!grip) return;
-    if (point && grip.kind === 'ladle') this.move(pointer, point);
+    if (point) this.move(pointer, point);
     this.grips.delete(pointer);
     const { kind, press } = grip;
     const twice = point !== null && press.isTap && this.doubleTap.tap(kind, press.time);
-    if (kind === 'pizza' && twice) this.onPizza();
-    if (grip.kind === 'ladle') {
-      if (twice && this.round.dough.addSauce()) this.ladle.setPosition(PIZZA_SPOT.x, PIZZA_SPOT.y);
-      this.glide(this.ladle, POT);
+    switch (kind) {
+      case 'pizza':
+        if (twice) this.on.pizza();
+        break;
+      case 'ladle':
+        if (twice && this.round.dough.addSauce())
+          this.ladle.setPosition(PIZZA_SPOT.x, PIZZA_SPOT.y);
+        this.glide(this.ladle, POT);
+        break;
+      case 'ball':
+        this.dropBall(grip.view, twice || (point !== null && isInArea(point)));
+        break;
+      default: {
+        const { view } = grip;
+        const wanted = twice || (point !== null && touchesPizza(point, point, TOPPING_SIZE));
+        this.dropTopping(kind, view, wanted ? press.time : null);
+      }
     }
-    if (grip.kind === 'ball') {
-      const inArea = point && point.y >= TOP && point.x > POT_EDGE && point.x <= BOX_EDGE;
-      const placed = inArea || twice ? this.round.placeDough() : null;
-      if (placed === 'broke') this.onBroke();
-      if (placed === 'placed') grip.view.destroy();
-      else this.glide(grip.view, DOUGH_BOX, () => grip.view.destroy());
-    }
-  }
-
-  /** Eine Zutat ist angekommen. Inzwischen kann die Pizza schon weg sein, dann passiert nichts. */
-  land(kind: Ingredient, index: number): void {
-    const { dough, lost, toppings } = this.round;
-    if (!this.dough || !dough.ready || lost || toppings[index] !== kind) return;
-    const { root } = this.dough;
-    root.add(createTopping(this.scene, kind, index));
-    speaker.play('land');
-    this.scene.tweens.add({ targets: root, scaleY: { from: 0.8, to: 1 }, duration: 110 });
   }
 
   releaseAll(): void {
@@ -122,28 +130,70 @@ export class WorkSurface {
     this.scene.tweens.add({ targets: root, scaleY: { from: 0.75, to: 1 }, duration: 100 });
   }
 
-  private gripAt({ x }: Point): Grip | null {
-    if (x > BOX_EDGE) {
-      const { root } = this.createDough(DOUGH_BOX);
-      return { kind: 'ball', view: root.setDepth(6) };
-    }
-    if (x <= POT_EDGE) {
-      if (this.holds('ladle')) return null;
+  private gripAt(point: Point): Grip | null {
+    const { x, y } = point;
+    const { dough, toppings, stock } = this.round;
+    if (y < AREA_TOP) {
+      if (x > BOX_EDGE) {
+        const { root } = this.createDough(DOUGH_BOX);
+        return { kind: 'ball', view: root.setDepth(6) };
+      }
+      if (x > POT_EDGE || this.holds('ladle')) return null;
       this.scene.tweens.killTweensOf(this.ladle);
       return { kind: 'ladle' };
     }
-    const { dough, toppings } = this.round;
-    if (dough.ready && toppings.length > 0) return { kind: 'pizza' };
-    dough.tap();
-    return null;
+    if (isInArea(point)) {
+      if (dough.ready && toppings.length > 0) return { kind: 'pizza' };
+      dough.tap();
+      return null;
+    }
+    const kind = this.bowls.at(point);
+    if (!kind || stock.count(kind) === 0) return null;
+    const view = this.own(addImage(this.scene, kind, x, y, TOPPING_SCALE).setDepth(6));
+    return { kind, view };
   }
 
   private holds(kind: Grip['kind']): boolean {
     return [...this.grips.values()].some((grip) => grip.kind === kind);
   }
 
-  private glide(target: GameObjects.Container, { x, y }: Point, onComplete?: () => void): void {
-    this.scene.tweens.add({ targets: target, x, y, duration: 150, onComplete });
+  private dropBall(view: GameObjects.Container, wanted: boolean): void {
+    const placed = wanted ? this.round.placeDough() : null;
+    if (placed === 'broke') this.on.broke();
+    if (placed === 'placed') view.destroy();
+    else this.glide(view, DOUGH_BOX, () => view.destroy());
+  }
+
+  /** @param time wann der Finger aufgesetzt hat, oder null, wenn er die Zutat daneben losließ */
+  private dropTopping(kind: Ingredient, view: GameObjects.Image, time: number | null): void {
+    const index = this.round.toppings.length;
+    const result = time === null ? null : this.round.addTopping(kind);
+    if (time !== null && result) this.on.topping(kind, result, time);
+    if (result !== 'placed') {
+      this.glide(view, this.bowls.centerOf(kind), () => view.destroy());
+      return;
+    }
+    const { x, y } = toppingSpot(index);
+    this.glide(view, { x: PIZZA_SPOT.x + x, y: PIZZA_SPOT.y + y }, () => {
+      view.destroy();
+      this.land(kind, index);
+    });
+  }
+
+  /** Inzwischen kann die Pizza schon im Ofen sein, dann passiert nichts. */
+  private land(kind: Ingredient, index: number): void {
+    if (!this.dough || this.round.toppings[index] !== kind) return;
+    const { root } = this.dough;
+    root.add(createTopping(this.scene, kind, index));
+    this.scene.tweens.add({ targets: root, scaleY: { from: 0.9, to: 1 }, duration: 110 });
+  }
+
+  private glide(
+    target: GameObjects.Container | GameObjects.Image,
+    { x, y }: Point,
+    onComplete?: () => void,
+  ): void {
+    this.scene.tweens.add({ targets: target, x, y, duration: GLIDE_MS, onComplete });
   }
 
   private createDough({ x, y }: Point): DoughView {

@@ -16,7 +16,7 @@ const STEP = 128.5;
 
 const ICONS: Record<Station, { name: ImageName; size: number; x: number }> = {
   counter: { name: 'icon-counter', size: 0.96, x: -18 },
-  prep: { name: 'pizza-raw', size: 0.38, x: -8 },
+  prep: { name: 'pizza-raw', size: 0.25, x: -8 },
   oven: { name: 'icon-oven', size: 0.96, x: -8 },
 };
 
@@ -37,11 +37,12 @@ interface Badge {
   label: GameObjects.Text;
 }
 
-/** Die drei Stationsknöpfe unten. Sie zeigen, wo etwas wartet. */
+/** Die drei Stationsknöpfe unten. Sie zeigen, wo etwas wartet. Beim Schneiden sind sie weg. */
 export class StationNav {
   /** Inhalt für Browser-Tests, etwa „orders:3 prep:1“. */
   badges = '';
   private shown = '';
+  private readonly layer: GameObjects.Layer;
   private readonly buttons: Record<
     Station,
     { paper: GameObjects.Image; icon: GameObjects.Image; label: GameObjects.Text }
@@ -55,7 +56,8 @@ export class StationNav {
     scene: Scene,
     private readonly round: Round,
   ) {
-    const own = onLayer(scene.add.layer().setDepth(10));
+    this.layer = scene.add.layer().setDepth(10);
+    const own = onLayer(this.layer);
     own(addImage(scene, 'nav', WIDTH / 2, (NAV_TOP + HEIGHT) / 2));
     const button = (station: Station) => ({
       paper: own(addImage(scene, 'station-off', navX(station), 0)),
@@ -74,6 +76,7 @@ export class StationNav {
   }
 
   stationAt({ x, y }: Point): Station | null {
+    if (this.round.cutting) return null;
     // Am Desktop gehören die Ränder neben dem Spielfeld zu keinem Knopf.
     if (y < TOUCH_TOP || x < 0 || x > WIDTH) return null;
     const index = Math.round((x - FIRST_X) / STEP);
@@ -82,6 +85,7 @@ export class StationNav {
 
   update(): void {
     const { round } = this;
+    this.layer.setVisible(!round.cutting);
     const { pizzas } = round.oven;
     const counts: Counts = {
       orders: round.queue.waiting.length,

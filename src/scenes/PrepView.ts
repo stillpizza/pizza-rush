@@ -1,12 +1,15 @@
 import type { GameObjects, Scene } from 'phaser';
+import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import type { Point } from '../core/flight';
-import type { BakeState, Round } from '../core/round';
+import type { Ingredient } from '../core/ingredients';
+import type { BakeState, Round, ToppingResult } from '../core/round';
 import { addImage } from '../images';
 import { WIDTH } from '../screen';
 import { t, type TextKey } from '../texts';
-import { AirSpace } from './AirSpace';
-import { addText, Button, onLayer, TEXT, TITLE_FONT, type ButtonLook } from './look';
-import { createPizza, dropPizza, PIZZA_SPOT, sendPizza } from './pizza';
+import { Bowls } from './Bowls';
+import { Button, onLayer, type ButtonLook } from './look';
+import { Notice } from './Notice';
+import { createPizza, PIZZA_SPOT, sendPizza } from './pizza';
 import { navX } from './StationNav';
 import { WorkSurface } from './WorkSurface';
 
@@ -16,66 +19,72 @@ const BUTTON: Record<BakeState, { look: ButtonLook; text: TextKey }> = {
   full: { look: 'off', text: 'prep.full' },
   noOrder: { look: 'off', text: 'prep.noOrder' },
 };
+const NOTICE = { x: PIZZA_SPOT.x, y: 250 };
 
-/** Zubereiten: oben fliegen die Zutaten, unten liegt die Arbeitsfläche. */
+/** Zubereiten: oben Sauce und Teig, in der Mitte die Pizza, darunter der Vorrat. */
 export class PrepView {
   readonly layer: GameObjects.Layer;
-  readonly button: Button;
-  private readonly air: AirSpace;
+  readonly bakeButton: Button;
+  readonly moreButton: Button;
+  readonly notice: Notice;
+  readonly bowls: Bowls;
   private readonly work: WorkSurface;
-  private readonly message: GameObjects.Text;
-  private lost = false;
+  /** Die Schale, die ein Doppeltipp zuletzt geleert hat, und wann. */
+  private emptied: { kind: Ingredient; time: number } | null = null;
 
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
-    /** Das Geld reicht nicht für einen Boden. */
-    onBroke: () => void,
+    private readonly on: {
+      /** Das Geld reicht nicht für einen Boden. */
+      broke: () => void;
+      /** Der Spieler will Zutaten schneiden. */
+      cut: () => void;
+    },
   ) {
     this.layer = scene.add.layer();
     const own = onLayer(this.layer);
-    own(addImage(scene, 'wall', WIDTH / 2, 233));
-    own(addImage(scene, 'worktop', WIDTH / 2, 462.5).setDepth(3));
-    this.air = new AirSpace(
-      scene,
-      round,
-      own,
-      () => this.showLost(),
-      (kind, index) => this.work.land(kind, index),
-    );
-    this.work = new WorkSurface(scene, round, own, onBroke, () => this.bake());
-    this.button = new Button(scene, PIZZA_SPOT.x, 521, 252);
-    own(this.button.root.setDepth(4));
-    this.message = own(
-      addText(scene, WIDTH / 2, 230, '', 44, TEXT.light)
-        .setFontFamily(TITLE_FONT.fontFamily)
-        .setStroke(TEXT.outline, 9)
-        .setDepth(7),
-    );
+    own(addImage(scene, 'worktop', WIDTH / 2, 315.5));
+    this.bowls = new Bowls(scene, own, round.stock, 'prep');
+    this.work = new WorkSurface(scene, round, own, this.bowls, {
+      broke: on.broke,
+      pizza: () => this.bake(),
+      topping: (kind, result, time) => this.showTopping(kind, result, time),
+    });
+    this.moreButton = new Button(scene, 104, 521, 176);
+    this.bakeButton = new Button(scene, 292, 521, 170);
+    own(this.moreButton.root.setDepth(4));
+    own(this.bakeButton.root.setDepth(4));
+    this.notice = new Notice(scene, own);
   }
 
-  /** Was ein Tipp an dieser Stelle bewirkt. Alles andere ist Ziehen oder Wischen. */
-  tapAt({ x, y }: Point): (() => void) | null {
-    return this.button.contains(x, y) ? () => this.bake() : null;
+  /** Was ein Tipp an dieser Stelle bewirkt. Alles andere ist Ziehen oder Doppeltippen. */
+  tapAt(point: Point, time: number): (() => void) | null {
+    const { x, y } = point;
+    if (this.bakeButton.contains(x, y)) return () => this.bake();
+    if (this.moreButton.contains(x, y)) return this.on.cut;
+    const kind = this.bowls.at(point);
+    if (!kind || this.round.stock.count(kind) > 0) return null;
+    // Wer die letzte Portion auflegt, tippt leicht einmal zu viel.
+    const { emptied } = this;
+    if (emptied?.kind === kind && time - emptied.time <= DOUBLE_TAP_MS) return null;
+    return this.on.cut;
   }
 
   press(event: PointerEvent, point: Point): void {
-    if (!this.work.press(event, point)) this.air.press(event, point);
+    this.work.press(event, point);
   }
 
   move(pointer: number, point: Point): void {
     this.work.move(pointer, point);
-    this.air.move(pointer, point);
   }
 
   release(pointer: number, point: Point | null): void {
     this.work.release(pointer, point);
-    this.air.release(pointer, point);
   }
 
   releaseAll(): void {
     this.work.releaseAll();
-    this.air.releaseAll();
   }
 
   bake(): void {
@@ -85,22 +94,14 @@ export class PrepView {
 
   update(): void {
     const { look, text } = BUTTON[this.round.bakeState];
-    this.button.show(look, t(text));
-    if (this.lost && !this.round.lost) {
-      this.lost = false;
-      this.message.setText('');
-    }
-    this.air.update();
+    this.bakeButton.show(look, t(text));
+    this.moreButton.show(this.round.short ? 'yellow' : 'light', t('prep.more'));
+    this.bowls.update();
     this.work.update();
   }
 
-  private showLost(): void {
-    const { lost, toppings } = this.round;
-    if (!lost || this.lost) return;
-    this.lost = true;
-    this.message.setText(t(`prep.${lost}`));
-    const { root } = createPizza(this.scene, toppings);
-    this.layer.add(root.setDepth(6));
-    dropPizza(this.scene, root);
+  private showTopping(kind: Ingredient, result: ToppingResult, time: number): void {
+    if (result === 'placed' && this.round.stock.count(kind) === 0) this.emptied = { kind, time };
+    if (result !== 'placed' && result !== 'empty') this.notice.show(t(`topping.${result}`), NOTICE);
   }
 }

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   accept,
+  addToppings,
   at,
   bake,
   doubleTap,
@@ -9,14 +10,14 @@ import {
   expectState,
   goTo,
   makeDough,
-  readState,
+  POT,
   ROLL_AREA,
   skip,
-  slice,
   SLOTS,
   start,
   strokeAtOnce,
   tap,
+  times,
   TWO_TOMATOES_ONE_CHEESE as order,
   type Point,
 } from './game';
@@ -30,16 +31,8 @@ test('Boden und Zutaten kosten, der Betrag steht kurz unter dem Konto', async ({
   await expectState(page, 'change', /^−2\s\$$/);
   await expectState(page, 'money', '18');
   await expectState(page, 'change', '');
-  await strokeAtOnce(page, [
-    [ROLL_AREA],
-    [ROLL_AREA],
-    [ROLL_AREA],
-    [
-      [46, 440],
-      [197, 441],
-    ],
-  ]);
-  await slice(page, ['tomato', 'cheese', 'tomato']);
+  await strokeAtOnce(page, [[ROLL_AREA], [ROLL_AREA], [ROLL_AREA], [POT, ROLL_AREA]]);
+  await addToppings(page, ['tomato', 'cheese', 'tomato']);
   await expectState(page, 'money', '15');
 });
 
@@ -52,8 +45,8 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await start(page, { order });
   await accept(page);
   await accept(page);
-  await bake(page, Array<undefined>(8).fill(undefined));
-  await bake(page, Array<undefined>(7).fill(undefined));
+  await bake(page, [...times('tomato', 4), ...times('cheese', 4)]);
+  await bake(page, [...times('mushroom', 4), ...times('bacon', 3)]);
   await expectState(page, 'money', '1');
 
   // Für einen Boden reicht es nicht mehr: Der Ballen kehrt in die Box zurück.
@@ -87,7 +80,6 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await expectState(page, 'over', '');
   await tap(page, SLOTS[1]!);
   await expectState(page, 'over', 'sold:0');
-  await expectState(page, 'flying', '');
   await expectState(page, 'early', 'ignored');
   await page.waitForTimeout(700);
   await page.screenshot({ path: info.outputPath('vorbei.png') });
@@ -134,25 +126,7 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await expectState(page, 'waiting', '1');
   await goTo(page, 'prep');
   await makeDough(page);
-  await slice(page, [undefined]);
+  await expectState(page, 'signs', '4 4 4 4');
+  await addToppings(page, ['cheese']);
   await expectState(page, 'money', '17');
-});
-
-test('überladen mit dem letzten Geld: erst der Hinweis, dann ist Schluss', async ({ page }) => {
-  test.slow();
-  await start(page, { order });
-  await goTo(page, 'prep');
-  for (const rest of [9, -2]) {
-    await makeDough(page);
-    await slice(page, Array<undefined>(8).fill(undefined));
-    // Die 9. Zutat ist eine zu viel.
-    await expect(async () => {
-      if ((await readState(page, 'lost')) === '') await slice(page, [undefined]);
-      await expectState(page, 'lost', 'overloaded', 500);
-    }).toPass({ timeout: 20_000 });
-    await expectState(page, 'money', String(rest));
-    await expectState(page, 'over', '');
-    await expectState(page, 'lost', '');
-  }
-  await expectState(page, 'over', 'sold:0');
 });

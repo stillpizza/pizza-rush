@@ -2,19 +2,20 @@ import type { GameObjects, Scene } from 'phaser';
 import type { Round } from '../core/round';
 import { addImage, type ImageName } from '../images';
 import { dollars } from '../texts';
-import { addText, TEXT } from './look';
+import { addText, onLayer, TEXT } from './look';
 
 const PLACE = { x: 35, y: 36, width: 52 };
 const CHANGE_Y = 69;
 const IDLE: ImageName = 'money';
 const CHANGE_MS = 900;
 
-/** Das Konto oben links. Darunter steht kurz, was sich geändert hat. */
+/** Das Konto oben links, außer beim Schneiden. Darunter steht kurz, was sich geändert hat. */
 export class MoneyView {
   /** Betrag, der gerade unter dem Konto steht, für Browser-Tests. */
   change = '';
   /** Ist das Konto gerade rot hervorgehoben? */
   alarmed = false;
+  private readonly layer: GameObjects.Layer;
   private readonly paper: GameObjects.Image;
   private readonly amount: GameObjects.Text;
   private readonly delta: GameObjects.Text;
@@ -26,13 +27,16 @@ export class MoneyView {
   ) {
     const { x, y } = PLACE;
     this.shown = round.money;
-    this.paper = addImage(scene, IDLE, x, y).setDepth(12);
-    this.amount = addText(scene, x, y, '', 19, TEXT.yellow).setDepth(12);
-    this.delta = addText(scene, x, CHANGE_Y, '', 17, TEXT.goodLight).setDepth(12);
+    this.layer = scene.add.layer().setDepth(12);
+    const own = onLayer(this.layer);
+    this.paper = own(addImage(scene, IDLE, x, y));
+    this.amount = own(addText(scene, x, y, '', 19, TEXT.yellow));
+    this.delta = own(addText(scene, x, CHANGE_Y, '', 17, TEXT.goodLight));
     this.write();
   }
 
   update(): void {
+    this.layer.setVisible(!this.round.cutting);
     const change = this.round.money - this.shown;
     if (change === 0) return;
     this.shown = this.round.money;

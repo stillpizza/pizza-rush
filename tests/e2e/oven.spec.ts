@@ -1,6 +1,7 @@
 import { test } from '@playwright/test';
 import {
   accept,
+  addToppings,
   bake,
   BAKE,
   doubleTap,
@@ -9,7 +10,6 @@ import {
   makeDough,
   ROLL_AREA,
   skip,
-  slice,
   SLOTS,
   start,
   strokeAtOnce,
@@ -36,7 +36,7 @@ test.describe('In den Ofen', () => {
     await page.waitForTimeout(100);
     await expectState(page, 'oven', '');
     await expectState(page, 'dough', '3');
-    await slice(page, [undefined]);
+    await addToppings(page, ['cheese']);
     await expectState(page, 'bake', 'red: In den Ofen');
     await tap(page, BAKE);
     await expectState(page, 'oven', '0:1:raw');
@@ -44,7 +44,7 @@ test.describe('In den Ofen', () => {
     await expectState(page, 'toppings', '0');
     await expectState(page, 'station', 'prep');
     await makeDough(page);
-    await slice(page, [undefined]);
+    await addToppings(page, ['cheese']);
     await page.keyboard.press('Space');
     await expectState(page, 'oven', /^0:1:\w+ 1:2:raw$/);
   });
@@ -60,7 +60,7 @@ test.describe('In den Ofen', () => {
     await doubleTap(page, ROLL_AREA, hasTouch);
     await page.waitForTimeout(100);
     await expectState(page, 'oven', '');
-    await slice(page, [undefined]);
+    await addToppings(page, ['cheese']);
     await strokeAtOnce(page, [[ROLL_AREA]]);
     await page.waitForTimeout(500);
     await expectState(page, 'oven', '');
@@ -74,7 +74,7 @@ test.describe('In den Ofen', () => {
     for (let i = 0; i < 4; i++) await accept(page);
     for (let i = 0; i < 3; i++) await bake(page);
     await makeDough(page);
-    await slice(page, [undefined]);
+    await addToppings(page, ['cheese']);
     await expectState(page, 'bake', 'off: Ofen ist voll');
     await tap(page, BAKE);
     await page.waitForTimeout(100);

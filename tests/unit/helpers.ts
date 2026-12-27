@@ -1,6 +1,6 @@
 import { FULL_TAPS, type Dough } from '../../src/core/dough';
 import { positionOf, type Flying, type FlyingKind } from '../../src/core/flight';
-import type { Ingredient } from '../../src/core/ingredients';
+import { INGREDIENTS, type Ingredient } from '../../src/core/ingredients';
 import type { Order } from '../../src/core/order';
 import { STAGE_MS, STAGES, type Stage } from '../../src/core/oven';
 import type { Round, Slice } from '../../src/core/round';
@@ -30,14 +30,43 @@ export function giveDough(round: Round): Round {
 
 /** Eine Zutat, die gerade gut sichtbar an ihrem höchsten Punkt steht. */
 export function flying(kind: FlyingKind, x = 100): Flying {
-  return { id: -x, kind, startX: x, speedX: 0, speedY: 0.27, spin: 0, duration: 2000, age: 1000 };
+  return { id: -x, kind, startX: x, speedX: 0, speedY: 0.417, spin: 0, duration: 2000, age: 1000 };
 }
+
+/** Dort steht sie. */
+export const SPOT = positionOf(flying('tomato'));
 
 /** Lässt diese Zutaten fliegen und wischt quer durch alle. */
 export function sliceThrough(round: Round, kinds: readonly FlyingKind[]): Slice[] {
   round.flying = kinds.map((kind, i) => flying(kind, 60 + i * 20));
-  const { y } = positionOf(round.flying[0]!);
-  return round.slice({ x: 0, y }, { x: 390, y });
+  return round.slice({ x: 0, y: SPOT.y }, { x: 390, y: SPOT.y });
+}
+
+/** Wie viele Portionen in den Schalen liegen. */
+export function portions({ stock }: Round) {
+  return Object.fromEntries(INGREDIENTS.map((kind) => [kind, stock.count(kind)])) as Record<
+    Ingredient,
+    number
+  >;
+}
+
+/** Füllt oder leert Schalen auf diese Zahl. */
+export function fill({ stock }: Round, wanted: Partial<Record<Ingredient, number>>): void {
+  for (const kind of INGREDIENTS) {
+    const count = wanted[kind];
+    if (count === undefined) continue;
+    while (stock.take(kind));
+    stock.add(kind, count);
+  }
+}
+
+/** Legt diese Zutaten aus vollen Schalen auf die Pizza. */
+export function addToppings(round: Round, kinds: readonly Ingredient[]): void {
+  for (const kind of kinds) {
+    fill(round, { [kind]: 8 });
+    const result = round.addTopping(kind);
+    if (result !== 'placed') throw new Error(`Bleibt in der Schale: ${result}`);
+  }
 }
 
 /** Hängt einen Zettel mit dieser Bestellung auf. Der Kunde ist gerade erst gekommen. */

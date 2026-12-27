@@ -2,9 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   accept,
   bake,
+  DOUGH_BOX,
   goTo,
   skip,
   start,
+  startCutting,
   strokeAtOnce,
   takeOut,
   tap as press,
@@ -14,7 +16,7 @@ import {
 import { openGame } from './open';
 import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
 
-const SOUND_COUNT = '22';
+const SOUND_COUNT = '23';
 
 const expectState = (page: Page, name: string, value: string | RegExp) =>
   expect(page.locator('html')).toHaveAttribute(`data-${name}`, value);
@@ -34,8 +36,8 @@ const tapMusicSwitch = (page: Page, hasTouch: boolean) => tap(page, 291, 598, ha
 async function placeDough(page: Page, hasTouch: boolean): Promise<void> {
   await page.keyboard.press('2');
   await expectState(page, 'station', 'prep');
-  await tap(page, 347, 436, hasTouch);
-  await tap(page, 347, 436, hasTouch);
+  await tap(page, ...DOUGH_BOX, hasTouch);
+  await tap(page, ...DOUGH_BOX, hasTouch);
   await expectState(page, 'dough', '0');
 }
 
@@ -77,8 +79,7 @@ test('ein langer Wisch ist zu hören, ein kurzer nicht', async ({ page }) => {
   await openGame(page);
   await page.keyboard.press('Space');
   await expectState(page, 'scene', 'play');
-  await page.keyboard.press('2');
-  await expectState(page, 'station', 'prep');
+  await startCutting(page);
   // Direkt unter der Kopfzeile fliegt nichts. In einem Schritt, denn mit Pausen wären es mehrere Wische.
   const swipe = (length: number) =>
     strokeAtOnce(page, [
@@ -104,8 +105,7 @@ test('eine perfekte Pizza klingt vom Zettel bis zur Kasse', async ({ page }) => 
   await expectState(
     page,
     'sounds',
-    // Eine Zutat landet manchmal erst nach dem nächsten Schnitt.
-    /^accept place tap1 tap2 tap3 sauce tomato( land)* cheese( land)* tomato( land)* oven ready out tip$/,
+    'accept place tap1 tap2 tap3 sauce topping topping topping oven ready out tip',
   );
 });
 

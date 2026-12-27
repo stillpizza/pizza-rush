@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { Queue } from '../../src/core/customers';
 import { Thrower, type FlyingKind } from '../../src/core/flight';
+import { INGREDIENTS, type Ingredient } from '../../src/core/ingredients';
 import type { Order } from '../../src/core/order';
 import { deriveRandom } from '../../src/core/random';
 import { openGame } from './open';
@@ -12,10 +13,19 @@ export const FIELD_SIZE = [393, 659] as const;
 export const STATION = { counter: [68, 610], prep: [196, 610], oven: [325, 610] } as const;
 export const ACCEPT = [99, 519] as const;
 export const COLLECT = [294, 519] as const;
-export const POT = [46, 440] as const;
-export const ROLL_AREA = [197, 441] as const;
-export const DOUGH_BOX = [347, 436] as const;
-export const BAKE = [197, 521] as const;
+export const POT = [62, 136] as const;
+export const ROLL_AREA = [197, 286] as const;
+export const DOUGH_BOX = [330, 138] as const;
+export const BOWL: Record<Ingredient, Point> = {
+  mushroom: [51, 425],
+  tomato: [148, 425],
+  cheese: [245, 425],
+  bacon: [342, 425],
+};
+export const MORE = [104, 521] as const;
+export const BAKE = [292, 521] as const;
+/** „Fertig“ beim Schneiden. */
+export const DONE = [341, 604] as const;
 export const SLOTS: readonly Point[] = [
   [168, 436],
   [110, 312],
@@ -49,7 +59,8 @@ function findSeed(fits: (random: () => number) => boolean): number {
 function firstThrown(random: () => number, count: number): FlyingKind[] {
   const thrower = new Thrower(random);
   const kinds: FlyingKind[] = [];
-  while (kinds.length < count) kinds.push(...thrower.advance(50).map((item) => item.kind));
+  while (kinds.length < count)
+    kinds.push(...thrower.advance(50, INGREDIENTS).map((item) => item.kind));
   return kinds;
 }
 
@@ -172,6 +183,34 @@ export async function makeDough(page: Page): Promise<void> {
   await expectState(page, 'sauce', 'true');
 }
 
+export const times = (kind: Ingredient, count: number) => Array<Ingredient>(count).fill(kind);
+
+/** Zieht diese Zutaten aus ihren Schalen auf den Boden. */
+export async function addToppings(page: Page, kinds: readonly Ingredient[]): Promise<void> {
+  const before = Number(await readState(page, 'toppings'));
+  await strokeAtOnce(
+    page,
+    kinds.map((kind) => [BOWL[kind], ROLL_AREA]),
+  );
+  await expectState(page, 'toppings', String(before + kinds.length));
+}
+
+/** Geht zum Schneiden. */
+export async function startCutting(page: Page): Promise<void> {
+  await goTo(page, 'prep');
+  await tap(page, MORE);
+  await expectState(page, 'cutting', 'true');
+}
+
+/** Vorrat je Zutat und insgesamt. */
+export async function readStock(page: Page) {
+  const stock = Object.fromEntries(
+    (await readState(page, 'stock')).split(' ').map((entry) => entry.split(':')),
+  ) as Record<Ingredient, string>;
+  const counts = INGREDIENTS.map((kind) => Number(stock[kind]));
+  return { ...stock, total: counts.reduce((sum, count) => sum + count, 0) };
+}
+
 /**
  * Wartet, bis eine passende Zutat gut sichtbar ist, und liefert ihren Ort. Auf Wunsch wischt sie im
  * selben Schritt hindurch, von `from` oder von dicht daneben: Bis zu einem zweiten Aufruf wäre die Zutat
@@ -203,7 +242,7 @@ export async function waitForFlying(
             const [, name, left, top] = entry.split(':');
             if (!name || (kind ? name !== kind : name === 'mold')) continue;
             const [x, y] = [Number(left), Number(top)];
-            if (y <= 120 || y >= 350) continue;
+            if (y <= 120 || y >= 500) continue;
             // Der Wisch darf nichts anderes treffen, das dicht daneben fliegt.
             const crowded = entries.some((other) => {
               const [, , otherX, otherY] = other.split(':');
@@ -231,15 +270,6 @@ export async function waitForFlying(
 export const sliceNext = (page: Page, kind?: FlyingKind) =>
   waitForFlying(page, kind, { swipe: true });
 
-/** Belegt den Boden mit so vielen Zutaten. */
-export async function slice(page: Page, kinds: readonly (FlyingKind | undefined)[]): Promise<void> {
-  for (const kind of kinds) {
-    const before = Number(await readState(page, 'toppings'));
-    await sliceNext(page, kind);
-    await expectState(page, 'toppings', String(before + 1));
-  }
-}
-
 /** Nimmt die Bestellung des vordersten Kunden an. Ist noch keiner da, vergeht die Zeit bis zum nächsten. */
 export async function accept(page: Page): Promise<void> {
   await goTo(page, 'counter');
@@ -251,13 +281,10 @@ export async function accept(page: Page): Promise<void> {
 }
 
 /** Belegt eine Pizza für die Bestellung, die gerade dran ist, und bringt sie in den Ofen. */
-export async function bake(
-  page: Page,
-  kinds: readonly (FlyingKind | undefined)[] = [undefined],
-): Promise<void> {
+export async function bake(page: Page, kinds: readonly Ingredient[] = ['cheese']): Promise<void> {
   await goTo(page, 'prep');
   await makeDough(page);
-  await slice(page, kinds);
+  await addToppings(page, kinds);
   const before = await readState(page, 'oven');
   await tap(page, BAKE);
   await expectState(page, 'oven', new RegExp(`^${before}.*:raw`));

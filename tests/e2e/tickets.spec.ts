@@ -1,15 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { test } from '@playwright/test';
 import {
   accept,
+  addToppings,
   bake,
   BAKE,
   COLLECT,
   expectState,
   goTo,
   makeDough,
-  readState,
-  sliceNext,
-  slice,
   SLOTS,
   start,
   STATION,
@@ -17,7 +15,6 @@ import {
   tap,
   ticketAt,
   TWO_TOMATOES_ONE_CHEESE as order,
-  waitForFlying,
 } from './game';
 
 test('Nummern laufen weiter, die älteste Bestellung hängt links', async ({ page }) => {
@@ -43,9 +40,9 @@ test('nur beim Zubereiten zählt der Zettel mit, der gerade dran ist', async ({ 
   await goTo(page, 'prep');
   await expectState(page, 'tickets', '1:happy:tomato:0/2,cheese:0/1 2:happy');
   await makeDough(page);
-  await slice(page, ['tomato']);
+  await addToppings(page, ['tomato']);
   await expectState(page, 'tickets', /^1:happy:tomato:1\/2,cheese:0\/1 /);
-  await slice(page, ['tomato', 'cheese', 'cheese', 'bacon']);
+  await addToppings(page, ['tomato', 'cheese', 'cheese', 'bacon']);
   await expectState(page, 'tickets', /^1:happy:tomato:2\/2,cheese:2\/1,bacon:1\/0 /);
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('zettel.png') });
@@ -91,42 +88,11 @@ test('Details öffnen sich per Tipp, die nächste Berührung schließt sie nur',
   await expectState(page, 'station', 'prep');
 });
 
-test('ein Wisch ab dem Zettel schneidet und öffnet nichts', async ({ page }) => {
-  await start(page, { order });
-  await accept(page);
-  await goTo(page, 'prep');
-  await makeDough(page);
-  await waitForFlying(page, 'tomato', { swipe: true, from: ticketAt(0) });
-  await expect.poll(async () => Number(await readState(page, 'toppings'))).toBeGreaterThan(0);
-  await page.waitForTimeout(100);
-  await expectState(page, 'details', '');
-});
-
-test('nach dem Überladen beginnt dieselbe Bestellung wieder bei 0', async ({ page }, info) => {
-  test.slow();
-  await start(page, { order });
-  await accept(page);
-  await goTo(page, 'prep');
-  await makeDough(page);
-  await slice(page, Array<undefined>(8).fill(undefined));
-  await expectState(page, 'lost', '');
-  await sliceNext(page);
-  await expectState(page, 'lost', 'overloaded');
-  await expectState(page, 'dough', '');
-  await expectState(page, 'flying', '');
-  await page.waitForTimeout(150);
-  await page.screenshot({ path: info.outputPath('ueberladen.png') });
-  await expectState(page, 'lost', '');
-  await expectState(page, 'tickets', '1:happy:tomato:0/2,cheese:0/1');
-  await makeDough(page);
-  await slice(page, [undefined]);
-});
-
 test('ein Boden auf Vorrat gehört der nächsten angenommenen Bestellung', async ({ page }) => {
   await start(page, { order });
   await goTo(page, 'prep');
   await makeDough(page);
-  await slice(page, ['tomato']);
+  await addToppings(page, ['tomato']);
   await expectState(page, 'bake', 'off: Erst eine Bestellung annehmen');
   await tap(page, BAKE);
   await page.waitForTimeout(100);
