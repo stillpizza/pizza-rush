@@ -316,7 +316,7 @@ export function maleHaufen(stuecke, spaeneOben, n) {
 
 // ---------- Bild ----------
 /** Wie viel Käse liegen bleibt: Schwelle, Dicke, und wie sehr Zutaten herausragen. */
-const DECKE = [null, { ab: 0.505, dick: 2.4, ragt: 0.12, sicht: 0.2 }, { ab: 0.4, dick: 3.4, ragt: 0.092, sicht: 0.36 }, { ab: 0.265, dick: 4.4, ragt: 0.09, sicht: 0.55 }, { ab: 0.235, dick: 5, ragt: 0.082, sicht: 0.5 }];
+const DECKE = [null, { ab: 0.505, dick: 2.4, ragt: 0.12, sicht: 0.2 }, { ab: 0.37, dick: 3.4, ragt: 0.092, sicht: 0.36 }, { ab: 0.265, dick: 4.4, ragt: 0.09, sicht: 0.55 }, { ab: 0.235, dick: 5, ragt: 0.082, sicht: 0.5 }];
 
 /**
  * @param n Breite der quadratischen Fläche in Bildpunkten
