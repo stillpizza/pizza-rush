@@ -16,10 +16,10 @@ test('die erste Berührung öffnet mit Musik, die zweite startet das Spiel', asy
   hasTouch,
 }, info) => {
   const { width, height } = page.viewportSize()!;
-  const scale = Math.min(width / 390, height / 844);
+  const scale = Math.min(width / 393, height / 659);
   /** Ohne die Seite auszulesen, aus demselben Grund wie oben. */
   const tap = (x: number, y: number) => {
-    const point = [width / 2 + (x - 195) * scale, height / 2 + (y - 422) * scale] as const;
+    const point = [width / 2 + (x - 196.5) * scale, height / 2 + (y - 329.5) * scale] as const;
     return hasTouch ? page.touchscreen.tap(...point) : page.mouse.click(...point);
   };
   await recordTracks(page);
@@ -27,7 +27,7 @@ test('die erste Berührung öffnet mit Musik, die zweite startet das Spiel', asy
   await page.waitForTimeout(1500);
 
   // Auch dort, wo gleich der Musikschalter erscheint, öffnet die Berührung nur.
-  await tap(195, 604);
+  await tap(291, 598);
   await expectState(page, 'scene', 'start');
   await expectState(page, 'music', 'on');
   await expectState(page, 'audio', 'running');

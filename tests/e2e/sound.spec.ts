@@ -1,8 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+  accept,
+  bake,
+  goTo,
+  skip,
+  start,
+  strokeAtOnce,
+  takeOut,
+  tap as press,
+  COLLECT,
+  TWO_TOMATOES_ONE_CHEESE,
+} from './game';
 import { openGame } from './open';
 import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
 
-const SOUND_COUNT = '20';
+const SOUND_COUNT = '22';
 
 const expectState = (page: Page, name: string, value: string | RegExp) =>
   expect(page.locator('html')).toHaveAttribute(`data-${name}`, value);
@@ -10,13 +22,22 @@ const expectState = (page: Page, name: string, value: string | RegExp) =>
 /** Tippt mit Finger oder Maus auf einen Punkt im Spielfeld. */
 async function tap(page: Page, x: number, y: number, hasTouch: boolean): Promise<void> {
   const box = (await page.locator('canvas').boundingBox())!;
-  const point = [box.x + (x / 390) * box.width, box.y + (y / 844) * box.height] as const;
+  const point = [box.x + (x / 393) * box.width, box.y + (y / 659) * box.height] as const;
   if (hasTouch) await page.touchscreen.tap(...point);
   else await page.mouse.click(...point);
 }
 
-const tapSwitch = (page: Page, hasTouch: boolean) => tap(page, 195, 540, hasTouch);
-const tapMusicSwitch = (page: Page, hasTouch: boolean) => tap(page, 195, 604, hasTouch);
+const tapSwitch = (page: Page, hasTouch: boolean) => tap(page, 103, 598, hasTouch);
+const tapMusicSwitch = (page: Page, hasTouch: boolean) => tap(page, 291, 598, hasTouch);
+
+/** Legt an der Arbeitsfläche einen Teigballen per Doppeltipp ab. */
+async function placeDough(page: Page, hasTouch: boolean): Promise<void> {
+  await page.keyboard.press('2');
+  await expectState(page, 'station', 'prep');
+  await tap(page, 347, 436, hasTouch);
+  await tap(page, 347, 436, hasTouch);
+  await expectState(page, 'dough', '0');
+}
 
 /** Tut so, als wäre das Spiel verdeckt oder wieder zu sehen. */
 const setHidden = (page: Page, hidden: boolean) =>
@@ -40,10 +61,7 @@ test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async (
   await expectState(page, 'sound', 'off');
   await page.keyboard.press('Space');
   await expectState(page, 'scene', 'play');
-  // Ein Teigballen per Doppeltipp, ohne Ton.
-  await tap(page, 336, 772, hasTouch);
-  await tap(page, 336, 772, hasTouch);
-  await expectState(page, 'dough', '0');
+  await placeDough(page, hasTouch);
   await expect(page.locator('html')).not.toHaveAttribute('data-sounds');
 
   await openGame(page, () => page.reload());
@@ -51,8 +69,7 @@ test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async (
   await expectState(page, 'sound', 'on');
   await page.keyboard.press('Space');
   await expectState(page, 'scene', 'play');
-  await tap(page, 336, 772, hasTouch);
-  await tap(page, 336, 772, hasTouch);
+  await placeDough(page, hasTouch);
   await expectState(page, 'sounds', 'place');
 });
 
@@ -60,19 +77,49 @@ test('ein langer Wisch ist zu hören, ein kurzer nicht', async ({ page }) => {
   await openGame(page);
   await page.keyboard.press('Space');
   await expectState(page, 'scene', 'play');
-  const box = (await page.locator('canvas').boundingBox())!;
-  const swipe = async (length: number) => {
-    // Direkt unter der Kopfzeile fliegt nichts.
-    const y = box.y + (170 / 844) * box.height;
-    await page.mouse.move(box.x + 0.1 * box.width, y);
-    await page.mouse.down();
-    await page.mouse.move(box.x + (0.1 + length / 390) * box.width, y, { steps: 4 });
-    await page.mouse.up();
-  };
+  await page.keyboard.press('2');
+  await expectState(page, 'station', 'prep');
+  // Direkt unter der Kopfzeile fliegt nichts. In einem Schritt, denn mit Pausen wären es mehrere Wische.
+  const swipe = (length: number) =>
+    strokeAtOnce(page, [
+      [
+        [40, 84],
+        [40 + length, 84],
+      ],
+    ]);
   await swipe(30);
   await expect(page.locator('html')).not.toHaveAttribute('data-sounds');
   await swipe(200);
   await expectState(page, 'sounds', 'whoosh');
+});
+
+test('eine perfekte Pizza klingt vom Zettel bis zur Kasse', async ({ page }) => {
+  test.slow();
+  await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
+  await accept(page);
+  await bake(page, ['tomato', 'cheese', 'tomato']);
+  await takeOut(page, 0, 'classic');
+  await goTo(page, 'counter');
+  await press(page, COLLECT);
+  await expectState(
+    page,
+    'sounds',
+    // Eine Zutat landet manchmal erst nach dem nächsten Schnitt.
+    /^accept place tap1 tap2 tap3 sauce tomato( land)* cheese( land)* tomato( land)* oven ready out tip$/,
+  );
+});
+
+test('die Ofenglocke läutet auch am Tresen, und das Verbrennen ist zu hören', async ({ page }) => {
+  await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
+  await accept(page);
+  await bake(page);
+  await goTo(page, 'counter');
+  await skip(page, 7);
+  await expectState(page, 'sounds', / oven$/);
+  await skip(page, 6);
+  await expectState(page, 'sounds', / oven ready$/);
+  await skip(page, 14);
+  await expectState(page, 'sounds', / oven ready burnt$/);
 });
 
 test('Ausschalten lässt auch laufende Klänge sofort verstummen', async ({ page, hasTouch }) => {
@@ -138,8 +185,7 @@ test('Musik und Geräusche lassen sich getrennt ausschalten', async ({ page, has
   await page.keyboard.press('Space');
   await expectState(page, 'scene', 'play');
   await expectState(page, 'track', 'silent');
-  await tap(page, 336, 772, hasTouch);
-  await tap(page, 336, 772, hasTouch);
+  await placeDough(page, hasTouch);
   await expectState(page, 'sounds', 'place');
   expect(await readTracks(page)).toEqual([]);
 

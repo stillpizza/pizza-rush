@@ -1,13 +1,25 @@
 import { FULL_TAPS, type Dough } from '../../src/core/dough';
 import { positionOf, type Flying, type FlyingKind } from '../../src/core/flight';
 import type { Ingredient } from '../../src/core/ingredients';
+import type { Order } from '../../src/core/order';
+import { STAGE_MS, STAGES, type Stage } from '../../src/core/oven';
 import type { Round, Slice } from '../../src/core/round';
+
+export const TWO_TOMATOES_ONE_CHEESE: Order = {
+  items: [
+    { kind: 'tomato', count: 2 },
+    { kind: 'cheese', count: 1 },
+  ],
+  stage: 'classic',
+};
+/** Belag, der genau zu dieser Bestellung passt. */
+export const FITTING: readonly Ingredient[] = ['tomato', 'cheese', 'tomato'];
 
 export function rollOut(dough: Dough, taps = FULL_TAPS): void {
   for (let i = 0; i < taps; i++) dough.tap();
 }
 
-/** Legt einen fertigen Boden mit Sauce in den Ausrollbereich. */
+/** Legt einen fertigen Boden mit Sauce in den Ausrollbereich, ohne dass er etwas kostet. */
 export function giveDough(round: Round): Round {
   round.dough.place();
   rollOut(round.dough);
@@ -18,7 +30,7 @@ export function giveDough(round: Round): Round {
 
 /** Eine Zutat, die gerade gut sichtbar an ihrem höchsten Punkt steht. */
 export function flying(kind: FlyingKind, x = 100): Flying {
-  return { id: -x, kind, startX: x, speedX: 0, speedY: 0.5, spin: 0, duration: 2500, age: 1250 };
+  return { id: -x, kind, startX: x, speedX: 0, speedY: 0.27, spin: 0, duration: 2000, age: 1000 };
 }
 
 /** Lässt diese Zutaten fliegen und wischt quer durch alle. */
@@ -28,11 +40,28 @@ export function sliceThrough(round: Round, kinds: readonly FlyingKind[]): Slice[
   return round.slice({ x: 0, y }, { x: 390, y });
 }
 
-/** Schiebt eine Pizza mit diesen Zutaten in den Ofen, ohne dass Zeit vergeht. */
-export function bakeNext(round: Round, toppings: readonly Ingredient[] = ['tomato']) {
+/** Hängt einen Zettel mit dieser Bestellung auf. Der Kunde ist gerade erst gekommen. */
+export function hang(round: Round, order = TWO_TOMATOES_ONE_CHEESE) {
+  return round.rail.hang({ id: -1, look: 0, order, waitedMs: 0 });
+}
+
+/** Bringt eine Pizza mit diesen Zutaten in den Ofen, ohne dass Zeit vergeht oder etwas kostet. */
+export function bakeNext(round: Round, toppings: readonly Ingredient[] = FITTING) {
   if (!round.dough.ready) giveDough(round);
   round.toppings = [...toppings];
-  return round.shovel();
+  return round.bake();
+}
+
+/** Macht eine Pizza zu einer neuen Bestellung und holt sie bei dieser Backstufe heraus. */
+export function finish(
+  round: Round,
+  { order = TWO_TOMATOES_ONE_CHEESE, toppings = FITTING, stage = order.stage as Stage } = {},
+) {
+  const ticket = hang(round, order);
+  const pizza = bakeNext(round, toppings)!;
+  if (pizza.ticket !== ticket) throw new Error('Eine ältere Bestellung ist noch offen');
+  pizza.bakedMs = STAGES.indexOf(stage) * STAGE_MS;
+  return { ticket, result: round.takeOut(pizza.id) };
 }
 
 export function run(round: Round, ms: number, step = 10): void {

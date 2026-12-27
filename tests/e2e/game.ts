@@ -1,0 +1,275 @@
+import { expect, type Page } from '@playwright/test';
+import { Queue } from '../../src/core/customers';
+import { Thrower, type FlyingKind } from '../../src/core/flight';
+import type { Order } from '../../src/core/order';
+import { deriveRandom } from '../../src/core/random';
+import { openGame } from './open';
+
+export type Point = readonly [number, number];
+
+/** Alle Orte in Punkten des Spielfelds. */
+export const FIELD_SIZE = [393, 659] as const;
+export const STATION = { counter: [68, 610], prep: [196, 610], oven: [325, 610] } as const;
+export const ACCEPT = [99, 519] as const;
+export const COLLECT = [294, 519] as const;
+export const POT = [46, 440] as const;
+export const ROLL_AREA = [197, 441] as const;
+export const DOUGH_BOX = [347, 436] as const;
+export const BAKE = [197, 521] as const;
+export const SLOTS: readonly Point[] = [
+  [168, 436],
+  [110, 312],
+  [274, 312],
+];
+/** Mitte eines schmalen Zettels, von links gezählt. */
+export const ticketAt = (index: number): Point => [98 + index * 58.5, 45];
+
+export const TWO_TOMATOES_ONE_CHEESE: Order = {
+  items: [
+    { kind: 'tomato', count: 2 },
+    { kind: 'cheese', count: 1 },
+  ],
+  stage: 'classic',
+};
+
+export const expectState = (page: Page, name: string, value: string | RegExp, timeout = 15_000) =>
+  expect(page.locator('html')).toHaveAttribute(`data-${name}`, value, { timeout });
+
+export const readState = async (page: Page, name: string) =>
+  (await page.locator('html').getAttribute(`data-${name}`)) ?? '';
+
+/** Der erste Zufallswert, dessen abgeleitete Folge passt. So bleiben die Spielregeln unverändert. */
+function findSeed(fits: (random: () => number) => boolean): number {
+  for (let seed = 1; seed < 2 ** 22; seed++) {
+    if (fits(deriveRandom(() => seed / 2 ** 32))) return seed / 2 ** 32;
+  }
+  throw new Error('Kein passender Zufallswert');
+}
+
+function firstThrown(random: () => number, count: number): FlyingKind[] {
+  const thrower = new Thrower(random);
+  const kinds: FlyingKind[] = [];
+  while (kinds.length < count) kinds.push(...thrower.advance(50).map((item) => item.kind));
+  return kinds;
+}
+
+interface Setup {
+  /** Was der erste Kunde bestellt. */
+  order?: Order;
+  /** Schimmel schon nach 13 statt nach 20 Zutaten. */
+  mold?: boolean;
+}
+
+/** Startet das Spiel am Tresen. Ohne Bestellung mit echtem Zufall. */
+export async function start(page: Page, { order, mold = false }: Setup = {}): Promise<void> {
+  const seeds = order && [
+    findSeed(
+      (random) => JSON.stringify(new Queue(random).waiting[0]!.order) === JSON.stringify(order),
+    ),
+    findSeed((random) => {
+      const kinds = firstThrown(random, 20);
+      const count = (wanted: FlyingKind) => kinds.filter((kind) => kind === wanted).length;
+      if (mold) return kinds[13] === 'mold' && count('tomato') > 4;
+      return !kinds.includes('mold') && count('tomato') > 6 && count('cheese') > 5;
+    }),
+  ];
+  await page.addInitScript((seeds) => {
+    const { random } = Math;
+    // Nur die Spielregeln rufen den Zufall losgelöst von Math auf. Phaser braucht echten Zufall.
+    Math.random = function (this: unknown) {
+      return this === Math ? random() : (seeds?.shift() ?? random());
+    };
+    // Die Spieluhr lässt sich vorspulen: Dann laufen dieselben Bilder ab, nur ohne Warten.
+    const request = window.requestAnimationFrame.bind(window);
+    let waiting: FrameRequestCallback[] = [];
+    let ahead = 0;
+    const run = () => {
+      const callbacks = waiting;
+      waiting = [];
+      for (const callback of callbacks) callback(performance.now() + ahead);
+    };
+    const loop = () => {
+      run();
+      request(loop);
+    };
+    window.requestAnimationFrame = (callback) => waiting.push(callback);
+    request(loop);
+    Object.assign(window, {
+      skip: (ms: number) => {
+        for (let left = ms; left > 0; left -= 50) {
+          ahead += 50;
+          run();
+        }
+      },
+    });
+  }, seeds);
+  await openGame(page);
+  await page.keyboard.press('Space');
+  await expectState(page, 'scene', 'play');
+}
+
+/** Spult die Spielzeit vor. */
+export const skip = (page: Page, seconds: number) =>
+  page.evaluate(
+    (ms) => (window as unknown as { skip: (ms: number) => void }).skip(ms),
+    seconds * 1000,
+  );
+
+/** Bildschirmposition zu einem Punkt im Spielfeld. */
+export async function at(page: Page, [x, y]: Point): Promise<[number, number]> {
+  const box = (await page.locator('canvas').boundingBox())!;
+  return [box.x + (x / FIELD_SIZE[0]) * box.width, box.y + (y / FIELD_SIZE[1]) * box.height];
+}
+
+export async function drag(page: Page, from: Point, to: Point): Promise<void> {
+  await page.mouse.move(...(await at(page, from)));
+  await page.mouse.down();
+  await page.mouse.move(...(await at(page, to)), { steps: 3 });
+  await page.mouse.up();
+}
+
+export async function tap(page: Page, point: Point, count = 1): Promise<void> {
+  const [x, y] = await at(page, point);
+  for (let i = 0; i < count; i++) await page.mouse.click(x, y);
+}
+
+/** Doppeltipp, wie ihn der Browser auf diesem Gerät meldet. */
+export async function doubleTap(page: Page, point: Point, hasTouch: boolean): Promise<void> {
+  const [x, y] = await at(page, point);
+  if (!hasTouch) return page.mouse.dblclick(x, y);
+  await page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);
+}
+
+export async function goTo(page: Page, station: keyof typeof STATION): Promise<void> {
+  await tap(page, STATION[station]);
+  await expectState(page, 'station', station);
+}
+
+/** Mehrere Züge in einem Schritt, damit währenddessen keine Zeit vergeht. Ein Punkt allein ist ein Tipp. */
+export async function strokeAtOnce(page: Page, strokes: readonly Point[][]): Promise<void> {
+  const points = await Promise.all(
+    strokes.map((stroke) => Promise.all(stroke.map((point) => at(page, point)))),
+  );
+  await page.evaluate((strokes) => {
+    for (const points of strokes) {
+      const send = (type: string, [clientX, clientY]: [number, number], buttons: number) =>
+        window.dispatchEvent(
+          new PointerEvent(type, { clientX, clientY, buttons, pointerId: 99, isPrimary: true }),
+        );
+      send('pointerdown', points[0]!, 1);
+      for (const point of points) send('pointermove', point, 1);
+      send('pointerup', points.at(-1)!, 0);
+    }
+  }, points);
+}
+
+export const THREE_TAPS: Point[][] = [[ROLL_AREA], [ROLL_AREA], [ROLL_AREA]];
+
+/** Teigballen holen, ausrollen und mit Sauce bestreichen. Echte Züge prüft „Arbeitsfläche“. */
+export async function makeDough(page: Page): Promise<void> {
+  await strokeAtOnce(page, [[DOUGH_BOX, ROLL_AREA], ...THREE_TAPS, [POT, ROLL_AREA]]);
+  await expectState(page, 'sauce', 'true');
+}
+
+/**
+ * Wartet, bis eine passende Zutat gut sichtbar ist, und liefert ihren Ort. Auf Wunsch wischt sie im
+ * selben Schritt hindurch, von `from` oder von dicht daneben: Bis zu einem zweiten Aufruf wäre die Zutat
+ * auf langsamen Rechnern weitergeflogen.
+ */
+export async function waitForFlying(
+  page: Page,
+  kind?: FlyingKind,
+  { swipe = false, from }: { swipe?: boolean; from?: Point } = {},
+): Promise<Point> {
+  const box = (await page.locator('canvas').boundingBox())!;
+  return page.evaluate(
+    ([kind, swipe, from, box, [width, height]]) =>
+      new Promise<[number, number]>((resolve, reject) => {
+        const end = Date.now() + 20_000;
+        const send = (type: string, x: number, y: number, buttons: number) =>
+          window.dispatchEvent(
+            new PointerEvent(type, {
+              clientX: box.x + (x / width) * box.width,
+              clientY: box.y + (y / height) * box.height,
+              buttons,
+              pointerId: 99,
+              isPrimary: true,
+            }),
+          );
+        const look = () => {
+          const entries = (document.documentElement.dataset.flying ?? '').split(' ');
+          for (const entry of entries) {
+            const [, name, left, top] = entry.split(':');
+            if (!name || (kind ? name !== kind : name === 'mold')) continue;
+            const [x, y] = [Number(left), Number(top)];
+            if (y <= 120 || y >= 350) continue;
+            // Der Wisch darf nichts anderes treffen, das dicht daneben fliegt.
+            const crowded = entries.some((other) => {
+              const [, , otherX, otherY] = other.split(':');
+              return other !== entry && Math.hypot(Number(otherX) - x, Number(otherY) - y) < 65;
+            });
+            if (crowded) continue;
+            if (swipe) {
+              const [startX, startY] = from ?? [x - 14, y];
+              send('pointerdown', startX, startY, 1);
+              send('pointermove', x + 14, y, 1);
+              send('pointerup', x + 14, y, 0);
+            }
+            return resolve([x, y]);
+          }
+          if (Date.now() > end) return reject(new Error('Keine passende Zutat'));
+          requestAnimationFrame(look);
+        };
+        look();
+      }),
+    [kind, swipe, from, box, FIELD_SIZE] as const,
+  );
+}
+
+/** Wischt schnell durch die nächste passende Zutat. */
+export const sliceNext = (page: Page, kind?: FlyingKind) =>
+  waitForFlying(page, kind, { swipe: true });
+
+/** Belegt den Boden mit so vielen Zutaten. */
+export async function slice(page: Page, kinds: readonly (FlyingKind | undefined)[]): Promise<void> {
+  for (const kind of kinds) {
+    const before = Number(await readState(page, 'toppings'));
+    await sliceNext(page, kind);
+    await expectState(page, 'toppings', String(before + 1));
+  }
+}
+
+/** Nimmt die Bestellung des vordersten Kunden an. Ist noch keiner da, vergeht die Zeit bis zum nächsten. */
+export async function accept(page: Page): Promise<void> {
+  await goTo(page, 'counter');
+  while ((await readState(page, 'waiting')) === '0') await skip(page, 2);
+  const before = (await readState(page, 'tickets')).split(' ').filter(Boolean).length;
+  await expectState(page, 'accept', 'Annehmen');
+  await tap(page, ACCEPT);
+  await expectState(page, 'tickets', new RegExp(`^(\\S+ ?){${before + 1}}$`));
+}
+
+/** Belegt eine Pizza für die Bestellung, die gerade dran ist, und bringt sie in den Ofen. */
+export async function bake(
+  page: Page,
+  kinds: readonly (FlyingKind | undefined)[] = [undefined],
+): Promise<void> {
+  await goTo(page, 'prep');
+  await makeDough(page);
+  await slice(page, kinds);
+  const before = await readState(page, 'oven');
+  await tap(page, BAKE);
+  await expectState(page, 'oven', new RegExp(`^${before}.*:raw`));
+  await expectState(page, 'dough', '');
+}
+
+/** Holt die Pizza von diesem Platz, sobald sie diese Stufe hat. */
+export async function takeOut(page: Page, slot: number, stage: string): Promise<void> {
+  await goTo(page, 'oven');
+  const reached = new RegExp(`(^| )${slot}:\\d+:${stage}`);
+  for (let i = 0; i < 60 && !reached.test(await readState(page, 'oven')); i++) {
+    await skip(page, 0.5);
+  }
+  await tap(page, SLOTS[slot]!);
+}

@@ -1,12 +1,12 @@
 import type { Cameras, Scale } from 'phaser';
 import type { Point } from './core/flight';
 
-/** Größe des Spielfelds in Punkten. Alle Maße im Spiel beziehen sich darauf. */
-export const WIDTH = 390;
-export const HEIGHT = 844;
+/** Größe des Spielfelds in Punkten, so groß wie die Fläche im Browser eines iPhones. Alle Maße beziehen sich darauf. */
+export const WIDTH = 393;
+export const HEIGHT = 659;
 
-/** Mehr sieht auf keinem Handy schärfer aus, kostet aber Bildrate. */
-const MAX_PIXELS = 3;
+/** Reicht für die volle Auflösung der größten iPhones. Mehr kostet nur Bildrate. */
+const MAX_PIXELS = 3.5;
 
 /** Größe des Fensters. Ein Handy zählt immer als hochkant, es kann nach dem Laden gedreht werden. */
 function windowSize(): [width: number, height: number] {

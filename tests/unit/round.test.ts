@@ -1,12 +1,24 @@
 import { describe, expect, test } from 'vitest';
+import { STAGE_MS } from '../../src/core/oven';
 import { LOST_MS, Round } from '../../src/core/round';
-import { bakeNext, flying, giveDough, rollOut, run, seeded, sliceThrough } from './helpers';
+import { bakeNext, flying, giveDough, hang, rollOut, run, seeded, sliceThrough } from './helpers';
 
-test('beginnt ohne Teig und Pizza im Ofen, und Zutaten fliegen', () => {
+function preparing(): Round {
+  const round = new Round(seeded());
+  round.station = 'prep';
+  return round;
+}
+
+test('beginnt am Tresen ohne Teig, Zettel und Pizza im Ofen, Zutaten fliegen erst beim Zubereiten', () => {
   const round = new Round(Math.random);
+  expect(round.station).toBe('counter');
+  expect(round.rail.tickets).toEqual([]);
   expect(round.dough.present).toBe(false);
   expect(round.oven.pizzas).toEqual([]);
   expect(round.toppings).toEqual([]);
+  round.advance(10);
+  expect(round.flying).toEqual([]);
+  round.station = 'prep';
   round.advance(10);
   expect(round.flying.length).toBeGreaterThan(0);
 });
@@ -26,7 +38,7 @@ describe('Zutat slicen', () => {
   test('trifft nur, was auf dem Weg liegt', () => {
     const round = giveDough(new Round(seeded()));
     round.flying = [flying('tomato', 100), flying('cheese', 300)];
-    const slices = round.slice({ x: 60, y: 312 }, { x: 140, y: 312 });
+    const slices = round.slice({ x: 60, y: 287 }, { x: 140, y: 287 });
     expect(slices.map((slice) => slice.item.kind)).toEqual(['tomato']);
     expect(round.flying.map((item) => item.kind)).toEqual(['cheese']);
   });
@@ -63,7 +75,7 @@ describe('Pizza verlieren', () => {
     expect(round.toppings).toHaveLength(8);
     expect(round.lost).toBeNull();
     round.flying = [flying('cheese', 100), flying('bacon', 140)];
-    round.slice({ x: 0, y: 312 }, { x: 390, y: 312 });
+    round.slice({ x: 0, y: 287 }, { x: 390, y: 287 });
     expect(round.lost).toBe('overloaded');
     expect(round.toppings).toHaveLength(9);
     expect(round.dough.present).toBe(false);
@@ -90,8 +102,8 @@ describe('Pizza verlieren', () => {
   });
 
   test('nach 1,5 Sekunden geht es mit derselben Bestellung und leerem Bereich weiter', () => {
-    const round = giveDough(new Round(seeded()));
-    const { order } = round;
+    const round = giveDough(preparing());
+    const ticket = hang(round);
     sliceThrough(round, ['tomato', 'mold']);
     run(round, LOST_MS - 10);
     expect(round.lost).toBe('spoiled');
@@ -100,16 +112,17 @@ describe('Pizza verlieren', () => {
     expect(round.lost).toBeNull();
     expect(round.toppings).toEqual([]);
     expect(round.dough.present).toBe(false);
-    expect(round.order).toBe(order);
+    expect(round.current).toBe(ticket);
     round.advance(10);
     expect(round.flying.length).toBeGreaterThan(0);
   });
 
   test('ein neuer Boden lässt sich schon vorbereiten, aber nicht mit alten Zutaten backen', () => {
     const round = giveDough(new Round(seeded()));
+    hang(round);
     sliceThrough(round, ['tomato', 'mold']);
     giveDough(round);
-    expect(round.shovel()).toBeNull();
+    expect(round.bake()).toBeNull();
     run(round, LOST_MS);
     expect(round.dough.ready).toBe(true);
     expect(round.toppings).toEqual([]);
@@ -117,6 +130,7 @@ describe('Pizza verlieren', () => {
 
   test('die Pizza im Ofen backt weiter', () => {
     const round = new Round(seeded());
+    hang(round);
     const pizza = bakeNext(round)!;
     giveDough(round);
     sliceThrough(round, ['mold']);
@@ -126,13 +140,16 @@ describe('Pizza verlieren', () => {
   });
 });
 
-describe('Pizzaschaufel', () => {
-  test('bringt die Pizza mit ihren Zutaten in den Ofen, die Zutaten fliegen weiter', () => {
-    const round = giveDough(new Round(seeded()));
+describe('In den Ofen', () => {
+  test('bringt die Pizza mit ihren Zutaten hinein, die Zutaten fliegen weiter', () => {
+    const round = giveDough(preparing());
+    hang(round);
     round.advance(10);
     const inAir = round.flying.length;
+    expect(inAir).toBeGreaterThan(0);
     round.toppings = ['tomato', 'cheese', 'bacon'];
-    expect(round.shovel()).toMatchObject({
+    expect(round.bakeState).toBe('ready');
+    expect(round.bake()).toMatchObject({
       slot: 0,
       toppings: ['tomato', 'cheese', 'bacon'],
       bakedMs: 0,
@@ -140,25 +157,30 @@ describe('Pizzaschaufel', () => {
     expect(round.toppings).toEqual([]);
     expect(round.dough.present).toBe(false);
     expect(round.flying).toHaveLength(inAir);
+    expect(round.station).toBe('prep');
   });
 
   test('tut nichts ohne Teig oder ohne Zutaten', () => {
     const round = new Round(seeded());
-    expect(round.shovel()).toBeNull();
+    hang(round);
+    expect(round.bake()).toBeNull();
     giveDough(round);
-    expect(round.shovel()).toBeNull();
+    expect(round.bakeState).toBe('empty');
+    expect(round.bake()).toBeNull();
     expect(round.dough.ready).toBe(true);
     expect(round.oven.pizzas).toEqual([]);
   });
 
   test('bei vollem Ofen bleibt die vierte liegen, bis ein Platz frei wird', () => {
     const round = new Round(seeded());
+    for (let i = 0; i < 4; i++) hang(round);
     const pizzas = [bakeNext(round), bakeNext(round), bakeNext(round)];
-    expect(bakeNext(round)).toBeNull();
+    expect(bakeNext(round, ['tomato'])).toBeNull();
     expect(round.dough.ready).toBe(true);
     expect(round.toppings).toEqual(['tomato']);
     sliceThrough(round, ['cheese']);
-    round.oven.takeOut(pizzas[1]!.id);
-    expect(round.shovel()).toMatchObject({ slot: 1, toppings: ['tomato', 'cheese'] });
+    pizzas[1]!.bakedMs = STAGE_MS;
+    round.takeOut(pizzas[1]!.id);
+    expect(round.bake()).toMatchObject({ slot: 1, toppings: ['tomato', 'cheese'] });
   });
 });

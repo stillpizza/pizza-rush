@@ -1,32 +1,46 @@
 import type { GameObjects, Scene } from 'phaser';
+import type { Mood } from '../core/customers';
 import type { Ingredient } from '../core/ingredients';
+import type { WishStage } from '../core/order';
 import type { Stage } from '../core/oven';
 import { PIXELS } from '../screen';
 
 export type ImageName =
   | Ingredient
   | 'mold'
-  | `badge-${Stage}`
+  | `badge${'' | '-go' | '-orders' | '-pickups'}`
+  | `button-${'yellow' | 'green' | 'red' | 'off'}`
+  | `card-${'order' | 'pickup' | 'empty'}`
+  | `customer-${number}`
   | `dough-${number}`
-  | `pizza-${Stage}`
   | `entry-${'open' | 'done' | 'mistake'}`
+  | `face-${Mood}`
+  | `gauge-${WishStage}${'' | '-lit'}`
+  | `icon-${'counter' | 'oven'}`
+  | `money${'' | '-alarm'}`
+  | `mood-${Mood}`
+  | `number-${number}`
+  | `pizza-${Stage}`
+  | `station-${'on' | 'off'}`
   | `switch-${'on' | 'off'}`
-  | 'arrow'
-  | 'background'
+  | `ticket${'' | '-open' | '-wide'}`
+  | `wish-${WishStage}`
   | 'bar'
-  | 'bar-lit'
+  | 'carton'
   | 'counter'
+  | 'fire'
+  | 'glow'
   | 'header'
   | 'ladle'
-  | 'money'
-  | 'money-alarm'
+  | 'nav'
+  | 'needle'
+  | 'oven'
   | 'panel'
-  | 'shovel'
-  | 'shovel-place'
-  | 'slip'
   | 'splash'
   | 'start'
-  | 'wish';
+  | 'street'
+  | 'wall'
+  | 'worktop';
 
 // Als Dateien statt eingebettet: Phaser lädt keine SVG aus Daten-Adressen.
 const URLS = import.meta.glob<string>('./*.svg', {
@@ -51,4 +65,16 @@ export function addImage(
   scale = 1,
 ): GameObjects.Image {
   return scene.add.image(x, y, name).setScale(scale / PIXELS);
+}
+
+/** Ein Bild, das in der Breite wächst. Die Ecken behalten ihre Form. */
+export function addWideImage(
+  scene: Scene,
+  name: ImageName,
+  { x, y, width, height, corner }: Record<'x' | 'y' | 'width' | 'height' | 'corner', number>,
+): GameObjects.NineSlice {
+  const edge = corner * PIXELS;
+  return scene.add
+    .nineslice(x, y, name, undefined, width * PIXELS, height * PIXELS, edge, edge)
+    .setScale(1 / PIXELS);
 }

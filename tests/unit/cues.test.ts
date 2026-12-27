@@ -1,12 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { CUES, type Cue, type CueDetail } from '../../src/core/cues';
-import type { Order } from '../../src/core/order';
-import { STAGE_MS } from '../../src/core/oven';
+import { PATIENCE_MS } from '../../src/core/customers';
+import { STAGE_MS, STAGES } from '../../src/core/oven';
 import { LOST_MS, MAX_TOPPINGS, Round } from '../../src/core/round';
-import { bakeNext, flying, rollOut, run, seeded, sliceThrough } from './helpers';
-
-const TOMATO: Order = { items: [{ kind: 'tomato', count: 1 }], stage: 'done' };
+import { bakeNext, finish, flying, hang, rollOut, run, seeded, sliceThrough } from './helpers';
 
 function listen() {
   const heard: Cue[] = [];
@@ -65,20 +63,29 @@ describe('Handgriffe', () => {
   test('nur eine belegte Pizza ist auf dem Weg in den Ofen zu hören', () => {
     const { round, since } = listen();
     prepare(round);
+    hang(round);
     since();
-    round.shovel();
+    round.bake();
     expect(since()).toEqual([]);
     sliceThrough(round, ['tomato']);
-    round.shovel();
+    round.bake();
     expect(since()).toEqual(['tomato', 'oven']);
   });
 });
 
+test('das Annehmen einer Bestellung klingt, ohne Kunden nicht', () => {
+  const { round, since } = listen();
+  round.accept();
+  expect(since()).toEqual(['accept']);
+  round.accept();
+  expect(since()).toEqual([]);
+});
+
 describe('Ofen', () => {
-  test('die Glocke läutet einmal bei der gewünschten Stufe, danach meldet sich das Verkohlen', () => {
+  test('die Glocke läutet einmal bei der gewünschten Stufe, danach meldet sich das Verbrennen', () => {
     const { round, since, details } = listen();
-    round.order = TOMATO;
-    bakeNext(round, ['tomato']);
+    hang(round);
+    bakeNext(round);
     since();
     run(round, 2 * STAGE_MS - 100);
     expect(since()).toEqual([]);
@@ -94,8 +101,8 @@ describe('Ofen', () => {
   test('jeder Platz meldet sich mit seiner Nummer', () => {
     const { round, since, details } = listen();
     for (let i = 0; i < 2; i++) {
-      round.order = TOMATO;
-      bakeNext(round, ['tomato']);
+      hang(round);
+      bakeNext(round);
     }
     since();
     run(round, 2 * STAGE_MS + 100);
@@ -105,19 +112,29 @@ describe('Ofen', () => {
 
 describe('Ergebnisse', () => {
   test.each([
-    [0, 'failed'],
-    [1, 'sold'],
-    [2, 'tip'],
-    [3, 'sold'],
-    [4, 'failed'],
-  ] as const)('Stufe %i klingt nach „%s“', (stage, cue) => {
+    ['raw', []],
+    ['light', ['out', 'sold']],
+    ['classic', ['out', 'tip']],
+    ['crisp', ['out', 'sold']],
+    ['burnt', ['failed']],
+  ] as const)('Herausholen und Kassieren bei „%s“', (stage, cues) => {
     const { round, since } = listen();
-    round.order = TOMATO;
-    const pizza = bakeNext(round, ['tomato'])!;
-    pizza.bakedMs = stage * STAGE_MS;
+    hang(round);
+    const pizza = bakeNext(round)!;
+    pizza.bakedMs = STAGES.indexOf(stage) * STAGE_MS;
     since();
-    round.serve(pizza.id);
-    expect(since()).toEqual([cue]);
+    round.takeOut(pizza.id);
+    round.collect();
+    expect(since()).toEqual(cues);
+  });
+
+  test('ein verärgerter Kunde gibt kein Trinkgeld, also klimpert nichts', () => {
+    const { round, since } = listen();
+    const { ticket } = finish(round);
+    ticket.customer.waitedMs = PATIENCE_MS;
+    since();
+    round.collect();
+    expect(since()).toEqual(['sold']);
   });
 
   test('eine verlorene Pizza ist einmal zu hören', () => {
@@ -136,13 +153,14 @@ describe('Ergebnisse', () => {
 
   test('zu wenig Geld warnt, das Spielende ist einmal zu hören', () => {
     const { round, since } = listen();
-    round.order = TOMATO;
-    const pizza = bakeNext(round, ['tomato'])!;
+    hang(round);
+    const pizza = bakeNext(round)!;
+    pizza.bakedMs = 4 * STAGE_MS;
     round.money = 1;
     since();
     round.placeDough();
     expect(since()).toEqual(['broke']);
-    round.serve(pizza.id);
+    round.takeOut(pizza.id);
     run(round, 500);
     expect(since()).toEqual(['failed', 'over']);
   });

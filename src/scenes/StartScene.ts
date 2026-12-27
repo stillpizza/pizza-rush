@@ -5,7 +5,7 @@ import { addImage, loadImages } from '../images';
 import { music } from '../music';
 import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
 import { t } from '../texts';
-import { FONT, loadFonts, TEXT, TITLE_FONT } from './look';
+import { addText, loadFonts, TEXT, TITLE_FONT } from './look';
 import { createSoundSwitches } from './soundSwitches';
 
 /** Erlaubt der Browser den Ton doch sofort, soll der Hinweis zum Öffnen nicht erst aufblitzen. */
@@ -29,38 +29,14 @@ export class StartScene extends Scene {
   create(): void {
     useSharpCamera(this.cameras.main);
     addImage(this, 'start', WIDTH / 2, HEIGHT / 2);
-    this.add
-      .text(WIDTH / 2, HEIGHT * 0.42, t('title'), {
-        ...TITLE_FONT,
-        fontSize: '66px',
-        color: TEXT.light,
-        stroke: '#9c2a14',
-        strokeThickness: 10,
-        padding: { x: 16, y: 10 },
-        shadow: {
-          offsetY: 4 * TITLE_FONT.resolution,
-          color: TEXT.outline,
-          stroke: true,
-          fill: true,
-        },
-      })
-      .setOrigin(0.5);
-    this.hint = this.add
-      .text(WIDTH / 2, HEIGHT * 0.5, t('start.open'), {
-        ...FONT,
-        fontSize: '20px',
-        color: '#ffe0a8',
-      })
-      .setOrigin(0.5)
-      .setAlpha(0);
+    // Leuchtschrift: innen hell, der Rand in der Farbe der Röhre.
+    addText(this, WIDTH / 2, 124, t('title'), 58, TEXT.light)
+      .setFontFamily(TITLE_FONT.fontFamily)
+      .setStroke('#ff2f7d', 9)
+      .setPadding(12, 10);
+    this.hint = addText(this, WIDTH / 2, 184, t('start.open'), 18, TEXT.yellow).setAlpha(0);
     this.tweens.add({ targets: this.hint, alpha: 1, delay: OPEN_HINT_DELAY_MS, duration: 200 });
-    this.add
-      .text(WIDTH / 2, HEIGHT - 28, `${t('start.version')} ${__VERSION__}`, {
-        ...FONT,
-        fontSize: '15px',
-        color: TEXT.dark,
-      })
-      .setOrigin(0.5);
+    addText(this, WIDTH / 2, 645, `${t('start.version')} ${__VERSION__}`, 14, '#4a4d55');
 
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -96,7 +72,7 @@ export class StartScene extends Scene {
     this.opened = true;
     this.tweens.killTweensOf(this.hint);
     this.hint.setText(t('start.hint')).setAlpha(1);
-    this.switched = createSoundSwitches(this, WIDTH / 2, HEIGHT * 0.64);
+    this.switched = createSoundSwitches(this, WIDTH / 2, 598);
     document.documentElement.dataset.scene = 'start';
   }
 }

@@ -1,0 +1,126 @@
+import type { GameObjects, Scene } from 'phaser';
+import type { Point } from '../core/flight';
+import { isDone } from '../core/oven';
+import type { Round } from '../core/round';
+import { STATIONS, type Station } from '../core/stations';
+import { addImage, type ImageName } from '../images';
+import { HEIGHT, PIXELS, WIDTH } from '../screen';
+import { t } from '../texts';
+import { addText, onLayer, TEXT } from './look';
+
+export const NAV_TOP = 549;
+/** Der karierte Rand gehört noch keinem Knopf, damit ein tiefer Tipp darüber nichts umschaltet. */
+const TOUCH_TOP = 557;
+const FIRST_X = 68;
+const STEP = 128.5;
+
+const ICONS: Record<Station, { name: ImageName; size: number; x: number }> = {
+  counter: { name: 'icon-counter', size: 0.96, x: -18 },
+  prep: { name: 'pizza-raw', size: 0.38, x: -8 },
+  oven: { name: 'icon-oven', size: 0.96, x: -8 },
+};
+
+/** Alles, was an den Knöpfen unten steht. Null heißt: nichts zu tun. */
+interface Counts {
+  orders: number;
+  pickups: number;
+  prep: number;
+  oven: number;
+  /** Eine Pizza hat gerade die gewünschte Backstufe. */
+  go: boolean;
+}
+
+export const navX = (station: Station) => FIRST_X + STATIONS.indexOf(station) * STEP;
+
+interface Badge {
+  paper: GameObjects.Image;
+  label: GameObjects.Text;
+}
+
+/** Die drei Stationsknöpfe unten. Sie zeigen, wo etwas wartet. */
+export class StationNav {
+  /** Inhalt für Browser-Tests, etwa „orders:3 prep:1“. */
+  badges = '';
+  private shown = '';
+  private readonly buttons: Record<
+    Station,
+    { paper: GameObjects.Image; icon: GameObjects.Image; label: GameObjects.Text }
+  >;
+  private readonly orders: Badge;
+  private readonly pickups: Badge;
+  private readonly prep: Badge;
+  private readonly oven: Badge;
+
+  constructor(
+    scene: Scene,
+    private readonly round: Round,
+  ) {
+    const own = onLayer(scene.add.layer().setDepth(10));
+    own(addImage(scene, 'nav', WIDTH / 2, (NAV_TOP + HEIGHT) / 2));
+    const button = (station: Station) => ({
+      paper: own(addImage(scene, 'station-off', navX(station), 0)),
+      icon: own(addImage(scene, ICONS[station].name, navX(station) + ICONS[station].x, 0)),
+      label: own(addText(scene, navX(station), 0, t(`station.${station}`), 18, TEXT.dark)),
+    });
+    this.buttons = { counter: button('counter'), prep: button('prep'), oven: button('oven') };
+    const badge = (name: ImageName, station: Station, x: number): Badge => ({
+      paper: own(addImage(scene, name, navX(station) + x, 0)),
+      label: own(addText(scene, navX(station) + 44, 0, '', 16, TEXT.light)),
+    });
+    this.orders = badge('badge-orders', 'counter', 34);
+    this.pickups = badge('badge-pickups', 'counter', 34);
+    this.prep = badge('badge', 'prep', 44);
+    this.oven = badge('badge', 'oven', 44);
+  }
+
+  stationAt({ x, y }: Point): Station | null {
+    if (y < TOUCH_TOP) return null;
+    const index = Math.round((x - FIRST_X) / STEP);
+    return STATIONS[Math.min(STATIONS.length - 1, Math.max(0, index))]!;
+  }
+
+  update(): void {
+    const { round } = this;
+    const { pizzas } = round.oven;
+    const counts: Counts = {
+      orders: round.queue.waiting.length,
+      pickups: round.ready.length,
+      prep: round.open.length,
+      oven: pizzas.length,
+      go: pizzas.some(isDone),
+    };
+    const badges = Object.entries(counts)
+      .filter(([, count]) => count)
+      .map(([name, count]) => (name === 'go' ? name : `${name}:${count}`))
+      .join(' ');
+    const shown = `${round.station} ${badges}`;
+    if (shown === this.shown) return;
+    this.shown = shown;
+    this.badges = badges;
+    for (const station of STATIONS) this.place(station, station === round.station);
+
+    const { counter, prep, oven } = this.buttons;
+    const write = ({ paper, label }: Badge, count: number, y: number) => {
+      paper.setVisible(count > 0).setY(y + 1);
+      label
+        .setVisible(count > 0)
+        .setY(y - 0.5)
+        .setText(String(count));
+    };
+    const top = (view: typeof counter) => view.paper.y - view.paper.displayHeight / 2 + 4;
+    write(this.orders, counts.orders, top(counter) + 17);
+    write(this.pickups, counts.pickups, top(counter) + (counts.orders ? 46 : 17));
+    write(this.prep, counts.prep, top(prep) + 18);
+    write(this.oven, counts.oven, top(oven) + 18);
+    this.oven.paper.setTexture((counts.go ? 'badge-go' : 'badge') satisfies ImageName);
+  }
+
+  /** Der Knopf der gewählten Station ist höher und gelb. */
+  private place(station: Station, active: boolean): void {
+    const { paper, icon, label } = this.buttons[station];
+    const [top, height] = active ? [561, 90] : [567, 80];
+    paper.setTexture(`station-${active ? 'on' : 'off'}`).setY(top - 4 + (height + 10) / 2);
+    icon.setY(top + height * 0.38).setScale((ICONS[station].size * (active ? 1 : 0.9)) / PIXELS);
+    label.setY(top + height - 15).setFontSize(active ? 18 : 17);
+  }
+}

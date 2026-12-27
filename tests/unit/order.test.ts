@@ -1,16 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { createOrder, reviewPizza, slipEntries, type Order } from '../../src/core/order';
-import type { Ingredient } from '../../src/core/ingredients';
-import { Round } from '../../src/core/round';
-import { bakeNext, giveDough, seeded } from './helpers';
-
-const ORDER: Order = {
-  items: [
-    { kind: 'tomato', count: 2 },
-    { kind: 'cheese', count: 1 },
-  ],
-  stage: 'done',
-};
+import { createOrder, reviewPizza, slipEntries } from '../../src/core/order';
+import { seeded, TWO_TOMATOES_ONE_CHEESE as ORDER } from './helpers';
 
 test('100 Kunden bestellen zwei oder drei verschiedene Zutaten, je 1 oder 2 Stück', () => {
   const random = seeded();
@@ -45,7 +35,7 @@ test('der Zettel zählt bestellte Zutaten und hängt falsche an', () => {
 
 describe('Pizza mit der Bestellung vergleichen', () => {
   test('alles richtig ist perfekt, egal in welcher Reihenfolge', () => {
-    expect(reviewPizza(ORDER, ['tomato', 'cheese', 'tomato'], 'done')).toEqual({
+    expect(reviewPizza(ORDER, ['tomato', 'cheese', 'tomato'], 'classic')).toEqual({
       mistakes: [],
       stageHit: true,
       perfect: true,
@@ -53,7 +43,7 @@ describe('Pizza mit der Bestellung vergleichen', () => {
   });
 
   test('fehlt, zu viel und falsch', () => {
-    const review = reviewPizza(ORDER, ['cheese', 'tomato', 'bacon', 'cheese'], 'done');
+    const review = reviewPizza(ORDER, ['cheese', 'tomato', 'bacon', 'cheese'], 'classic');
     expect(review.mistakes).toEqual([
       { type: 'missing', kind: 'tomato', count: 1 },
       { type: 'extra', kind: 'cheese', count: 1 },
@@ -63,61 +53,10 @@ describe('Pizza mit der Bestellung vergleichen', () => {
   });
 
   test('andere Backstufe', () => {
-    expect(reviewPizza(ORDER, ['tomato', 'cheese', 'tomato'], 'browned')).toEqual({
+    expect(reviewPizza(ORDER, ['tomato', 'cheese', 'tomato'], 'crisp')).toEqual({
       mistakes: [],
       stageHit: false,
       perfect: false,
-    });
-  });
-});
-
-describe('Bestellung und Pizza gehören zusammen', () => {
-  const bakeOrdered = (round: Round) =>
-    bakeNext(
-      round,
-      round.order.items.flatMap(({ kind, count }) => Array<Ingredient>(count).fill(kind)),
-    );
-
-  test('beim Einschieben geht sie mit, und der nächste Kunde bestellt', () => {
-    const round = new Round(Math.random);
-    const first = round.order;
-    const pizza = bakeOrdered(round)!;
-    expect(pizza.order).toBe(first);
-    expect(round.order).not.toBe(first);
-    expect(round.toppings).toEqual([]);
-  });
-
-  test('die zweite von drei Pizzen wird mit ihrer eigenen Bestellung verglichen', () => {
-    const round = new Round(Math.random);
-    const pizzas = [bakeOrdered(round)!, bakeOrdered(round)!, bakeOrdered(round)!];
-    const orders = pizzas.map((pizza) => pizza.order);
-    for (const pizza of pizzas) {
-      pizza.bakedMs = { half: 4000, done: 8000, browned: 12_000 }[pizza.order.stage];
-    }
-    expect(round.oven.takeOut(pizzas[1]!.id)).toMatchObject({
-      sold: true,
-      review: { perfect: true },
-    });
-    expect(round.oven.pizzas.map((pizza) => pizza.order)).toEqual([orders[0], orders[2]]);
-  });
-
-  test('bei vollem Ofen und leerem Boden bleibt sie auf dem Zettel', () => {
-    const round = giveDough(new Round(Math.random));
-    const first = round.order;
-    round.shovel();
-    expect(round.order).toBe(first);
-    for (let i = 0; i < 3; i++) bakeOrdered(round);
-    const fourth = round.order;
-    expect(bakeOrdered(round)).toBeNull();
-    expect(round.order).toBe(fourth);
-  });
-
-  test('roh bleibt gescheitert, auch wenn alle Zutaten stimmen', () => {
-    const round = new Round(Math.random);
-    const pizza = bakeOrdered(round)!;
-    expect(round.oven.takeOut(pizza.id)).toMatchObject({
-      sold: false,
-      review: { mistakes: [], stageHit: false, perfect: false },
     });
   });
 });

@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test';
+import {
+  accept,
+  at,
+  bake,
+  expectState,
+  goTo,
+  makeDough,
+  readState,
+  skip,
+  slice,
+  start,
+  STATION,
+  tap,
+  takeOut,
+  TWO_TOMATOES_ONE_CHEESE,
+  waitForFlying,
+} from './game';
+import { openGame } from './open';
+
+test('per Tippen beginnt das Spiel am Tresen mit dem ersten Kunden', async ({ page }, info) => {
+  await openGame(page);
+  await tap(page, [190, 300]);
+  await expectState(page, 'scene', 'play');
+  await expectState(page, 'station', 'counter');
+  await expectState(page, 'waiting', '1');
+  await expectState(page, 'tickets', '');
+  await expectState(page, 'oven', '');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: info.outputPath('tresen.png') });
+});
+
+test('ein Knopf wechselt schon beim Aufsetzen, die Tasten 1 bis 3 auch', async ({ page }) => {
+  await start(page);
+  await page.mouse.move(...(await at(page, STATION.oven)));
+  await page.mouse.down();
+  await expectState(page, 'station', 'oven');
+  await page.mouse.up();
+  for (const [key, station] of [
+    ['2', 'prep'],
+    ['3', 'oven'],
+    ['1', 'counter'],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expectState(page, 'station', station);
+  }
+});
+
+test('auf den anderen Stationen backt die Pizza weiter, Zutaten und Teig warten', async ({
+  page,
+}) => {
+  await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
+  await accept(page);
+  await bake(page);
+  await makeDough(page);
+  await slice(page, ['tomato']);
+  await waitForFlying(page);
+  await goTo(page, 'counter');
+  const flying = await readState(page, 'flying');
+  expect(flying).not.toBe('');
+  await skip(page, 6);
+  await expectState(page, 'oven', '0:1:light');
+  await expectState(page, 'flying', flying);
+  await goTo(page, 'oven');
+  await expectState(page, 'flying', flying);
+  await goTo(page, 'prep');
+  // Dieselben Zutaten fliegen weiter.
+  await expectState(page, 'flying', new RegExp(`(^| )${flying.split(':')[0]}:`));
+  await expectState(page, 'dough', '3');
+  await expectState(page, 'sauce', 'true');
+  await expectState(page, 'toppings', '1');
+});
+
+test('die Zahlen an den Knöpfen zeigen, wo etwas wartet', async ({ page }, info) => {
+  test.slow();
+  await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
+  await expectState(page, 'badges', 'orders:1');
+  for (let i = 0; i < 3; i++) await accept(page);
+  await expectState(page, 'badges', /^(orders:\d )?prep:3$/);
+  await bake(page);
+  await expectState(page, 'badges', /^(orders:\d )?prep:2 oven:1$/);
+  await goTo(page, 'counter');
+  await skip(page, 12);
+  await expectState(page, 'badges', /^(orders:\d )?prep:2 oven:1 go$/);
+  await skip(page, 6);
+  await expectState(page, 'badges', /^(orders:\d )?prep:2 oven:1$/);
+  await takeOut(page, 0, 'crisp');
+  await expectState(page, 'badges', /^(orders:\d )?pickups:1 prep:2$/);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: info.outputPath('zahlen.png') });
+});

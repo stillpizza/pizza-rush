@@ -1,14 +1,16 @@
 import type { Scene } from 'phaser';
 import type { Point } from '../core/flight';
-import { addImage } from '../images';
+import { addWideImage } from '../images';
 import { music } from '../music';
 import { speaker } from '../sound';
 import { t } from '../texts';
-import { FONT, TEXT } from './look';
+import { addText, TEXT } from './look';
 
-const WIDTH = 200;
+const WIDTH = 176;
 const HEIGHT = 52;
 const GAP = 12;
+/** Rand und Schatten um den Schalter herum. */
+const MARGIN = { width: 8, height: 10, corner: 20 };
 
 const SWITCHES = [
   { name: 'sound', target: speaker },
@@ -18,12 +20,12 @@ const SWITCHES = [
 type Hit = (point: Point) => boolean;
 
 /**
- * Schalter für Geräusche und Musik untereinander, `y` ist die Mitte des oberen.
+ * Schalter für Geräusche und Musik nebeneinander, `x` und `y` sind die Mitte zwischen beiden.
  * Liefert eine Prüfung, die bei einem Treffer umschaltet.
  */
 export function createSoundSwitches(scene: Scene, x: number, y: number): Hit {
   const hits = SWITCHES.map((item, index) =>
-    createSwitch(scene, x, y + index * (HEIGHT + GAP), item),
+    createSwitch(scene, x + (index - 0.5) * (WIDTH + GAP), y, item),
   );
   return (point) => hits.some((hit) => hit(point));
 }
@@ -34,16 +36,18 @@ function createSwitch(
   y: number,
   { name, target }: (typeof SWITCHES)[number],
 ): Hit {
-  const { add } = scene;
-  const paper = addImage(scene, 'switch-on', x, y).setDepth(9);
-  const label = add
-    .text(x, y, '', { ...FONT, fontSize: '18px' })
-    .setOrigin(0.5)
-    .setDepth(9);
+  const paper = addWideImage(scene, 'switch-on', {
+    x,
+    y: y + 1,
+    width: WIDTH + MARGIN.width,
+    height: HEIGHT + MARGIN.height,
+    corner: MARGIN.corner,
+  }).setDepth(41);
+  const label = addText(scene, x, y, '', 18, TEXT.dark).setDepth(41);
   const show = () => {
     const { enabled } = target;
     paper.setTexture(enabled ? 'switch-on' : 'switch-off');
-    label.setText(t(`${name}.${enabled ? 'on' : 'off'}`)).setColor(enabled ? TEXT.dark : '#d9b896');
+    label.setText(t(`${name}.${enabled ? 'on' : 'off'}`)).setColor(enabled ? TEXT.dark : '#c3c9ce');
     document.documentElement.dataset[name] = enabled ? 'on' : 'off';
   };
   show();

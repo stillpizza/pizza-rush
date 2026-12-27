@@ -2,6 +2,7 @@ import { INGREDIENTS } from './ingredients';
 
 /** Was die Spielregeln zu hören geben. Eine Zutat steht für das Schneiden dieser Zutat. */
 export const CUES = [
+  'accept',
   'place',
   'tap1',
   'tap2',
@@ -9,6 +10,7 @@ export const CUES = [
   'sauce',
   ...INGREDIENTS,
   'oven',
+  'out',
   'ready',
   'burnt',
   'sold',

@@ -1,6 +1,6 @@
 # Pizza Rush
 
-Browser-Spiel: Zutaten im richtigen Moment fangen und Pizza-Bestellungen erfüllen. In Entwicklung.
+Browser-Spiel: ein Pizza-Food-Truck in New York. Bestellungen annehmen, Zutaten slicen, backen, abkassieren. In Entwicklung.
 
 - [Spielen](https://stillpizza.github.io/pizza-rush/)
 - [Offene Vorschauen](https://stillpizza.github.io/pizza-rush/vorschau/)

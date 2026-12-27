@@ -3,7 +3,7 @@ import type { Point } from '../core/flight';
 import { addImage } from '../images';
 import { HEIGHT, WIDTH } from '../screen';
 import { t } from '../texts';
-import { FONT } from './look';
+import { addText, TEXT, TITLE_FONT } from './look';
 import { createSoundSwitches } from './soundSwitches';
 
 /**
@@ -16,17 +16,14 @@ export function showGameOver(
   restartAfterMs: number,
 ): (point: Point) => boolean {
   const x = WIDTH / 2;
-  const line = (y: number, text: string, size: number, color = '#ffe6b0') =>
-    scene.add
-      .text(x, y, text, { ...FONT, fontSize: `${size}px`, color })
-      .setOrigin(0.5)
-      .setDepth(9);
+  const line = (y: number, text: string, size: number, color: string) =>
+    addText(scene, x, y, text, size, color).setDepth(41);
 
-  scene.add.rectangle(x, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.45).setDepth(8);
-  addImage(scene, 'panel', x, 400).setDepth(8);
-  line(345, t('over.title'), 40);
-  line(408, `${t('over.sold')} ${sold}`, 24);
-  const hint = line(468, t('over.restart'), 15).setAlpha(0);
+  scene.add.rectangle(x, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.6).setDepth(40);
+  addImage(scene, 'panel', x, 270).setDepth(40);
+  line(208, t('over.title'), 42, TEXT.dark).setFontFamily(TITLE_FONT.fontFamily);
+  line(275, `${t('over.sold')} ${sold}`, 24, TEXT.dark);
+  const hint = line(340, t('over.restart'), 15, TEXT.muted).setAlpha(0);
   scene.tweens.add({ targets: hint, alpha: 1, delay: restartAfterMs, duration: 200 });
-  return createSoundSwitches(scene, x, 555);
+  return createSoundSwitches(scene, x, 440);
 }

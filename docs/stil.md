@@ -12,8 +12,21 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 ## Optik
 
 - **Stil: plastisch.** Weiches Licht von links oben, runde Formen, Glanz, Verläufe und weiche Schatten. Keine Umrisslinien, keine flachen Farbflächen. „Comic“ und „Retro-Plakat“ standen zur Wahl.
-- **Ort: warme Backstube.** Ziegelwand im Lampenlicht, Steinofen mit Glut, Holz und Marmor. Der Hintergrund bleibt dunkler und ruhiger als die Zutaten davor.
-- **Farben:** Holz und Ziegel in Brauntönen, Creme `#fff1d8` für helle Schrift, Dunkelbraun `#3b1d10` für dunkle Schrift, Gold von `#ffdf85` bis `#f2a02e` für alles, was man antippt.
+- **Ort: Food Truck in New York.** Urban mit etwas Punk. Am Tresen die Straße, drinnen Edelstahl und dunkles Blech, dazu gelb-schwarzes Taxi-Karo. Die warme Backstube von vorher ist abgelöst.
+- **Farben:** Fast-Schwarz `#141519` als Grund, helles Papier für Zettel und Felder. Taxi-Gelb für alles, was gewählt ist oder man antippt. Grün heißt Geld oder „jetzt richtig“, Rot heißt „In den Ofen“ oder Fehler, Pink bleibt Akzent im Hintergrund.
 - **Schrift:** Fredoka, für Titel und große Meldungen in der fetteren Stärke.
 - **Zutaten** sind im Flug und auf dem Zettel über Umriss und Farbe sofort zu unterscheiden.
-- **Bilder** sind SVG-Dateien in `src/images/`. Die Zeichenfläche jeder Datei ist ihre Größe im Spiel, Zutaten sind 48 × 48 Punkte groß.
+- **Backstufen** zeigt ein Tacho mit Zeiger und grünem Wunschbereich, nie eine Skala aus Brauntönen.
+- **Bilder** sind SVG-Dateien in `src/images/`. Die Zeichenfläche jeder Datei ist ihre Größe im Spiel.
+
+## Aufräumen
+
+1. Neben einer Aktion steht keine Deko, weder neben Knöpfen noch neben Dingen zum Ziehen oder Antippen.
+2. Ein Symbol im Arbeitsbereich hat immer eine Bedeutung. Ohne Bedeutung kommt es weg.
+3. New York und Punk leben im Hintergrund: Straße, Kunden, Truck, Markise, Startbild.
+4. Dieselbe Information steht nur einmal auf dem Bildschirm, und nur dort, wo man sie für den aktuellen Schritt braucht.
+
+## Bedienung
+
+- Alles Wichtige liegt in Reichweite des Daumens. Zwischen den Stationen wechselt ein einziger Tipp unten.
+- Verschiedene Aufgaben sehen verschieden aus und haben getrennte Felder. Der Spieler entscheidet, was er zuerst macht.

@@ -4,16 +4,16 @@ import { DoubleTap, Press } from '../../src/core/doubleTap';
 describe('Doppeltipp', () => {
   test('zwei Tipps innerhalb von 0,4 Sekunden auf dasselbe Ziel', () => {
     const taps = new DoubleTap<string>();
-    expect(taps.tap('Dose', 1000)).toBe(false);
-    expect(taps.tap('Dose', 1400)).toBe(true);
+    expect(taps.tap('Topf', 1000)).toBe(false);
+    expect(taps.tap('Topf', 1400)).toBe(true);
   });
 
   test('nicht bei mehr Abstand oder zwei verschiedenen Zielen', () => {
     const taps = new DoubleTap<string>();
-    taps.tap('Dose', 1000);
-    expect(taps.tap('Dose', 1401)).toBe(false);
+    taps.tap('Topf', 1000);
+    expect(taps.tap('Topf', 1401)).toBe(false);
     expect(taps.tap('Box', 1500)).toBe(false);
-    expect(taps.tap('Dose', 1600)).toBe(false);
+    expect(taps.tap('Topf', 1600)).toBe(false);
   });
 
   test('ein dritter Tipp beginnt von vorn', () => {
