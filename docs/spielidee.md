@@ -38,13 +38,14 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 - „Mehr Zutaten“ oder ein Tipp auf eine leere Schale öffnet eine eigene Seite, „Fertig“ führt zurück. Hier ist fast das ganze Bild zum Wischen frei.
 - Jede Schale fasst 8 Portionen, ein Spiel beginnt mit 4. Ein Treffer bringt eine Portion, ab der zweiten Zutat im selben Zug zwei. Es fliegt nur, was noch in eine Schale passt.
 - Die Zettel oben zeigen, was den offenen Bestellungen noch fehlt, grün, sobald der Vorrat reicht.
-- Schneiden kostet nichts außer Zeit: Kunden warten, und Pizzen backen weiter. Ist eine fertig, leuchtet eine Flamme an „Fertig“.
+- Schneiden kostet nichts außer Zeit: Kunden warten, und Pizzen backen weiter. Ist eine genau richtig, leuchtet eine Flamme an „Fertig“. Backt sie zu lange, wird der Knopf rot.
 
 ## Ofen
 
 - Drei Pizzen backen gleichzeitig und durchlaufen fünf Stufen: roh, zart, klassisch, kross, verbrannt.
 - Man sieht der Pizza an, wie sie bäckt: Teig und Belag werden dunkler, der geriebene Käse schmilzt und läuft über die Zutaten. Je mehr Käse darauf ist, desto mehr bedeckt er.
-- Ein Tacho an jeder Pizza zeigt, wie weit sie ist, und in Grün die gewünschte Stufe. Ist sie erreicht, leuchtet die Pizza.
+- Ein Tacho an jeder Pizza zeigt, wie weit sie ist, und in Grün die gewünschte Stufe. Ist sie erreicht, leuchtet die Pizza grün.
+- Backt sie zu lange, gibt der Ofen Alarm, spätestens 3 Sekunden vor dem Verbrennen: Sie leuchtet rot und raucht, die Glocke läutet doppelt, und der Ofen-Knopf wird auf den anderen Stationen rot. Bis sie verbrennt, lässt sie sich noch mit Abzug verkaufen, eine krosse sogar ohne.
 - Ein Tipp holt sie heraus. Eine rohe bleibt liegen, eine verbrannte kommt weg, und ihre Bestellung ist wieder offen.
 
 ## Fertig

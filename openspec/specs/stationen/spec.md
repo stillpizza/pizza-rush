@@ -45,7 +45,7 @@ Pizzen im Ofen und die Geduld der Kunden SHALL auf jeder Station und beim Schnei
 - **THEN** liegt der Teig unverändert da
 
 ### Requirement: Zahlen an den Knöpfen
-Jeder Knopf SHALL zeigen, wie viel an der Station wartet. Der Tresen SHALL dabei Kunden, die bestellen, mit einer Sprechblase und Kunden, die abholen, mit einem Dollarzeichen getrennt zählen. Wo nichts wartet, SHALL keine Zahl stehen.
+Jeder Knopf SHALL zeigen, wie viel an der Station wartet. Der Tresen SHALL dabei Kunden, die bestellen, mit einer Sprechblase und Kunden, die abholen, mit einem Dollarzeichen getrennt zählen. Wo nichts wartet, SHALL keine Zahl stehen. Während des Alarms im Ofen SHALL am Knopf „Ofen“ statt der Zahl ein Ausrufezeichen stehen.
 
 #### Scenario: Tresen
 - **WHEN** drei Kunden bestellen wollen und einer seine Pizza abholt
@@ -57,7 +57,19 @@ Jeder Knopf SHALL zeigen, wie viel an der Station wartet. Der Tresen SHALL dabei
 
 #### Scenario: Pizza herausholen
 - **WHEN** eine Pizza im Ofen die gewünschte Backstufe hat
-- **THEN** ist die Zahl am Knopf „Ofen“ grün, bis die Stufe vorbei ist oder die Pizza herausgeholt wird
+- **THEN** ist die Zahl am Knopf „Ofen“ grün, bis der Alarm beginnt oder die Pizza herausgeholt wird
+
+#### Scenario: Pizza backt zu lange
+- **WHEN** der Spieler am Tresen ist und der Alarm für eine Pizza beginnt
+- **THEN** ist der Knopf „Ofen“ pulsierend rot und zeigt ein Ausrufezeichen, bis die Pizza herausgeholt oder verbrannt ist
+
+#### Scenario: Eine genau richtig, eine zu lange
+- **WHEN** im Ofen eine Pizza die gewünschte Backstufe hat und für eine andere der Alarm läuft
+- **THEN** zeigt der Knopf „Ofen“ den Alarm
+
+#### Scenario: Alarm am Ofen
+- **WHEN** der Spieler am Ofen ist und der Alarm für eine Pizza beginnt
+- **THEN** bleibt der Knopf „Ofen“ gelb und zeigt ein Ausrufezeichen
 
 #### Scenario: Nichts zu tun
 - **WHEN** der Ofen leer ist

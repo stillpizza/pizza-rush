@@ -20,6 +20,7 @@ export const CUES = [
   'garnish',
   'pack',
   'ready',
+  'late',
   'burnt',
   'sold',
   'tip',

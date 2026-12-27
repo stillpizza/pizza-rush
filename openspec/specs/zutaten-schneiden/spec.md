@@ -35,7 +35,11 @@ Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zube
 
 #### Scenario: Pizza muss aus dem Ofen
 - **WHEN** eine Pizza im Ofen die gewünschte Backstufe erreicht, während der Spieler schneidet
-- **THEN** steht an „Fertig“ eine Flamme auf Grün, bis die Stufe vorbei ist
+- **THEN** steht an „Fertig“ eine Flamme auf Grün, bis der Alarm beginnt
+
+#### Scenario: Pizza backt zu lange
+- **WHEN** der Spieler schneidet und der Alarm für eine Pizza im Ofen beginnt
+- **THEN** ist der Knopf „Fertig“ pulsierend rot und zeigt ein Ausrufezeichen, bis die Pizza verbrannt ist oder der Spieler das Schneiden verlässt
 
 ### Requirement: Vorrat in Schalen
 Zu jeder Zutat SHALL es eine Schale geben, die 0 bis 8 Portionen fasst. Beim Zubereiten und beim Schneiden SHALL sie denselben Vorrat zeigen, als Zahl und als Bild. Jedes Spiel SHALL mit 4 Portionen je Zutat beginnen.

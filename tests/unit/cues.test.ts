@@ -114,7 +114,7 @@ test('das Annehmen einer Bestellung klingt, ohne Kunden nicht', () => {
 });
 
 describe('Ofen', () => {
-  test('die Glocke läutet einmal bei der gewünschten Stufe, danach meldet sich das Verbrennen', () => {
+  test('die Glocke läutet beim Wunsch, dann zum Alarm, danach meldet sich das Verbrennen', () => {
     const { round, since, details } = listen();
     hang(round);
     bakeNext(round);
@@ -124,7 +124,10 @@ describe('Ofen', () => {
     run(round, 200);
     expect(details).toEqual([{ slot: 0 }]);
     expect(since()).toEqual(['ready']);
-    run(round, 2 * STAGE_MS - 200);
+    run(round, STAGE_MS);
+    expect(details).toEqual([{ slot: 0 }]);
+    expect(since()).toEqual(['late']);
+    run(round, STAGE_MS - 200);
     expect(since()).toEqual([]);
     run(round, 2 * STAGE_MS);
     expect(since()).toEqual(['burnt']);

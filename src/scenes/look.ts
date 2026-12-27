@@ -40,6 +40,16 @@ export const ORANGE = 0xf59324;
 export const RED = 0xff3b30;
 export const EMPTY_GREY = 0xd3d8dc;
 
+const PULSE_MS = 800;
+/** Gleichmäßiges Pulsieren für den Alarm am Ofen, zwischen 0 und 1. */
+export const pulseAt = (time: number) => 0.5 + 0.5 * Math.sin((time / PULSE_MS) * 2 * Math.PI);
+
+/** Lässt einen roten Knopf wie ein Warnlicht heller und dunkler werden. */
+export function flash(button: GameObjects.Image, time: number): void {
+  const light = Math.round(255 * (0.68 + 0.32 * pulseAt(time)));
+  button.setTint((light << 16) | (light << 8) | light);
+}
+
 /** Hängt Bilder und Texte an die Ebene einer Station. Ausgeblendet kostet sie keine Bildrate. */
 export function onLayer(layer: GameObjects.Layer) {
   return <T extends GameObjects.GameObject>(child: T): T => {

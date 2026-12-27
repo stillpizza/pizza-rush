@@ -92,7 +92,9 @@ test('die Zahlen an den Knöpfen zeigen, wo etwas wartet', async ({ page }, info
   await skip(page, 12);
   await expectState(page, 'badges', /^(orders:\d )?prep:2 oven:1 go$/);
   await skip(page, 6);
-  await expectState(page, 'badges', /^(orders:\d )?prep:2 oven:1$/);
+  await expectState(page, 'badges', /^(orders:\d )?prep:2 oven:1 late$/);
+  await page.waitForTimeout(100);
+  await page.screenshot({ path: info.outputPath('alarm.png') });
   await takeOut(page, 0, 'crisp');
   await expectState(page, 'badges', /^(orders:\d )?prep:2 finish:1$/);
   await pack(page);

@@ -6,6 +6,12 @@ export const OVEN_SLOTS = 3;
 export const STAGE_MS = 6000;
 export const STAGES = ['raw', 'light', 'classic', 'crisp', 'burnt'] as const;
 export type Stage = (typeof STAGES)[number];
+const BURNT_MS = STAGE_MS * (STAGES.length - 1);
+/** So lange vor dem Verbrennen gibt der Ofen spätestens Alarm. */
+const WARNING_MS = 3000;
+
+/** Was der Ofen meldet: Die Pizza ist genau richtig, oder sie muss jetzt schnell heraus. */
+export type Signal = 'go' | 'late';
 
 export interface BakingPizza {
   readonly id: number;
@@ -20,9 +26,16 @@ export function stageOf(pizza: BakingPizza): Stage {
   return STAGES[Math.min(STAGES.length - 1, Math.floor(pizza.bakedMs / STAGE_MS))]!;
 }
 
-/** Hat die Pizza gerade die gewünschte Backstufe? */
-export const isDone = (pizza: BakingPizza): boolean =>
-  stageOf(pizza) === pizza.ticket.customer.order.stage;
+/** Zeit, bis die Pizza verbrennt. */
+export const timeLeft = (pizza: BakingPizza): number => Math.max(0, BURNT_MS - pizza.bakedMs);
+
+/** Liefert null, solange sie noch backen soll, und wenn sie verbrannt ist. */
+export function signalOf(pizza: BakingPizza): Signal | null {
+  const past = STAGES.indexOf(stageOf(pizza)) - STAGES.indexOf(pizza.ticket.customer.order.stage);
+  const left = timeLeft(pizza);
+  if (past < 0 || left === 0) return null;
+  return past > 0 || left <= WARNING_MS ? 'late' : 'go';
+}
 
 /** Backregeln ohne Darstellung. Jede Pizza backt für sich. */
 export class Oven {
@@ -33,6 +46,12 @@ export class Oven {
 
   get full(): boolean {
     return this.pizzas.length >= OVEN_SLOTS;
+  }
+
+  /** Die dringendste Meldung aller Pizzen. */
+  get signal(): Signal | null {
+    const signals = this.pizzas.map(signalOf);
+    return signals.includes('late') ? 'late' : signals.includes('go') ? 'go' : null;
   }
 
   /** Liefert null, wenn kein Platz frei ist. */
@@ -48,12 +67,14 @@ export class Oven {
 
   advance(ms: number): void {
     for (const pizza of this.pizzas) {
-      const before = stageOf(pizza);
+      const { slot } = pizza;
+      const before = { stage: stageOf(pizza), signal: signalOf(pizza) };
       pizza.bakedMs += ms;
       const stage = stageOf(pizza);
-      if (stage === before) continue;
-      if (isDone(pizza)) this.onCue('ready', { slot: pizza.slot });
-      if (stage === 'burnt') this.onCue('burnt');
+      const signal = signalOf(pizza);
+      if (signal && signal !== before.signal)
+        this.onCue(signal === 'go' ? 'ready' : 'late', { slot });
+      if (stage === 'burnt' && before.stage !== 'burnt') this.onCue('burnt');
     }
   }
 
