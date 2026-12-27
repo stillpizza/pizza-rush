@@ -46,6 +46,15 @@ test('ein Knopf wechselt schon beim Aufsetzen, die Tasten 1 bis 3 auch', async (
   }
 });
 
+test('ein Klick neben dem Spielfeld wechselt nichts', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Auf dem Handy gibt es keinen Rand.');
+  await start(page);
+  await goTo(page, 'oven');
+  await tap(page, [-100, 610]);
+  await page.waitForTimeout(100);
+  await expectState(page, 'station', 'oven');
+});
+
 test('auf den anderen Stationen backt die Pizza weiter, Zutaten und Teig warten', async ({
   page,
 }) => {

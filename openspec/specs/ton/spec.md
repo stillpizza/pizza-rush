@@ -29,42 +29,31 @@ Jeder gelungene Handgriff SHALL sofort ein eigenes Geräusch auslösen.
 - **WHEN** der Spieler mit einem Wisch zwei Zutaten schneidet
 - **THEN** sind beide kurz nacheinander zu hören
 
+#### Scenario: Bestellung annehmen
+- **WHEN** der Spieler eine Bestellung annimmt
+- **THEN** ist zu hören, wie der Zettel aufgehängt wird
+
 #### Scenario: In den Ofen
 - **WHEN** die belegte Pizza in den Ofen kommt
 - **THEN** ist zu hören, wie sie hineingeschoben wird
-
-### Requirement: Die Ofenglocke meldet die gewünschte Backstufe
-Erreicht eine Pizza die gewünschte Backstufe, SHALL einmal eine Glocke läuten. Jeder Ofenplatz SHALL eine eigene Tonhöhe haben.
-
-#### Scenario: Gewünschte Backstufe erreicht
-- **WHEN** der Kunde „Fertig“ wünscht und seine Pizza 8 Sekunden im Ofen liegt
-- **THEN** läutet die Glocke einmal
-
-#### Scenario: Andere Backstufe
-- **WHEN** der Kunde „Fertig“ wünscht und seine Pizza „Halbfertig“ oder „Gut gebräunt“ wird
-- **THEN** läutet die Glocke nicht
-
-#### Scenario: Verkohlt
-- **WHEN** eine Pizza 16 Sekunden im Ofen liegt
-- **THEN** ist einmal zu hören, dass sie verkohlt
 
 ### Requirement: Ergebnisse sind hörbar
 Verkauf, Verlust und Spielende SHALL sich im Klang unterscheiden.
 
 #### Scenario: Verkauft
-- **WHEN** eine Pizza verkauft wird
+- **WHEN** der Spieler eine Pizza abkassiert
 - **THEN** ist die Kasse zu hören, bei Trinkgeld zusätzlich klimpernde Münzen
 
 #### Scenario: Nicht verkauft
-- **WHEN** der Spieler eine rohe oder verkohlte Pizza abfertigt
-- **THEN** ist statt der Kasse ein dumpfes Geräusch zu hören
+- **WHEN** der Spieler eine verbrannte Pizza wegwirft
+- **THEN** ist ein dumpfes Geräusch zu hören
 
 #### Scenario: Pizza verloren
 - **WHEN** eine Pizza überladen wird oder verdirbt
 - **THEN** ist das einmal zu hören
 
 #### Scenario: Geld reicht nicht
-- **WHEN** das Konto 1 € zeigt und der Spieler einen Teigballen ablegen will
+- **WHEN** das Konto 1 $ zeigt und der Spieler einen Teigballen ablegen will
 - **THEN** ist ein kurzes Warngeräusch zu hören
 
 #### Scenario: Spiel vorbei
@@ -155,3 +144,18 @@ Der Startbildschirm und das Endbild SHALL einen Schalter für die Musik zeigen, 
 #### Scenario: Wahl für die Musik bleibt gespeichert
 - **WHEN** der Spieler die Musik ausschaltet und die Seite neu lädt
 - **THEN** ist sie weiterhin aus
+
+### Requirement: Ofenglocke läutet auf jeder Station
+Erreicht eine Pizza die gewünschte Backstufe, SHALL auf jeder Station einmal eine Glocke läuten. Jeder Ofenplatz SHALL eine eigene Tonhöhe haben.
+
+#### Scenario: Gewünschte Backstufe erreicht
+- **WHEN** der Kunde „Klassisch“ wünscht, seine Pizza 12 Sekunden im Ofen liegt und der Spieler am Tresen ist
+- **THEN** läutet die Glocke einmal
+
+#### Scenario: Andere Backstufe
+- **WHEN** der Kunde „Klassisch“ wünscht und seine Pizza zart oder kross wird
+- **THEN** läutet die Glocke nicht
+
+#### Scenario: Verbrannt
+- **WHEN** eine Pizza 24 Sekunden im Ofen liegt
+- **THEN** ist einmal zu hören, dass sie verbrennt

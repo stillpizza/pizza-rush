@@ -141,7 +141,12 @@ export class PlayScene extends Scene {
       this.goTo(station);
       return;
     }
-    if (ticket && ticket !== opened) taps.press(event, point, () => details.open(ticket));
+    if (ticket && ticket !== opened) {
+      taps.press(event, point, () => {
+        // Inzwischen kann ein anderer Finger diese Bestellung abkassiert haben.
+        if (round.rail.tickets.includes(ticket)) details.open(ticket);
+      });
+    }
     // Wer Details schließt, will nicht zugleich etwas in der Station dahinter auslösen.
     if (opened || point.y >= NAV_TOP) return;
     if (point.y >= HEADER_BOTTOM) {

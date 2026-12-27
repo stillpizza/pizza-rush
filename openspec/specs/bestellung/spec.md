@@ -7,18 +7,18 @@ Beschreibt, was Kunden bestellen, zu welcher Pizza eine Bestellung gehört und w
 ## Requirements
 
 ### Requirement: Kunde bestellt
-Es SHALL immer genau eine Bestellung auf dem Bestellzettel oben im Bild stehen. Sie SHALL zufällig zwei oder drei verschiedene Zutaten mit je 1 oder 2 Stück und eine Backstufe nennen: halbfertig, fertig oder gut gebräunt.
+Jeder Kunde SHALL eine eigene Bestellung mitbringen. Sie SHALL zufällig zwei oder drei verschiedene Zutaten mit je 1 oder 2 Stück und eine Backstufe nennen: zart, klassisch oder kross.
 
 #### Scenario: Erste Bestellung
 - **WHEN** das Spiel beginnt
-- **THEN** zeigt der Bestellzettel Zutaten, Mengen und die gewünschte Backstufe
+- **THEN** zeigt das Feld „Bestellen“ am Tresen Zutaten, Mengen und die gewünschte Backstufe des ersten Kunden
 
 #### Scenario: Viele Bestellungen
 - **WHEN** 100 Kunden bestellt haben
 - **THEN** hatte jede Bestellung zwei oder drei verschiedene Zutaten mit je 1 oder 2 Stück, und jede der drei Backstufen kam vor
 
 ### Requirement: Bestellzettel zählt mit
-Der Bestellzettel SHALL zu jeder bestellten Zutat zeigen, wie viele davon auf der Pizza liegen und wie viele bestellt sind.
+Beim Zubereiten SHALL der Zettel, dessen Pizza gerade dran ist, breiter sein und zu jeder bestellten Zutat zeigen, wie viele davon auf der Pizza liegen und wie viele bestellt sind. Alle anderen Zettel SHALL keine Zutaten zeigen, auf den anderen Stationen auch dieser nicht.
 
 #### Scenario: Bestellte Zutat
 - **WHEN** 2 Tomaten bestellt sind und eine landet
@@ -34,42 +34,57 @@ Der Bestellzettel SHALL zu jeder bestellten Zutat zeigen, wie viele davon auf de
 
 #### Scenario: Überladen
 - **WHEN** die Pizza überladen wird
-- **THEN** bleibt dieselbe Bestellung stehen, und ihre Zahlen beginnen wieder bei 0
+- **THEN** bleibt dieselbe Bestellung an der Reihe, und ihre Zahlen beginnen wieder bei 0
+
+#### Scenario: Andere Station
+- **WHEN** drei Zettel hängen und der Spieler vom Zubereiten zum Ofen wechselt
+- **THEN** sind alle drei Zettel gleich breit und ohne Zutaten
 
 ### Requirement: Bestellung gehört zur Pizza
-Kommt eine Pizza in den Ofen, SHALL die Bestellung zu dieser Pizza gehören und sofort der nächste Kunde bestellen.
+Die Pizza auf der Arbeitsfläche SHALL zur ältesten Bestellung gehören, die gerade keine Pizza im Ofen oder zum Abholen bereit hat. Kommt sie in den Ofen, SHALL sie bei dieser Bestellung bleiben, und die nächste ist an der Reihe.
 
 #### Scenario: Ab in den Ofen
-- **WHEN** der Spieler die belegte Pizza mit der Schaufel in den Ofen bringt
-- **THEN** ist an ihr die gewünschte Backstufe dieser Bestellung zu sehen, und auf dem Zettel steht eine neue Bestellung
+- **WHEN** die Zettel 1 und 2 hängen und der Spieler die belegte Pizza in den Ofen bringt
+- **THEN** trägt sie dort die Nummer 1, und beim Zubereiten zeigt jetzt Zettel 2 seine Zutaten
 
 #### Scenario: Mehrere Pizzen im Ofen
-- **WHEN** drei Pizzen im Ofen liegen und der Spieler die zweite zuerst abfertigt
+- **WHEN** drei Pizzen im Ofen liegen und der Spieler die zweite zuerst herausholt
 - **THEN** wird sie mit ihrer eigenen Bestellung verglichen, und die Wünsche an den beiden anderen bleiben
 
 #### Scenario: Ofen voll
-- **WHEN** der Ofen voll ist und der Spieler die Schaufel für eine vierte Pizza benutzt
-- **THEN** bleibt ihre Bestellung auf dem Zettel
+- **WHEN** der Ofen voll ist und der Spieler eine vierte Pizza hineinbringen will
+- **THEN** bleibt ihre Bestellung an der Reihe
 
-### Requirement: Ergebnis zeigen
-Fertigt der Spieler eine Pizza ab, SHALL das Spiel 2 Sekunden lang zeigen, welche Zutaten fehlen, falsch oder zu viel sind und ob die gewünschte Backstufe getroffen ist. Es SHALL immer nur ein Ergebnis rechts unter dem Konto stehen. Das Spiel läuft dabei weiter.
+#### Scenario: Auf Vorrat vorbereitet
+- **WHEN** keine Bestellung an der Reihe ist und der Spieler einen Boden mit Sauce fertig macht
+- **THEN** steht dort „Erst eine Bestellung annehmen“, und nach dem Annehmen gehört der Boden zu dieser Bestellung
 
-#### Scenario: Alles richtig
-- **WHEN** Zutaten, Mengen und Backstufe genau zur Bestellung passen
-- **THEN** erscheint zusätzlich zu „Verkauft!“ der Hinweis „Perfekt!“
+### Requirement: Bestellzettel hängen oben
+Jede angenommene Bestellung SHALL auf jeder Station als Zettel oben im Bild hängen, bis sie abkassiert ist, die älteste links. Ein Zettel SHALL Nummer, Gesicht und Zeitbalken des Kunden zeigen. Nummern SHALL je Spiel bei 1 beginnen und fortlaufen. Zettel, die gleichzeitig hängen, SHALL verschiedene Farben haben.
 
-#### Scenario: Mit Fehlern verkauft
-- **WHEN** 2 Tomaten und 1 Käse bestellt sind, auf der Pizza 1 Tomate, 2 Käse und 1 Speck liegen und sie halbfertig, fertig oder gut gebräunt ist
-- **THEN** ist sie verkauft, und das Ergebnis zeigt: 1 Tomate fehlt, 1 Käse zu viel, 1 Speck falsch
+#### Scenario: Nummern laufen weiter
+- **WHEN** die Zettel 1, 2 und 3 hängen, der Spieler Bestellung 1 abkassiert und eine neue annimmt
+- **THEN** hängen von links nach rechts 2, 3 und 4
 
-#### Scenario: Andere Backstufe
-- **WHEN** der Kunde „Gut gebräunt“ wünscht und der Spieler die Pizza fertig abfertigt
-- **THEN** ist sie verkauft, und das Ergebnis zeigt, dass die Backstufe nicht getroffen ist
+#### Scenario: Ältere Bestellung bleibt lange
+- **WHEN** Zettel 1 noch hängt und der Spieler nach und nach fünf weitere Bestellungen annimmt und davon zwei abkassiert
+- **THEN** haben alle vier Zettel verschiedene Farben
 
-#### Scenario: Gescheitert
-- **WHEN** der Spieler eine rohe oder verkohlte Pizza abfertigt
-- **THEN** ist die Bestellung gescheitert, auch wenn alle Zutaten stimmen
+#### Scenario: Stimmung
+- **WHEN** ein Kunde ungeduldig wird
+- **THEN** wechselt das Gesicht auf seinem Zettel, und der Zeitbalken ist halb leer
 
-#### Scenario: Zwei kurz nacheinander
-- **WHEN** der Spieler innerhalb von 2 Sekunden zwei Pizzen abfertigt
-- **THEN** ersetzt das zweite Ergebnis das erste
+### Requirement: Details auf dem Zettel
+Tippt der Spieler einen Zettel an, SHALL das Spiel Zutaten, Mengen, gewünschte Backstufe, Zufriedenheit und die Station dieser Bestellung zeigen. Das Spiel läuft dabei weiter. Die nächste Berührung SHALL die Details schließen.
+
+#### Scenario: Öffnen und schließen
+- **WHEN** der Spieler beim Ofen Zettel 2 antippt und danach irgendwo in die Mitte tippt
+- **THEN** erscheinen die Details zu Bestellung 2 und verschwinden wieder, und keine Pizza hat den Ofen verlassen
+
+#### Scenario: Gleich weiter
+- **WHEN** Details offen sind und der Spieler einen Knopf unten berührt
+- **THEN** sind sie geschlossen, und die gewählte Station ist zu sehen
+
+#### Scenario: Wischen ist kein Antippen
+- **WHEN** der Spieler beim Zubereiten auf einem Zettel ansetzt und durch eine Tomate wischt
+- **THEN** ist die Tomate getroffen, und es öffnen sich keine Details

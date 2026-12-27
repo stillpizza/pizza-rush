@@ -74,7 +74,8 @@ export class StationNav {
   }
 
   stationAt({ x, y }: Point): Station | null {
-    if (y < TOUCH_TOP) return null;
+    // Am Desktop gehören die Ränder neben dem Spielfeld zu keinem Knopf.
+    if (y < TOUCH_TOP || x < 0 || x > WIDTH) return null;
     const index = Math.round((x - FIRST_X) / STEP);
     return STATIONS[Math.min(STATIONS.length - 1, Math.max(0, index))]!;
   }

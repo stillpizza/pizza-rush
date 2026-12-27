@@ -23,4 +23,4 @@
 
 ## 5. Gesamtprüfung
 
-- [ ] 5.1 In Handygröße und am Desktop selbst spielen, Bildrate messen; `npm run check` und `npm run test:e2e` sind grün
+- [x] 5.1 In Handygröße und am Desktop selbst spielen, Bildrate messen; `npm run check` und `npm run test:e2e` sind grün
