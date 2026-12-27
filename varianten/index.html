@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#17181c" />
+    <meta name="robots" content="noindex" />
+    <title>Pizza Rush: Prototyp Food Truck</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #17181c;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+        font-family: F, sans-serif;
+      }
+      #buehne {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 393px;
+        height: 659px;
+        overflow: hidden;
+        transform-origin: 0 0;
+        cursor: pointer;
+      }
+      #buehne * {
+        position: absolute;
+        pointer-events: none;
+      }
+      #buehne svg * {
+        position: static;
+      }
+      #buehne span {
+        position: static;
+      }
+      .t {
+        white-space: nowrap;
+      }
+      .ebene {
+        isolation: isolate;
+        left: 0;
+        top: 0;
+        width: 393px;
+        height: 659px;
+      }
+      .aus {
+        visibility: hidden;
+      }
+      .mensch {
+        left: 0;
+        top: 0;
+        width: 160px;
+        height: 290px;
+        transform-origin: 0 0;
+        transition:
+          transform 0.45s ease-out,
+          opacity 0.3s;
+      }
+      @keyframes rechts {
+        from {
+          transform: translateX(-160px) scale(var(--k));
+        }
+        to {
+          transform: translateX(440px) scale(var(--k));
+        }
+      }
+      @keyframes links {
+        from {
+          transform: translateX(440px) scale(calc(var(--k) * -1), var(--k));
+        }
+        to {
+          transform: translateX(-160px) scale(calc(var(--k) * -1), var(--k));
+        }
+      }
+      .auto {
+        left: 0;
+        transform-origin: 50% 100%;
+        animation: rechts 7s linear infinite;
+      }
+      .auto.zurueck {
+        animation-name: links;
+      }
+      @keyframes flackern {
+        0%,
+        100% {
+          transform: scale(1, 1);
+        }
+        30% {
+          transform: scale(1.04, 0.94);
+        }
+        60% {
+          transform: scale(0.96, 1.07);
+        }
+      }
+      .feuer {
+        transform-origin: 50% 100%;
+        animation: flackern 0.7s ease-in-out infinite;
+      }
+      @keyframes puls {
+        50% {
+          transform: scale(1.12);
+        }
+      }
+      .puls {
+        animation: puls 0.7s ease-in-out infinite;
+      }
+      @keyframes meldung {
+        0% {
+          opacity: 0;
+          transform: translateY(14px) scale(0.8);
+        }
+        12%,
+        70% {
+          opacity: 1;
+          transform: none;
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-26px);
+        }
+      }
+      .meldung {
+        animation: meldung 1.5s ease-out forwards;
+      }
+      @keyframes plopp {
+        from {
+          transform: scale(0.4);
+        }
+        60% {
+          transform: scale(1.12);
+        }
+      }
+      .plopp {
+        animation: plopp 0.25s ease-out;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="buehne"></div>
+    <script type="module" src="./spiel.js"></script>
+  </body>
+</html>
