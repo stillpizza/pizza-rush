@@ -1,0 +1,1 @@
+import"./modulepreload-polyfill-BonPLR5H.js";import{r as e}from"./baukasten-oCFzL4RR.js";e();
