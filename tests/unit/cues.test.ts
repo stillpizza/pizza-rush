@@ -14,6 +14,7 @@ import {
   run,
   seeded,
   sliceThrough,
+  takeOut,
 } from './helpers';
 
 function listen() {
@@ -89,6 +90,21 @@ describe('Handgriffe', () => {
   });
 });
 
+test('Schnitt, Extra und Karton klingen je einmal, weitere Versuche nicht', () => {
+  const { round, since } = listen();
+  takeOut(round);
+  since();
+  for (let i = 0; i < 2; i++) {
+    round.board.cut(0);
+    round.garnish('parmesan');
+  }
+  round.pack();
+  expect(since()).toEqual(['wheel', 'garnish', 'pack']);
+  round.garnish('basil');
+  round.pack();
+  expect(since()).toEqual([]);
+});
+
 test('das Annehmen einer Bestellung klingt, ohne Kunden nicht', () => {
   const { round, since } = listen();
   round.accept();
@@ -129,9 +145,9 @@ describe('Ofen', () => {
 describe('Ergebnisse', () => {
   test.each([
     ['raw', []],
-    ['light', ['out', 'sold']],
-    ['classic', ['out', 'tip']],
-    ['crisp', ['out', 'sold']],
+    ['light', ['out', 'pack', 'sold']],
+    ['classic', ['out', 'pack', 'tip']],
+    ['crisp', ['out', 'pack', 'sold']],
     ['burnt', ['failed']],
   ] as const)('Herausholen und Kassieren bei „%s“', (stage, cues) => {
     const { round, since } = listen();
@@ -140,6 +156,7 @@ describe('Ergebnisse', () => {
     pizza.bakedMs = STAGES.indexOf(stage) * STAGE_MS;
     since();
     round.takeOut(pizza.id);
+    round.pack();
     round.collect();
     expect(since()).toEqual(cues);
   });

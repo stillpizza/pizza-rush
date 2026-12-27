@@ -184,6 +184,8 @@ describe('Was den Bestellungen noch fehlt', () => {
   const order = (items: [Ingredient, number][]) => ({
     items: items.map(([kind, count]) => ({ kind, count })),
     stage: 'classic' as const,
+    pieces: 4 as const,
+    garnish: null,
   });
 
   test('der Vorrat zählt zuerst für die älteste', () => {

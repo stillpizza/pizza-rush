@@ -7,14 +7,14 @@ Beschreibt, wann Kunden an den Food Truck kommen, wie der Spieler Bestellungen a
 ## Requirements
 
 ### Requirement: Kunden stellen sich an
-Zu Spielbeginn SHALL ein Kunde am Tresen stehen, nach 10 Sekunden der nächste kommen und danach alle 18 bis 26 Sekunden einer. Höchstens vier Kunden SHALL gleichzeitig auf ihre Bestellung warten.
+Zu Spielbeginn SHALL ein Kunde am Tresen stehen, nach 10 Sekunden der nächste kommen und danach alle 18 bis 26 Sekunden einer. Neue Kunden SHALL sich links anstellen, höchstens vier zugleich.
 
 #### Scenario: Die ersten Kunden
 - **WHEN** seit Spielbeginn 11 Sekunden vergangen sind und der Spieler nichts angenommen hat
-- **THEN** warten zwei Kunden
+- **THEN** stehen links zwei Kunden
 
 #### Scenario: Volle Schlange
-- **WHEN** vier Kunden warten und der nächste kommen würde
+- **WHEN** links vier Kunden stehen und der nächste kommen würde
 - **THEN** kommt keiner dazu
 
 #### Scenario: Niemand geht
@@ -37,10 +37,10 @@ Der Tresen SHALL zwei getrennte Felder nebeneinander zeigen: links „Bestellen�
 - **THEN** steht im rechten Feld „Noch nichts fertig“, und dort ist kein Knopf
 
 ### Requirement: Bestellung annehmen
-Das Feld „Bestellen“ SHALL Zutaten, Mengen und gewünschte Backstufe zeigen. Tippt der Spieler auf „Annehmen“, SHALL oben ein neuer Bestellzettel hängen und der nächste Kunde nach vorne rücken. Es SHALL höchstens vier Bestellzettel geben.
+Das Feld „Bestellen“ SHALL Zutaten, Mengen, gewünschte Backstufe, Stücke und Extra zeigen. Tippt der Spieler auf „Annehmen“, SHALL oben ein neuer Bestellzettel hängen und der nächste Kunde nach vorne rücken. Es SHALL höchstens vier Bestellzettel geben.
 
 #### Scenario: Angenommen
-- **WHEN** zwei Kunden warten und der Spieler „Annehmen“ antippt
+- **WHEN** links zwei Kunden stehen und der Spieler „Annehmen“ antippt
 - **THEN** hängt ein Bestellzettel mehr, und im Feld „Bestellen“ steht die Bestellung des zweiten Kunden
 
 #### Scenario: Vier Bestellzettel
@@ -48,11 +48,11 @@ Das Feld „Bestellen“ SHALL Zutaten, Mengen und gewünschte Backstufe zeigen.
 - **THEN** steht auf dem blassen Knopf „Erst ausliefern“, und ein Tipp darauf ändert nichts
 
 ### Requirement: Abkassieren
-Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und überzählige Zutaten, das Ergebnis beim Backen, das Trinkgeld und den ganzen Betrag zeigen. Erst wenn der Spieler auf den Knopf mit dem Betrag tippt, SHALL der Kunde zahlen.
+Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und überzählige Zutaten, das Ergebnis bei Backen, Schnitt und Extra, das Trinkgeld und den ganzen Betrag zeigen. Erst wenn der Spieler auf den Knopf mit dem Betrag tippt, SHALL der Kunde zahlen.
 
 #### Scenario: Alles richtig
-- **WHEN** Zutaten, Mengen und Backstufe genau passen und der Kunde 10 $ und 3 $ Trinkgeld zahlt
-- **THEN** steht bei Belag und Backen „passt“, beim Trinkgeld „+3 $“ und auf dem Knopf „13 $ kassieren“
+- **WHEN** kein Extra bestellt ist, alles genau passt und der Kunde 10 $ und 3 $ Trinkgeld zahlt
+- **THEN** steht bei Belag, Backen und Schnitt „passt“, beim Trinkgeld „+3 $“ und auf dem Knopf „13 $ kassieren“
 
 #### Scenario: Mit Fehlern
 - **WHEN** 2 Tomaten und 1 Käse bestellt sind und auf der Pizza 1 Tomate, 2 Käse und 1 Speck liegen
@@ -70,6 +70,18 @@ Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und ü
 - **WHEN** zwei Pizzen bereitstehen und der Spieler die erste abkassiert
 - **THEN** zeigt das Feld die zweite
 
+#### Scenario: Extra passt nicht
+- **WHEN** Basilikum bestellt ist und Rucola auf der Pizza liegt
+- **THEN** steht beim Extra „Basilikum fehlt“ und „Rucola falsch“
+
+#### Scenario: Schnitt passt nicht
+- **WHEN** 6 Stücke bestellt sind und die Pizza mit zwei Schnitten oder ganz ohne eingepackt wurde
+- **THEN** steht beim Schnitt „4 statt 6 Stück“ oder „Nicht geschnitten“
+
+#### Scenario: Ohne Extra
+- **WHEN** kein Extra bestellt ist und keines auf der Pizza liegt
+- **THEN** fehlt die Zeile „Extra“
+
 ### Requirement: Geduld der Kunden
 Die Zufriedenheit eines Kunden SHALL ab seiner Ankunft gleichmäßig sinken, bis er bezahlt hat, und nach 180 Sekunden leer sein. Er SHALL zuerst zufrieden, nach 90 Sekunden ungeduldig und nach 135 Sekunden verärgert sein.
 
@@ -84,3 +96,22 @@ Die Zufriedenheit eines Kunden SHALL ab seiner Ankunft gleichmäßig sinken, bis
 #### Scenario: Unterbrechung
 - **WHEN** der Spieler für 60 Sekunden in eine andere App wechselt und zurückkommt
 - **THEN** sind die Kunden so zufrieden wie vorher
+
+### Requirement: Wartende Kunden bleiben am Tresen
+Nach dem Annehmen SHALL der Kunde sichtbar von links nach rechts gehen und dort warten, bis er bezahlt hat. Er SHALL die Nummer seiner Bestellung tragen. Vorne SHALL stehen, wessen Pizza am längsten bereitsteht, sonst wer am längsten wartet.
+
+#### Scenario: Von links nach rechts
+- **WHEN** der Spieler „Annehmen“ antippt
+- **THEN** geht derselbe Kunde nach rechts und trägt dort die Nummer, die auch auf seinem Zettel steht
+
+#### Scenario: Voller Tresen
+- **WHEN** vier Kunden bestellen wollen und vier auf ihre Pizza warten
+- **THEN** sind alle acht zu sehen, links und rechts mit einer Lücke dazwischen, und keiner sieht aus wie ein anderer
+
+#### Scenario: Pizza ist da
+- **WHEN** die Kunden 1 und 2 warten und der Spieler Pizza 2 einpackt
+- **THEN** steht Kunde 2 vorne bei seinem Karton und Kunde 1 dahinter
+
+#### Scenario: Zwischendurch woanders
+- **WHEN** der Spieler eine Bestellung annimmt, sofort zum Ofen wechselt und zurückkehrt
+- **THEN** steht der Kunde rechts

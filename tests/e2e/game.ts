@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { Queue } from '../../src/core/customers';
 import { Thrower, type FlyingKind } from '../../src/core/flight';
-import { INGREDIENTS, type Ingredient } from '../../src/core/ingredients';
+import { INGREDIENTS, type Garnish, type Ingredient } from '../../src/core/ingredients';
 import type { Order } from '../../src/core/order';
 import { deriveRandom } from '../../src/core/random';
 import { openGame } from './open';
@@ -10,7 +10,12 @@ export type Point = readonly [number, number];
 
 /** Alle Orte in Punkten des Spielfelds. */
 export const FIELD_SIZE = [393, 659] as const;
-export const STATION = { counter: [68, 610], prep: [196, 610], oven: [325, 610] } as const;
+export const STATION = {
+  counter: [51, 610],
+  prep: [148, 610],
+  oven: [245, 610],
+  finish: [342, 610],
+} as const;
 export const ACCEPT = [99, 519] as const;
 export const COLLECT = [294, 519] as const;
 export const POT = [62, 136] as const;
@@ -31,6 +36,14 @@ export const SLOTS: readonly Point[] = [
   [110, 312],
   [274, 312],
 ];
+/** Mitte der Pizza an der Station Fertig. */
+export const PIZZA = [196, 262] as const;
+export const GARNISH: Record<Garnish, Point> = {
+  basil: [42, 485],
+  rocket: [118, 485],
+  parmesan: [194, 485],
+};
+export const PACK = [311, 495] as const;
 /** Mitte eines schmalen Zettels, von links gezählt. */
 export const ticketAt = (index: number): Point => [98 + index * 58.5, 45];
 
@@ -40,6 +53,13 @@ export const TWO_TOMATOES_ONE_CHEESE: Order = {
     { kind: 'cheese', count: 1 },
   ],
   stage: 'classic',
+  pieces: 4,
+  garnish: null,
+};
+export const SIX_PIECES_WITH_BASIL: Order = {
+  ...TWO_TOMATOES_ONE_CHEESE,
+  pieces: 6,
+  garnish: 'basil',
 };
 
 export const expectState = (page: Page, name: string, value: string | RegExp, timeout = 15_000) =>
@@ -299,4 +319,35 @@ export async function takeOut(page: Page, slot: number, stage: string): Promise<
     await skip(page, 0.5);
   }
   await tap(page, SLOTS[slot]!);
+}
+
+/** Bäckt eine Pizza und holt sie bei dieser Backstufe heraus, bis sie an der Station Fertig liegt. */
+export async function bakeAndTakeOut(
+  page: Page,
+  kinds: readonly Ingredient[] = ['tomato', 'cheese', 'tomato'],
+  stage = 'classic',
+): Promise<void> {
+  await bake(page, kinds);
+  await takeOut(page, 0, stage);
+  await goTo(page, 'finish');
+  await expectState(page, 'pack', 'on');
+}
+
+/** Schneidet die Pizza an der Station Fertig per Doppeltipp, legt Extras auf und packt sie ein. */
+export async function pack(
+  page: Page,
+  { cuts = 0, garnishes = [] }: { cuts?: number; garnishes?: readonly Garnish[] } = {},
+): Promise<void> {
+  await goTo(page, 'finish');
+  await strokeAtOnce(page, [
+    ...Array.from({ length: cuts * 2 }, () => [PIZZA]),
+    ...garnishes.map((kind) => [GARNISH[kind], PIZZA]),
+  ]);
+  const wanted = `:${cuts}:${garnishes.join('\\+')}`;
+  await expectState(page, 'board', new RegExp(`^\\d+:\\w+${wanted}( |$)`));
+  const [, ...others] = (await readState(page, 'board')).split(' ');
+  await tap(page, PACK);
+  await expectState(page, 'board', others.join(' '));
+  // Ein zweiter Tipp gleich danach gälte als Doppeltipp.
+  if (others.length) await page.waitForTimeout(450);
 }

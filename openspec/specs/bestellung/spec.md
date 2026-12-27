@@ -7,15 +7,16 @@ Beschreibt, was Kunden bestellen, zu welcher Pizza eine Bestellung gehört und w
 ## Requirements
 
 ### Requirement: Kunde bestellt
-Jeder Kunde SHALL eine eigene Bestellung mitbringen. Sie SHALL zufällig zwei oder drei verschiedene Zutaten mit je 1 oder 2 Stück und eine Backstufe nennen: zart, klassisch oder kross.
+Jeder Kunde SHALL eine eigene Bestellung mitbringen. Sie SHALL zufällig zwei oder drei verschiedene Zutaten mit je 1 oder 2 Stück und eine Backstufe nennen: zart, klassisch oder kross. Dazu SHALL er 4, 6 oder 8 Stücke wünschen und in etwa 7 von 10 Fällen genau ein Extra: Basilikum, Rucola oder Parmesan.
 
 #### Scenario: Erste Bestellung
 - **WHEN** das Spiel beginnt
-- **THEN** zeigt das Feld „Bestellen“ am Tresen Zutaten, Mengen und die gewünschte Backstufe des ersten Kunden
+- **THEN** zeigt das Feld „Bestellen“ am Tresen Zutaten, Mengen, Backstufe, Stücke und das Extra des ersten Kunden, falls er eines wünscht
 
 #### Scenario: Viele Bestellungen
 - **WHEN** 100 Kunden bestellt haben
 - **THEN** hatte jede Bestellung zwei oder drei verschiedene Zutaten mit je 1 oder 2 Stück, und jede der drei Backstufen kam vor
+- **AND** jede hatte 4, 6 oder 8 Stücke, und etwa 70 hatten genau ein Extra, die übrigen keines
 
 ### Requirement: Bestellzettel zählt mit
 Beim Zubereiten SHALL der Zettel, dessen Pizza gerade dran ist, breiter sein und zu jeder bestellten Zutat zeigen, wie viele davon auf der Pizza liegen und wie viele bestellt sind. Alle anderen Zettel SHALL keine Zutaten zeigen, auf den anderen Stationen auch dieser nicht.
@@ -41,7 +42,7 @@ Beim Zubereiten SHALL der Zettel, dessen Pizza gerade dran ist, breiter sein und
 - **THEN** sind alle drei Zettel gleich breit und ohne Zutaten
 
 ### Requirement: Bestellung gehört zur Pizza
-Die Pizza auf der Arbeitsfläche SHALL zur ältesten Bestellung gehören, die gerade keine Pizza im Ofen oder zum Abholen bereit hat. Kommt sie in den Ofen, SHALL sie bei dieser Bestellung bleiben, und die nächste ist an der Reihe.
+Die Pizza auf der Arbeitsfläche SHALL zur ältesten Bestellung gehören, die gerade keine Pizza im Ofen, an der Station Fertig oder zum Abholen bereit hat. Kommt sie in den Ofen, SHALL sie bei dieser Bestellung bleiben, und die nächste ist an der Reihe.
 
 #### Scenario: Ab in den Ofen
 - **WHEN** die Zettel 1 und 2 hängen und der Spieler die belegte Pizza in den Ofen bringt
@@ -75,7 +76,7 @@ Jede angenommene Bestellung SHALL auf jeder Station als Zettel oben im Bild hän
 - **THEN** wechselt das Gesicht auf seinem Zettel, und der Zeitbalken ist halb leer
 
 ### Requirement: Details auf dem Zettel
-Tippt der Spieler einen Zettel an, SHALL das Spiel Zutaten, Mengen, gewünschte Backstufe, Zufriedenheit und die Station dieser Bestellung zeigen. Das Spiel läuft dabei weiter. Die nächste Berührung SHALL die Details schließen.
+Tippt der Spieler einen Zettel an, SHALL das Spiel Zutaten, Mengen, gewünschte Backstufe, Stücke, Extra, Zufriedenheit und die Station dieser Bestellung zeigen. Das Spiel läuft dabei weiter. Die nächste Berührung SHALL die Details schließen.
 
 #### Scenario: Öffnen und schließen
 - **WHEN** der Spieler beim Ofen Zettel 2 antippt und danach irgendwo in die Mitte tippt
@@ -103,3 +104,22 @@ Beim Schneiden SHALL jeder Zettel, dessen Pizza noch nicht im Ofen ist, die Zuta
 #### Scenario: Vorrat reicht
 - **WHEN** die Bestellungen 1 und 2 je 2 Tomaten brauchen und 3 in der Schale liegen
 - **THEN** ist die Tomate auf Zettel 1 grün und auf Zettel 2 noch nicht, und mit der vierten Tomate wird sie auch dort grün
+
+### Requirement: Zettel beim Fertigmachen
+An der Station Fertig SHALL der Zettel, dessen Pizza dort liegt, breiter sein und nur die bestellten Stücke und das bestellte Extra zeigen. Was erledigt ist, SHALL grün sein. Alle anderen Zettel SHALL schmal bleiben.
+
+#### Scenario: Stücke und Extra
+- **WHEN** 6 Stücke und Basilikum bestellt sind, die Pizza fertig geschnitten ist und das Basilikum noch fehlt
+- **THEN** steht auf dem Zettel „6 Stück“ in Grün und ein Basilikumblatt noch nicht in Grün
+
+#### Scenario: Kein Extra bestellt
+- **WHEN** der Kunde kein Extra wünscht
+- **THEN** zeigt der Zettel nur die Stücke
+
+#### Scenario: Falsches Extra
+- **WHEN** Basilikum bestellt ist und Rucola auf der Pizza liegt
+- **THEN** erscheint der Rucola zusätzlich auf dem Zettel und ist als Fehler erkennbar
+
+#### Scenario: Keine Pizza da
+- **WHEN** an der Station Fertig keine Pizza liegt
+- **THEN** sind alle Zettel gleich breit

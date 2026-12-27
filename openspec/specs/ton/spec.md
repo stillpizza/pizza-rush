@@ -41,6 +41,10 @@ Jeder gelungene Handgriff SHALL sofort ein eigenes Geräusch auslösen.
 - **WHEN** die belegte Pizza in den Ofen kommt
 - **THEN** ist zu hören, wie sie hineingeschoben wird
 
+#### Scenario: Pizza fertig machen
+- **WHEN** der Spieler die Pizza einmal durchschneidet, Parmesan auflegt und sie einpackt
+- **THEN** sind Schnitt, Extra und Karton je einmal zu hören, und alle drei klingen verschieden
+
 ### Requirement: Geräusche abschalten
 Der Startbildschirm und das Endbild SHALL einen Schalter für die Geräusche zeigen. Anfangs sind sie an.
 

@@ -1,6 +1,9 @@
 import { INGREDIENTS } from './ingredients';
 
-/** Was die Spielregeln zu hören geben. Eine Zutat steht für das Schneiden dieser Zutat. */
+/**
+ * Was die Spielregeln zu hören geben. Eine Zutat steht für das Schneiden dieser Zutat, „wheel“ für
+ * den Pizzaroller.
+ */
 export const CUES = [
   'accept',
   'place',
@@ -13,6 +16,9 @@ export const CUES = [
   'topping',
   'oven',
   'out',
+  'wheel',
+  'garnish',
+  'pack',
   'ready',
   'burnt',
   'sold',

@@ -173,7 +173,7 @@ export class OvenView {
     }
     this.layer.remove(view.root);
     this.scene.add.existing(view.root);
-    sendPizza(this.scene, view.root, navX('counter'));
+    sendPizza(this.scene, view.root, navX('finish'));
   }
 
   private show(result: TakeOutResult, { x, y }: Point): void {

@@ -47,7 +47,7 @@ describe('Backstufen', () => {
     expect(round.takeOut(pizza.id)).toBe(result);
     expect(round.oven.pizzas).toHaveLength(result === 'raw' ? 1 : 0);
     const sellable = ['early', 'hit', 'late'].includes(result);
-    expect(round.ready.map((ready) => ready.ticket)).toEqual(sellable ? [ticket] : []);
+    expect(round.board.pizzas.map(({ ticket }) => ticket)).toEqual(sellable ? [ticket] : []);
     if (result !== 'raw') expect(round.takeOut(pizza.id)).toBeNull();
   });
 

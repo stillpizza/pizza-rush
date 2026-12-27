@@ -5,7 +5,7 @@ export const FIRST_GAP_MS = 10_000;
 export const GAP_MS = { min: 18_000, max: 26_000 };
 /** Nach dieser Zeit ist die Zufriedenheit leer. */
 export const PATIENCE_MS = 180_000;
-/** Verschiedene Figuren, die reihum kommen. Mehr, als am Tresen und auf Zetteln Platz haben. */
+/** Verschiedene Figuren. Eine mehr, als bestellen und auf ihre Pizza warten können. */
 export const LOOKS = 9;
 
 export type Mood = 'happy' | 'impatient' | 'angry';
@@ -35,8 +35,14 @@ export class Queue {
   private nextId = 0;
   private untilNext = FIRST_GAP_MS;
 
-  /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
-  constructor(private readonly random: () => number) {
+  /**
+   * @param random liefert Werte von 0 bis unter 1 wie Math.random
+   * @param others wer außerhalb der Schlange noch am Tresen steht
+   */
+  constructor(
+    private readonly random: () => number,
+    private readonly others: () => readonly Customer[] = () => [],
+  ) {
     this.arrive();
   }
 
@@ -57,6 +63,10 @@ export class Queue {
   private arrive(): void {
     const id = this.nextId++;
     const order = createOrder(this.random);
-    this.waiting.push({ id, look: id % LOOKS, order, waitedMs: 0 });
+    // Reihum, aber nie wie jemand, der schon am Tresen steht.
+    const looks = [...this.waiting, ...this.others()].map((customer) => customer.look);
+    let look = id % LOOKS;
+    while (looks.includes(look)) look = (look + 1) % LOOKS;
+    this.waiting.push({ id, look, order, waitedMs: 0 });
   }
 }
