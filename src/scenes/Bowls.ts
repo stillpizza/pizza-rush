@@ -15,34 +15,39 @@ interface Row {
   y: number;
   width: number;
   height: number;
+  /** Die Vertiefung, in der die Zutaten liegen. Ihre Mitte ist etwas über der Mitte der Schale. */
+  inside: { width: number; height: number };
 }
 
 const ROWS = {
-  prep: { image: 'bowl', x: 51, step: 97, y: 390, width: 88, height: 84 },
-  cut: { image: 'bowl-small', x: 40, step: 72, y: 568, width: 66, height: 70 },
+  prep: {
+    image: 'bowl',
+    x: 51,
+    step: 97,
+    y: 390,
+    width: 88,
+    height: 84,
+    inside: { width: 78, height: 71 },
+  },
+  cut: {
+    image: 'bowl-small',
+    x: 40,
+    step: 72,
+    y: 568,
+    width: 66,
+    height: 70,
+    inside: { width: 56, height: 57 },
+  },
 } satisfies Record<string, Row>;
 
-/** Plätze der Portionen als Anteil der Schale, von hinten nach vorne. */
-const SPOTS: readonly Point[] = [
-  { x: -0.21, y: 0.27 },
-  { x: 0, y: 0.25 },
-  { x: 0.21, y: 0.27 },
-  { x: -0.11, y: 0.38 },
-  { x: 0.11, y: 0.38 },
-  { x: -0.21, y: 0.52 },
-  { x: 0.21, y: 0.52 },
-  { x: 0, y: 0.54 },
-];
-/** In dieser Reihenfolge füllen sie sich, unten zuerst. */
-const FILLING = [5, 6, 7, 3, 4, 0, 2, 1];
-/** Breite einer Portion als Anteil der Schale. */
+/** Breite einer Zutat, die hineinfällt, als Anteil der Schale. */
 const PORTION = 0.46;
 const INGREDIENT_IMAGE = 72;
 const GHOST = 0x9aa3ab;
 
 interface Bowl {
   root: GameObjects.Container;
-  portions: GameObjects.Image[];
+  heap: GameObjects.Image;
   ghost: GameObjects.Image;
   sign: GameObjects.Image;
   label: GameObjects.Text;
@@ -124,13 +129,15 @@ export class Bowls {
   update(): void {
     for (const kind of INGREDIENTS) {
       const count = Math.max(0, this.stock.count(kind) - (this.falling.get(kind) ?? 0));
-      if (this.bowls[kind].shown !== count) this.fill(this.bowls[kind], count);
+      if (this.bowls[kind].shown !== count) this.fill(kind, count);
     }
   }
 
-  private fill(bowl: Bowl, count: number): void {
+  private fill(kind: Ingredient, count: number): void {
+    const bowl = this.bowls[kind];
     bowl.shown = count;
-    bowl.portions.forEach((portion, spot) => portion.setVisible(FILLING.indexOf(spot) < count));
+    bowl.heap.setVisible(count > 0);
+    if (count > 0) bowl.heap.setTexture(`heap-${kind}-${count}` satisfies ImageName);
     bowl.ghost.setVisible(count === 0);
     const cutting = this.place === 'cut';
     const [image, text, color]: [ImageName, string, string] =
@@ -145,10 +152,11 @@ export class Bowls {
 
   private create(own: ReturnType<typeof onLayer>, kind: Ingredient): Bowl {
     const { scene, row } = this;
-    const { width, height } = row;
+    const { width, height, inside } = row;
     // Der Nullpunkt liegt am Boden, damit die Schale beim Landen von unten federt.
     const place = ({ x, y }: Point) => [x * width, (y - 1) * height] as const;
-    const portions = SPOTS.map((spot) => addImage(scene, kind, ...place(spot), this.scale));
+    const heap = addImage(scene, `heap-${kind}-1`, 0, -height / 2 - 1.5);
+    heap.setDisplaySize(inside.width, inside.height);
     const ghost = addImage(scene, kind, ...place({ x: 0, y: 0.4 }), this.scale * 1.1)
       .setTint(GHOST)
       .setTintMode(TintModes.FILL)
@@ -158,9 +166,9 @@ export class Bowls {
     const paper = addImage(scene, row.image, 0, -height / 2 + 1);
     const root = own(
       scene.add
-        .container(this.centerOf(kind).x, row.y + height, [paper, ghost, ...portions, sign, label])
+        .container(this.centerOf(kind).x, row.y + height, [paper, ghost, heap, sign, label])
         .setDepth(4),
     );
-    return { root, portions, ghost, sign, label, shown: -1 };
+    return { root, heap, ghost, sign, label, shown: -1 };
   }
 }

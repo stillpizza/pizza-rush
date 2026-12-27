@@ -3,11 +3,13 @@ import { DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
 import type { Round, ToppingResult } from '../core/round';
-import { addImage, type ImageName } from '../images';
+import { SHAPES, spreadToppings } from '../core/spread';
+import { addImage } from '../images';
 import { WIDTH } from '../screen';
 import type { Bowls } from './Bowls';
 import type { onLayer } from './look';
-import { createTopping, PIZZA_SPOT, TOPPING_SCALE, toppingSpot, touchesPizza } from './pizza';
+import { PIZZA_SPOT, PREP_ANGLE, touchesPizza } from './pizza';
+import { painter, PizzaPicture, type Loose } from './PizzaPicture';
 
 /** Mitte der Kelle, wenn sie im Topf steht. */
 const POT = { x: 62, y: 136 };
@@ -21,18 +23,41 @@ const AREA = { left: 30, right: 364, bottom: 384 };
 const LADLE_SIZE = [48, 36] as const;
 const TOPPING_SIZE = [56, 56] as const;
 const GLIDE_MS = 150;
+const FADE_MS = 120;
+/** Größe des Bodens nach 0, 1, 2 und 3 Tipps. Ohne Tipp liegt dort der Ballen. */
+const SIZE_AFTER = [1, 0.55, 0.78, 1];
+/** Büschel, in denen eine Portion Käse auf die Pizza fällt. */
+const TUFTS = 14;
 
 interface DoughView {
-  root: GameObjects.Container;
-  body: GameObjects.Image;
-  image: ImageName;
+  picture: PizzaPicture;
+  ball: GameObjects.Image;
+  taps: number;
+  /** So viele Portionen liegen schon, die anderen fallen noch. */
+  landed: number;
+}
+
+/** Die Stücke der Portion an dieser Stelle im Belag. */
+function piecesOf(toppings: readonly Ingredient[], index: number): Loose[] {
+  if (toppings[index] !== 'cheese') {
+    return spreadToppings(toppings)[index]!.map((piece) => ({
+      ...piece,
+      image: `piece-${piece.kind}-${piece.shape}`,
+    }));
+  }
+  return Array.from({ length: TUFTS }, (_, i) => {
+    const angle = i * 2.39996 + index;
+    const away = Math.sqrt((i + 0.5) / TUFTS) * 100;
+    const spot = { x: Math.cos(angle) * away, y: Math.sin(angle) * away };
+    return { ...spot, turn: angle, size: 1, image: `piece-cheese-${i % SHAPES}` };
+  });
 }
 
 /** Was ein Finger gerade zieht. Die belegte Pizza bleibt liegen und lässt sich nur antippen. */
 type Grip =
   | { kind: 'ladle' }
   | { kind: 'pizza' }
-  | { kind: 'ball'; view: GameObjects.Container }
+  | { kind: 'ball'; view: GameObjects.Image }
   | { kind: Ingredient; view: GameObjects.Image };
 
 const isInArea = ({ x, y }: Point) =>
@@ -116,19 +141,44 @@ export class WorkSurface {
   }
 
   update(): void {
-    const { dough } = this.round;
+    const { dough, toppings, station } = this.round;
     if (!dough.present) {
-      this.dough?.root.destroy();
+      this.dough?.picture.root.destroy();
       this.dough = null;
       return;
     }
-    this.dough ??= this.createDough(PIZZA_SPOT);
-    const image = dough.sauced ? 'pizza-raw' : (`dough-${dough.taps}` as const);
-    if (this.dough.image === image) return;
-    this.dough.image = image;
-    const { root, body } = this.dough;
-    body.setTexture(image);
-    this.scene.tweens.add({ targets: root, scaleY: { from: 0.75, to: 1 }, duration: 100 });
+    this.dough ??= this.createDough();
+    const { dough: view } = this;
+    const { picture, ball, landed } = view;
+    if (view.taps !== dough.taps) {
+      view.taps = dough.taps;
+      const size = SIZE_AFTER[dough.taps]!;
+      this.scene.tweens.add({
+        targets: picture.root,
+        scaleX: size,
+        scaleY: { from: size * 0.75, to: size },
+        duration: 100,
+      });
+    }
+    if (dough.taps === 0) return;
+    const urgency = station === 'prep' ? 'now' : 'ahead';
+    const recipe = { stage: 'raw', sauced: dough.sauced, toppings } as const;
+    // Während die Stücke noch fallen, entsteht schon das Bild, auf dem sie liegen.
+    if (landed < toppings.length) painter.want(recipe, urgency);
+    picture.show({ ...recipe, toppings: toppings.slice(0, landed) }, urgency, FADE_MS);
+    ball.setVisible(picture.empty);
+  }
+
+  /** Was gerade gemalt zu sehen ist, für Browser-Tests. */
+  get look(): string {
+    return this.dough?.picture.key ?? '';
+  }
+
+  /** Gibt die Pizza ab, damit sie in den Ofen fliegen kann. */
+  lift(): GameObjects.Container | null {
+    const root = this.dough?.picture.root ?? null;
+    this.dough = null;
+    return root;
   }
 
   private gripAt(point: Point): Grip | null {
@@ -138,8 +188,8 @@ export class WorkSurface {
     if (x < 0 || x > WIDTH) return null;
     if (y < AREA_TOP) {
       if (x > BOX_EDGE) {
-        const { root } = this.createDough(DOUGH_BOX);
-        return { kind: 'ball', view: root.setDepth(6) };
+        const view = this.own(addImage(this.scene, 'dough-0', x, y).setDepth(6));
+        return { kind: 'ball', view };
       }
       if (x > POT_EDGE || this.holds('ladle')) return null;
       this.scene.tweens.killTweensOf(this.ladle);
@@ -152,7 +202,7 @@ export class WorkSurface {
     }
     const kind = this.bowls.at(point);
     if (!kind || stock.count(kind) === 0) return null;
-    const view = this.own(addImage(this.scene, kind, x, y, TOPPING_SCALE).setDepth(6));
+    const view = this.own(addImage(this.scene, `portion-${kind}`, x, y).setDepth(6));
     return { kind, view };
   }
 
@@ -160,7 +210,7 @@ export class WorkSurface {
     return [...this.grips.values()].some((grip) => grip.kind === kind);
   }
 
-  private dropBall(view: GameObjects.Container, wanted: boolean): void {
+  private dropBall(view: GameObjects.Image, wanted: boolean): void {
     const placed = wanted ? this.round.placeDough() : null;
     if (placed === 'broke') this.on.broke();
     if (placed === 'placed') view.destroy();
@@ -176,19 +226,30 @@ export class WorkSurface {
       this.glide(view, this.bowls.centerOf(kind), () => view.destroy());
       return;
     }
-    const { x, y } = toppingSpot(index);
-    this.glide(view, { x: PIZZA_SPOT.x + x, y: PIZZA_SPOT.y + y }, () => {
-      view.destroy();
-      this.land(kind, index);
-    });
+    const { x, y } = view;
+    view.destroy();
+    this.scatter(index, { x, y });
   }
 
-  /** Inzwischen kann die Pizza schon im Ofen sein, dann passiert nichts. */
-  private land(kind: Ingredient, index: number): void {
-    if (!this.dough || this.round.toppings[index] !== kind) return;
-    const { root } = this.dough;
-    root.add(createTopping(this.scene, kind, index));
-    this.scene.tweens.add({ targets: root, scaleY: { from: 0.9, to: 1 }, duration: 110 });
+  /** Die Portion verteilt sich von dort, wo der Finger sie losgelassen hat. */
+  private scatter(index: number, from: Point): void {
+    const dough = (this.dough ??= this.createDough());
+    const { picture } = dough;
+    picture.scatter(
+      piecesOf(this.round.toppings, index),
+      from,
+      ({ toppings }) => toppings.length > index,
+      () => {
+        dough.landed = Math.max(dough.landed, index + 1);
+        // Inzwischen kann die Pizza schon auf dem Weg in den Ofen sein.
+        if (this.dough !== dough) return;
+        this.scene.tweens.add({
+          targets: picture.root,
+          scaleY: { from: 0.94, to: 1 },
+          duration: 110,
+        });
+      },
+    );
   }
 
   private glide(
@@ -199,9 +260,11 @@ export class WorkSurface {
     this.scene.tweens.add({ targets: target, x, y, duration: GLIDE_MS, onComplete });
   }
 
-  private createDough({ x, y }: Point): DoughView {
-    const body = addImage(this.scene, 'dough-0', 0, 0);
-    const root = this.own(this.scene.add.container(x, y, [body]).setDepth(4));
-    return { root, body, image: 'dough-0' };
+  private createDough(): DoughView {
+    const picture = new PizzaPicture(this.scene, PREP_ANGLE);
+    const ball = addImage(this.scene, 'dough-0', 0, 0);
+    picture.root.setPosition(PIZZA_SPOT.x, PIZZA_SPOT.y).setDepth(4).add(ball);
+    this.own(picture.root);
+    return { picture, ball, taps: 0, landed: 0 };
   }
 }

@@ -15,9 +15,11 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 - **Ort: Food Truck in New York.** Urban mit etwas Punk. Am Tresen die Straße, drinnen Edelstahl und dunkles Blech, dazu gelb-schwarzes Taxi-Karo. Die warme Backstube von vorher ist abgelöst.
 - **Farben:** Fast-Schwarz `#141519` als Grund, helles Papier für Zettel und Felder. Taxi-Gelb für alles, was gewählt ist oder man antippt. Grün heißt Geld oder „jetzt richtig“, Rot heißt „In den Ofen“ oder Fehler, Pink bleibt Akzent im Hintergrund.
 - **Schrift:** Fredoka, für Titel und große Meldungen in der fetteren Stärke.
-- **Zutaten** sind im Flug und auf dem Zettel über Umriss und Farbe sofort zu unterscheiden.
+- **Die Pizza ist das Herzstück.** Sie soll in jedem Schritt Appetit machen, am meisten, wenn sie fertig ist: große, ordentlich verteilte Stücke unter zerlaufenem Käse. „Gestreut“ mit vielen kleinen Stücken stand zur Wahl.
+- **Käse** ist nur zu sehen, wenn welcher aufgelegt wurde. Eine, zwei und drei Portionen sehen deutlich verschieden aus, und auch unter der dichtesten Decke schauen Zutaten heraus.
+- **Zutaten** sind im Flug und auf dem Zettel ganz, in den Schalen und auf der Pizza geschnitten. Umriss und Farbe unterscheiden sie sofort, auch die Extras: Basilikum breit und glatt, Rucola lang und gezackt.
 - **Backstufen** zeigt ein Tacho mit Zeiger und grünem Wunschbereich, nie eine Skala aus Brauntönen.
-- **Bilder** sind SVG-Dateien in `src/images/`. Die Zeichenfläche jeder Datei ist ihre Größe im Spiel.
+- **Bilder** sind SVG-Dateien in `src/images/`. Die Zeichenfläche jeder Datei ist ihre Größe im Spiel. Pizza, geschnittene Zutaten und Extras malt das Spiel selbst (`src/pizza/`), weil es zu viele Beläge für fertige Bilder gibt.
 
 ## Aufräumen
 

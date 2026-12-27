@@ -1,0 +1,83 @@
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import type { PieceKind } from '../../src/core/spread';
+import { blur, finish } from '../../src/pizza/relief';
+import { drawLoad } from '../../src/pizza/shapes';
+import { loadOf } from '../../src/pizza/small';
+
+type Spot = [x: number, y: number];
+
+/** Merkt sich nur die Eckpunkte. */
+class Outline {
+  readonly spots: Spot[] = [];
+  moveTo = (x: number, y: number) => this.spots.push([x, y]);
+  lineTo = (x: number, y: number) => this.spots.push([x, y]);
+  quadraticCurveTo = (_x: number, _y: number, x: number, y: number) => this.spots.push([x, y]);
+  closePath = () => {};
+}
+
+const filled: Outline[] = [];
+/** Ein Zeichenfeld, das nur ausgefüllte Umrisse festhält. */
+const pen = new Proxy(
+  {},
+  {
+    get: (_, name) => {
+      if (name === 'fill') return (path?: Outline) => path && filled.push(path);
+      if (name === 'getImageData') return () => ({ data: new Uint8ClampedArray(4) });
+      return () => ({ addColorStop: () => {} });
+    },
+    set: () => true,
+  },
+);
+
+beforeAll(() => {
+  vi.stubGlobal('Path2D', Outline);
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => pen }) });
+});
+afterAll(() => vi.unstubAllGlobals());
+
+/** Umriss eines Blatts, das nach rechts zeigt. */
+function leaf(kind: PieceKind, shape: number): Spot[] {
+  filled.length = 0;
+  const piece = { kind, shape, x: 0, y: 0, turn: 0, size: 1 };
+  finish(drawLoad({ pieces: [piece] }, 1));
+  return filled[0]!.spots;
+}
+
+function measure(spots: readonly Spot[]) {
+  const [xs, ys] = [spots.map(([x]) => x), spots.map(([, y]) => y)];
+  const upper = spots.slice(0, Math.floor(spots.length / 2)).map(([, y]) => y);
+  // Eine Zacke ist eine Stelle, an der der Rand die Richtung wechselt.
+  const steps = upper.slice(1).map((y, i) => Math.sign(y - upper[i]!));
+  return {
+    slender: (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys)),
+    teeth: steps.filter((step, i) => i > 0 && step !== steps[i - 1]).length,
+  };
+}
+
+describe('Extras sind am Umriss zu unterscheiden', () => {
+  test.each([0, 1, 2])('Basilikum ist breit und glatt, Rucola lang und gezackt (%i)', (shape) => {
+    const [basil, rocket] = [measure(leaf('basil', shape)), measure(leaf('rocket', shape))];
+    expect(basil.slender).toBeLessThan(2.4);
+    expect(basil.teeth).toBeLessThanOrEqual(1);
+    expect(rocket.slender).toBeGreaterThan(2.5);
+    expect(rocket.teeth).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('Schalen', () => {
+  test('eine Portion sind wenige Scheiben, eine volle Schale viele', () => {
+    const count = (portions: number) => loadOf('tomato', portions).pieces!.length;
+    expect(count(1)).toBe(4);
+    expect(count(8)).toBe(32);
+    // Was schon in der Schale liegt, rutscht nicht hin und her.
+    expect(loadOf('tomato', 8).pieces!.slice(0, 4)).toEqual(loadOf('tomato', 1).pieces);
+    expect(loadOf('cheese', 8).shredsAbove!.length).toBe(
+      8 * loadOf('cheese', 1).shredsAbove!.length,
+    );
+  });
+});
+
+test('Weichzeichnen lässt eine gleichmäßige Fläche unverändert, auch am Rand', () => {
+  const soft = finish(blur(new Float32Array(400).fill(0.5), 20, 3));
+  for (const value of soft) expect(value).toBeCloseTo(0.5, 5);
+});

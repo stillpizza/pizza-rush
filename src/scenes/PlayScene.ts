@@ -13,6 +13,7 @@ import { FinishView } from './FinishView';
 import { showGameOver } from './gameOver';
 import { MoneyView } from './MoneyView';
 import { OvenView } from './OvenView';
+import { DOUGH, painter, SAUCED } from './PizzaPicture';
 import { PrepView } from './PrepView';
 import { NAV_TOP, StationNav } from './StationNav';
 import { Taps } from './Taps';
@@ -91,6 +92,9 @@ export class PlayScene extends Scene {
     this.details.update();
     this.nav.update();
     this.money.update();
+    // Bleibt so immer bereit, auch wenn gerade keine Pizza darauf wartet.
+    for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'ahead');
+    painter.advance();
     if (this.round.over && this.overSince === null) {
       this.overSince = this.time.now;
       this.details.close();
@@ -171,6 +175,7 @@ export class PlayScene extends Scene {
           [ticket.number, stage, cuts.length, garnishes.join('+')].join(':'),
         )
         .join(' '),
+      look: round.station === 'counter' ? '' : this[round.station].look,
       pack: finish.packable ? 'on' : 'off',
       marks: finish.marksVisible,
       money: round.money,

@@ -1,7 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import fredokaBold from '@fontsource/fredoka/files/fredoka-latin-700-normal.woff2?url';
 import fredoka from '@fontsource/fredoka/files/fredoka-latin-600-normal.woff2?url';
-import type { Stage } from '../core/oven';
 import type { Ticket } from '../core/tickets';
 import { addImage, addWideImage, type ImageName } from '../images';
 import { PIXELS } from '../screen';
@@ -40,15 +39,6 @@ export const GREEN = 0x43b84c;
 export const ORANGE = 0xf59324;
 export const RED = 0xff3b30;
 export const EMPTY_GREY = 0xd3d8dc;
-
-/** Bräunung der Zutaten je Backstufe. */
-export const STAGE_TINT: Record<Stage, number> = {
-  raw: 0xffffff,
-  light: 0xf8e6cc,
-  classic: 0xe2bb90,
-  crisp: 0xa87a54,
-  burnt: 0x40302a,
-};
 
 /** Hängt Bilder und Texte an die Ebene einer Station. Ausgeblendet kostet sie keine Bildrate. */
 export function onLayer(layer: GameObjects.Layer) {

@@ -12,3 +12,7 @@ export function deriveRandom(source: () => number): () => number {
     return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
   };
 }
+
+/** Eine feste Zufallsfolge: Dieselbe Zahl ergibt immer dieselben Werte. */
+export const seededRandom = (seed: number): (() => number) =>
+  deriveRandom(() => (seed * 0.6180339887) % 1);

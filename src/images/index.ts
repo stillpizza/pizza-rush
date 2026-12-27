@@ -1,33 +1,31 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Mood } from '../core/customers';
-import type { Garnish, Ingredient } from '../core/ingredients';
+import type { Ingredient } from '../core/ingredients';
 import type { WishStage } from '../core/order';
-import type { Stage } from '../core/oven';
+import { paintSmall, type PaintedName } from '../pizza/small';
 import { PIXELS } from '../screen';
 
 export type ImageName =
+  | PaintedName
   | Ingredient
-  | Garnish
   | 'mold'
   | `badge${'' | '-go' | '-orders' | '-pickups'}`
-  | `bowl${'' | '-small' | `-${Garnish}`}`
+  | `bowl${'' | '-small' | '-garnish'}`
   | `button-${'yellow' | 'green' | 'red' | 'light' | 'off'}`
   | `card-${'order' | 'pickup' | 'empty'}`
   | `customer-${number}`
   | `done${'' | '-go'}`
-  | `dough-${number}`
+  | 'dough-0'
   | `entry-${'open' | 'done' | 'mistake'}`
   | `entry-wide-${'open' | 'done'}`
   | `face-${Mood}`
   | `gauge-${WishStage}${'' | '-lit'}`
-  | `icon-${'counter' | 'oven' | 'finish'}`
+  | `icon-${'counter' | 'oven'}`
   | `money${'' | '-alarm'}`
   | `mood-${Mood}`
   | `need-${'open' | 'done'}`
   | `number-${number}`
   | `pack${'' | '-off'}`
-  | `pizza-${Stage}`
-  | `round-${WishStage}`
   | `sign${'' | '-cut' | '-full'}`
   | `station-${'on' | 'off'}`
   | `switch-${'on' | 'off'}`
@@ -64,6 +62,14 @@ const URLS = import.meta.glob<string>('./*.svg', {
 export function loadImages(scene: Scene): void {
   for (const [path, url] of Object.entries(URLS)) {
     scene.load.svg(path.slice('./'.length, -'.svg'.length), url, { scale: PIXELS });
+  }
+}
+
+/** Malt die Bilder von Pizza und geschnittenen Zutaten, eins je Schritt und nur einmal für alle Szenen. */
+export function* paintImages(scene: Scene): Generator<void> {
+  for (const [name, picture] of paintSmall(PIXELS)) {
+    scene.textures.addCanvas(name, picture);
+    yield;
   }
 }
 

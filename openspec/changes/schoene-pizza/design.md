@@ -19,5 +19,6 @@ Bisher liegt ein fertiges Bild des Bodens unter einzelnen Bildern ganzer Zutaten
 
 ## Risks / Trade-offs
 
-- Rechenzeit auf dem iPhone ist nicht gemessen → Größe des Bildes begrenzen, vor dem Merge in der Vorschau prüfen lassen.
-- Mehr Speicher je Pizza → Bilder nach dem Einpacken freigeben.
+- Rechenzeit auf dem iPhone ist nicht gemessen → Größe des Bildes und Zeit je Bildschirmbild begrenzen, nach dem Merge als Testauftrag an den PO.
+- Bis ein neues Bild fertig ist, vergeht etwas Zeit → bis dahin liegen lose Stücke auf denselben Plätzen, danach blendet es weich über.
+- Mehr Speicher je Pizza → nur die zuletzt gebrauchten Bilder bleiben, die Textur verschwindet mit der Pizza.
