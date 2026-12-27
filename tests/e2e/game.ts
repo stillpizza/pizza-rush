@@ -348,4 +348,6 @@ export async function pack(
   const [, ...others] = (await readState(page, 'board')).split(' ');
   await tap(page, PACK);
   await expectState(page, 'board', others.join(' '));
+  // Ein zweiter Tipp gleich danach gälte als Doppeltipp.
+  if (others.length) await page.waitForTimeout(450);
 }

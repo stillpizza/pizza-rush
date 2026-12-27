@@ -172,6 +172,7 @@ export class PlayScene extends Scene {
         )
         .join(' '),
       pack: finish.packable ? 'on' : 'off',
+      marks: finish.marksVisible,
       money: round.money,
       change: this.money.change,
       alarm: this.money.alarmed,

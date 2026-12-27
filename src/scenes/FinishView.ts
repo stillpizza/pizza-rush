@@ -9,7 +9,7 @@ import {
   type Chord,
   type Circle,
 } from '../core/board';
-import { DoubleTap, Press } from '../core/doubleTap';
+import { DOUBLE_TAP_MS, DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import { GARNISHES, type Garnish } from '../core/ingredients';
 import type { Round } from '../core/round';
@@ -83,8 +83,10 @@ export class FinishView {
   private pizza: PizzaOnBoard | null = null;
   private readonly marks: GameObjects.Graphics;
   private readonly wheel: GameObjects.Image;
-  /** Wofür die Markierungen gezeichnet sind. */
-  private marked = '';
+  /** Wofür die Markierungen gezeichnet sind. Null heißt: neu zeichnen. */
+  private marked: string | null = null;
+  /** Wann zuletzt ein Tipp eine Pizza eingepackt hat. */
+  private packedAt = -Infinity;
   private readonly nothing: GameObjects.Text;
   private readonly packButton: GameObjects.Image;
   private readonly packLabel: GameObjects.Text;
@@ -118,11 +120,22 @@ export class FinishView {
     return this.round.board.current !== null;
   }
 
+  /** Sind gerade Markierungen und Roller zu sehen? Für Browser-Tests. */
+  get marksVisible(): boolean {
+    return this.wheel.visible;
+  }
+
   /** Was ein Tipp an dieser Stelle bewirkt. Alles andere ist Wischen, Ziehen oder Doppeltippen. */
-  tapAt({ x, y }: Point): (() => void) | null {
+  tapAt({ x, y }: Point, time: number): (() => void) | null {
     const { width, height } = PACK;
     const hit = Math.abs(x - PACK.x) <= width / 2 && Math.abs(y - PACK.y) <= height / 2;
-    return hit ? () => this.pack() : null;
+    if (!hit) return null;
+    return () => {
+      // Wer aus Gewohnheit doppelt tippt, packt nicht gleich die nächste Pizza mit ein.
+      if (time - this.packedAt <= DOUBLE_TAP_MS) return;
+      if (this.packable) this.packedAt = time;
+      this.pack();
+    };
   }
 
   press({ pointerId: pointer, timeStamp }: PointerEvent, point: Point): void {
@@ -166,7 +179,7 @@ export class FinishView {
       if (point && press.isTap) {
         if (ticket && this.doubleTap.tap(ticket, press.time)) this.cutNext(ticket);
       } else if (point && chord) this.cutAlong(chord);
-      this.marked = '';
+      this.marked = null;
       return;
     }
     const twice = point !== null && press.isTap && this.doubleTap.tap(held.kind, press.time);
@@ -180,7 +193,10 @@ export class FinishView {
   /** Bringt die Pizza im Karton zum Tresen, egal was noch fehlt. */
   pack(): void {
     const { scene, pizza } = this;
-    if (!this.round.pack() || !pizza) return;
+    if (!this.round.pack()) return;
+    // Was ein anderer Finger noch hält, war für diese Pizza gedacht und nicht für die nächste.
+    this.releaseAll();
+    if (!pizza) return;
     this.pizza = null;
     this.notice.hide();
     scene.tweens.add({

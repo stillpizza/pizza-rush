@@ -24,15 +24,19 @@ export const piecesOf = ({ cuts }: BakedPizza): number => Math.max(1, cuts.lengt
 export const markAngle = (pieces: Pieces, mark: number): number =>
   ((mark + 0.5) * 180) / cutsFor(pieces);
 
-/** So viel näher muss eine schon geschnittene Markierung liegen, damit sie gemeint ist. */
-const CUT_HANDICAP = 25;
+/**
+ * So viel näher muss eine schon geschnittene Markierung liegen, damit sie gemeint ist, als Anteil
+ * am Abstand zweier Markierungen.
+ */
+const CUT_HANDICAP = 0.28;
 
 /** Die Markierung, die ein Schnitt in dieser Richtung meint. */
 export function markAlong({ ticket, cuts }: BakedPizza, angle: number): number {
   const { pieces } = ticket.customer.order;
+  const handicap = (180 / cutsFor(pieces)) * CUT_HANDICAP;
   const away = (mark: number) => {
     const turned = Math.abs(angle - markAngle(pieces, mark)) % 180;
-    return Math.min(turned, 180 - turned) + (cuts.includes(mark) ? CUT_HANDICAP : 0);
+    return Math.min(turned, 180 - turned) + (cuts.includes(mark) ? handicap : 0);
   };
   const marks = Array.from({ length: cutsFor(pieces) }, (_, mark) => mark);
   return marks.reduce((best, mark) => (away(mark) < away(best) ? mark : best));

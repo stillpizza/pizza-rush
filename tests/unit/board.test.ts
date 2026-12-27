@@ -103,6 +103,14 @@ describe('Schneiden', () => {
     expect(piecesOf(round.board.current!)).toBe(4);
   });
 
+  test('bei acht Stücken springt ein schiefer Wisch nicht vom vorhandenen Schnitt weg', () => {
+    const round = baked(8);
+    cutAlong(round, 22.5);
+    expect(cutAlong(round, 34)).toBe('already');
+    expect(cutAlong(round, 45)).toBe('cut');
+    expect(round.board.current!.cuts).toEqual([0, 1]);
+  });
+
   test('an einem vorhandenen Schnitt ändert sich nichts', () => {
     const round = baked(8);
     cutAlong(round, 22.5);

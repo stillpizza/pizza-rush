@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   accept,
+  at,
   bake,
   bakeAndTakeOut,
   doubleTap,
@@ -183,9 +184,38 @@ test('zuerst herausgeholt, zuerst eingepackt, der Spieler bleibt an der Station'
   await expectState(page, 'tickets', /^1:\w+ 2:\w+$/);
 });
 
+test('ein Doppeltipp auf „Einpacken“ packt nur eine Pizza ein, Gehaltenes trifft nicht die nächste', async ({
+  page,
+}) => {
+  test.slow();
+  await start(page);
+  for (let i = 0; i < 3; i++) await accept(page);
+  for (let i = 0; i < 3; i++) await bake(page);
+  for (const slot of [0, 1, 2]) await takeOut(page, slot, '(light|classic|crisp)');
+  await goTo(page, 'finish');
+  await expectState(page, 'board', /^1:\w+:0: 2:\w+:0: 3:\w+:0:$/);
+  await strokeAtOnce(page, [[PACK], [PACK]]);
+  await expectState(page, 'board', /^2:\w+:0: 3:\w+:0:$/);
+  await page.waitForTimeout(500);
+  await expectState(page, 'board', /^2:\w+:0: 3:\w+:0:$/);
+
+  // Das Basilikum hängt noch am Finger, während die Leertaste einpackt.
+  await page.mouse.move(...(await at(page, GARNISH.basil)));
+  await page.mouse.down();
+  await page.mouse.move(...(await at(page, PIZZA)), { steps: 3 });
+  await page.keyboard.press('Space');
+  await page.mouse.up();
+  await expectState(page, 'board', /^3:\w+:0:$/);
+  await page.waitForTimeout(200);
+  await expectState(page, 'board', /^3:\w+:0:$/);
+});
+
 test('einpacken geht auch, wenn noch etwas fehlt', async ({ page }) => {
   await ready(page);
+  await expectState(page, 'marks', 'true');
   await pack(page, { cuts: 2 });
+  // Auf dem leeren Blech bleiben keine Markierungen stehen.
+  await expectState(page, 'marks', 'false');
   await tap(page, STATION.counter);
   await expectState(
     page,
