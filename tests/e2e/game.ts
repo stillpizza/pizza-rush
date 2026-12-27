@@ -125,12 +125,25 @@ export async function start(page: Page, { order, mold = false }: Setup = {}): Pr
     };
     window.requestAnimationFrame = (callback) => waiting.push(callback);
     request(loop);
+    // Beim Vorspulen sieht niemand zu. Ohne Grafikkarte würde das Zeichnen fast die ganze Zeit kosten.
+    let hidden = false;
+    for (const { prototype } of [WebGLRenderingContext, WebGL2RenderingContext]) {
+      const { drawArrays, drawElements } = prototype;
+      prototype.drawArrays = function (...args) {
+        if (!hidden) drawArrays.apply(this, args);
+      };
+      prototype.drawElements = function (...args) {
+        if (!hidden) drawElements.apply(this, args);
+      };
+    }
     Object.assign(window, {
       skip: (ms: number) => {
+        hidden = true;
         for (let left = ms; left > 0; left -= 50) {
           ahead += 50;
           run();
         }
+        hidden = false;
       },
     });
   }, seeds);
