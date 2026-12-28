@@ -27,9 +27,20 @@ test('100 Kunden bestellen zwei oder drei verschiedene Zutaten, je 1 oder 2 Stü
   expect(garnishes.length).toBeLessThan(85);
   const kinds = orders.map(({ items }) => items.map(({ kind }) => kind));
   expect(new Set(kinds.flat())).toEqual(new Set(INGREDIENTS));
-  const withCheese = kinds.filter((order) => order.includes('cheese')).length;
-  expect(withCheese).toBeGreaterThan(70);
-  expect(withCheese).toBeLessThan(90);
+});
+
+test('etwa 8 von 10 Bestellungen enthalten genau einen der beiden Käse, beide gleich oft', () => {
+  const random = seeded();
+  const orders = Array.from({ length: 1000 }, () =>
+    createOrder(random).items.map(({ kind }) => kind),
+  );
+  const [grated, mozzarella] = ['cheese', 'mozzarella'].map((cheese) =>
+    orders.filter((kinds) => (kinds as string[]).includes(cheese)),
+  ) as [string[][], string[][]];
+  expect(grated.some((kinds) => kinds.includes('mozzarella'))).toBe(false);
+  expect(grated.length + mozzarella.length).toBeGreaterThan(760);
+  expect(grated.length + mozzarella.length).toBeLessThan(840);
+  expect(Math.abs(grated.length - mozzarella.length)).toBeLessThan(80);
 });
 
 test.each([0, 0.999_999])('Zufallswert %d ergibt eine gültige Bestellung', (value) => {

@@ -1,7 +1,13 @@
 import type { Garnish, Ingredient } from '../core/ingredients';
 import type { Stage } from '../core/oven';
-import { CRUST_RADIUS, spreadCheese, spreadGarnishes, spreadToppings } from '../core/spread';
-import { coverOf, meltAt } from './cheese';
+import {
+  CRUST_RADIUS,
+  spreadCheese,
+  spreadGarnishes,
+  spreadToppings,
+  type Piece,
+} from '../core/spread';
+import { coverOf, meltAt, mozzarellaAt, puddlesOf } from './cheese';
 import { blur, FIELD, ramp, rampAt, rgb, ROWS, smooth, type Ground, type Steps } from './relief';
 import { TALL, type Draw, type Layer } from './shapes';
 
@@ -95,6 +101,16 @@ const CHEESE = ramp(
   [1, '#22120c'],
 );
 
+const MOZZARELLA = ramp(
+  [0, '#fffdf6'],
+  [0.2, '#fff7e4'],
+  [0.4, '#fbe6bd'],
+  [0.6, '#dd9a4c'],
+  [0.78, '#94501f'],
+  [0.9, '#55280f'],
+  [1, '#22120c'],
+);
+
 /** Farbe des Teigrands von der Seite. */
 export function sideColor(stage: Stage): string {
   const at = rampAt(BAKED[stage].dough * 0.9 + 0.06);
@@ -164,12 +180,16 @@ export function* paintPizza(
   const raw = stage === 'raw';
   const portions = toppings.filter((kind) => kind === 'cheese').length;
   const cover = raw ? null : coverOf(portions);
+  const laid = spreadToppings(toppings).flat();
+  // Gebacken sind seine Scheiben zerlaufen, alles andere bleibt in Stücken.
+  const isMelted = ({ kind }: Piece) => !raw && kind === 'mozzarella';
+  const puddles = yield* puddlesOf(ground, laid.filter(isMelted));
 
   const shreds = raw ? spreadCheese(portions).flat() : [];
   const load = yield* draw(
     {
       shredsBelow: shreds.filter((_, i) => i % 5 >= 2),
-      pieces: spreadToppings(toppings).flat(),
+      pieces: laid.filter((piece) => !isMelted(piece)),
       shredsAbove: shreds.filter((_, i) => i % 5 < 2),
     },
     size,
@@ -184,13 +204,14 @@ export function* paintPizza(
   const extra = topping && (yield* heightsOf(topping));
   yield;
   const rounded = yield* blur(above, size, 1.1 * scale);
-  const broad = cover ? yield* blur(above, size, 2.6 * scale) : rounded;
+  const broad = cover || puddles ? yield* blur(above, size, 2.6 * scale) : rounded;
   const gaps = yield* distanceToCuts(ground, cuts);
   yield;
 
   // Erst die Höhe von allem, daraus ergeben sich Neigung und Schatten.
   const heights = new Float32Array(size * size);
   const melted = new Float32Array(size * size);
+  const white = puddles && new Float32Array(size * size);
   for (let row = 0; row < size; row++) {
     if (row % ROWS === 0) yield;
     for (let i = row * size; i < (row + 1) * size; i++) {
@@ -211,6 +232,15 @@ export function* paintPizza(
           floor +
           Math.max(rounded[i]! * 0.3, broad[i]! * 0.8) +
           (cover.thick + bubble + medium[i]! * 1.5 + fine[i]! * 0.12) * depth;
+      }
+      if (white) {
+        const curd = (white[i] = mozzarellaAt(ground, i, puddles![i]!, broad[i]!));
+        const bubble = smooth(0.55, 0.8, blister[i]!) * 1.2;
+        const top =
+          floor +
+          Math.max(rounded[i]! * 0.3, broad[i]! * 0.8) +
+          (4 + bubble + medium[i]! * 0.7) * curd;
+        if (curd > 0) here = Math.max(here, top);
       }
       if (gaps) here *= 0.35 + 0.65 * smooth(0.6, 4.4, gaps[i]!);
       if (extra) here += extra[i]! * 1.15;
@@ -323,6 +353,24 @@ export function* paintPizza(
         gloss += drop * 0.5;
         // Käse streut das Licht, Schatten sind weicher.
         depth = 1 - opaque * 0.34;
+      }
+
+      const curd = white ? white[i]! : 0;
+      if (curd > 0) {
+        const opaque = smooth(0, 0.35, curd) * (0.72 + 0.28 * smooth(0.3, 0.95, curd));
+        const bubble =
+          (smooth(0.44, 0.84, spot) * 0.85 + smooth(0.66, 0.8, spot) * 0.4) * smooth(0.45, 1, curd);
+        const at = rampAt(
+          (stage === 'burnt' ? 0.93 : 0.04 + baked.cheese * 0.7) +
+            (1 - smooth(0.15, 0.95, curd)) * 0.3 +
+            (medium[i]! - 0.5) * 0.12 +
+            bubble * baked.blisters * (0.7 + fine[i]! * 0.6),
+        );
+        r += (MOZZARELLA[at]! - r) * opaque;
+        g += (MOZZARELLA[at + 1]! - g) * opaque;
+        b += (MOZZARELLA[at + 2]! - b) * opaque;
+        gloss += ((0.5 * baked.gloss + 0.24) * (1 - bubble * 0.6) - gloss) * opaque;
+        depth = Math.min(depth, 1 - opaque * 0.3);
       }
 
       let visible = Math.min(1, Math.max(0, (CRUST_RADIUS + 0.5 - away[i]!) * scale));

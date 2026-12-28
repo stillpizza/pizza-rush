@@ -74,7 +74,7 @@ test.describe('Zwei Schritte', () => {
     await doubleTap(page, POT, hasTouch);
     await expectState(page, 'step', 'toppings', 2000);
     await expectState(page, 'choice', 'mushroom tomato cheese bacon');
-    await expectState(page, 'signs', '4 4 4 4');
+    await expectState(page, 'signs', '3 3 3 3');
     await expectState(page, 'bake', 'off: In den Ofen');
     await page.waitForTimeout(100);
     await page.screenshot({ path: info.outputPath('schalen.png') });
@@ -121,13 +121,13 @@ test.describe('Belegen', () => {
     await startToppings(page);
     await drag(page, BOWL.tomato, [250, 230]);
     await expectState(page, 'toppings', '1');
-    await expectState(page, 'signs', '4 3 4 4');
+    await expectState(page, 'signs', '3 2 3 3');
     await strokeAtOnce(page, [[BOWL.cheese]]);
     await page.waitForTimeout(500);
     await expectState(page, 'toppings', '1');
     await doubleTap(page, BOWL.cheese, hasTouch);
     await expectState(page, 'toppings', '2');
-    await expectState(page, 'signs', '4 3 3 4');
+    await expectState(page, 'signs', '3 2 2 3');
     await page.waitForTimeout(300);
     await page.screenshot({ path: info.outputPath('belegt.png') });
   });
@@ -139,7 +139,7 @@ test.describe('Belegen', () => {
     await drag(page, BOWL.tomato, BOWL.cheese);
     await page.waitForTimeout(200);
     await expectState(page, 'toppings', '0');
-    await expectState(page, 'signs', '4 4 4 4');
+    await expectState(page, 'signs', '3 3 3 3');
     await expectState(page, 'hint', '');
   });
 
@@ -154,15 +154,15 @@ test.describe('Belegen', () => {
     await page.waitForTimeout(200);
     await page.screenshot({ path: info.outputPath('voll.png') });
     await expectState(page, 'toppings', '8');
-    await expectState(page, 'signs', '3 1 1 3');
+    await expectState(page, 'signs', '2 Schneiden Schneiden 2');
     await expectState(page, 'tickets', tickets);
     await expectState(page, 'money', '10');
   });
 
   test('eine leere Schale trägt ein Schild zum Schneiden', async ({ page }, info) => {
     await startToppings(page);
-    await addToppings(page, times('cheese', 4));
-    await expectState(page, 'signs', '4 4 Schneiden 4');
+    await addToppings(page, times('cheese', 3));
+    await expectState(page, 'signs', '3 3 Schneiden 3');
     // Käse liegt genug auf der Pizza, und Tomaten sind noch da.
     await expectState(page, 'more', 'light');
     await page.waitForTimeout(200);
@@ -171,7 +171,7 @@ test.describe('Belegen', () => {
 
   test('fehlt etwas für die Bestellung, ist „Mehr Zutaten“ gelb', async ({ page }) => {
     await startToppings(page);
-    await addToppings(page, times('cheese', 4));
+    await addToppings(page, times('cheese', 3));
     await expectState(page, 'more', 'light');
     // Verbrannt und weggeworfen: Der Käse ist weg, aber noch einer bestellt.
     await tap(page, BAKE);
@@ -275,7 +275,7 @@ test.describe('Arbeitsfläche', () => {
     await finger(page, 'pointermove', ROLL_AREA, 5);
     await finger(page, 'pointerup', ROLL_AREA, 5);
     await expectState(page, 'toppings', '2');
-    await expectState(page, 'signs', '4 3 4 3');
+    await expectState(page, 'signs', '3 2 3 2');
   });
 
   test('bleibt sichtbar, wenn der Browser die Grafik verwirft', async ({ page }) => {

@@ -19,6 +19,17 @@ Mozzarella SHALL auf der rohen Pizza in weißen Scheiben liegen und beim Backen 
 - **WHEN** der Spieler zum bestellten Käse aus Versehen Mozzarella auflegt und die Pizza klassisch backt
 - **THEN** sind gelber Käse und weiße Fladen nebeneinander zu erkennen
 
+### Requirement: Mais und Oliven liegen verstreut
+Maiskörner und Olivenringe SHALL einzeln und gleichmäßig über die ganze Pizza verstreut liegen, nicht in Häufchen. Was schon liegt, SHALL an seinem Platz bleiben.
+
+#### Scenario: Eine Portion Mais oder Oliven
+- **WHEN** der Spieler eine Portion Mais oder Oliven auf eine leere Pizza legt
+- **THEN** liegen in jedem Viertel der Pizza einzelne Körner oder Ringe, innen wie außen, und keine zwei berühren sich
+
+#### Scenario: Zweite Portion füllt Lücken
+- **WHEN** der Spieler danach noch eine Portion Mais oder Oliven auflegt
+- **THEN** liegt überall mehr, und die erste Portion hat sich nicht bewegt
+
 ## MODIFIED Requirements
 
 ### Requirement: Zutaten liegen geschnitten

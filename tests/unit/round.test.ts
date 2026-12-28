@@ -29,7 +29,7 @@ describe('Belegen aus den Schalen', () => {
     const round = giveDough(new Round(seeded()));
     expect(round.addTopping('tomato')).toBe('placed');
     expect(round.toppings).toEqual(['tomato']);
-    expect(portions(round)).toEqual(allBut(4, { tomato: 3 }));
+    expect(portions(round)).toEqual(allBut(3, { tomato: 2 }));
   });
 
   test.each([
@@ -45,7 +45,7 @@ describe('Belegen aus den Schalen', () => {
     }
     expect(round.addTopping('tomato')).toBe('noBase');
     expect(round.toppings).toEqual([]);
-    expect(portions(round).tomato).toBe(4);
+    expect(portions(round).tomato).toBe(3);
     expect(round.money).toBe(20);
   });
 
@@ -63,7 +63,7 @@ describe('Belegen aus den Schalen', () => {
     const { money } = round;
     expect(round.addTopping('bacon')).toBe('full');
     expect(round.toppings).toEqual(Array(8).fill('cheese'));
-    expect(portions(round).bacon).toBe(4);
+    expect(portions(round).bacon).toBe(3);
     expect(round.money).toBe(money);
     expect(round.dough.ready).toBe(true);
   });

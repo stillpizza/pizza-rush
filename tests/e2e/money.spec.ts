@@ -46,7 +46,7 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await start(page, { order });
   await accept(page);
   await accept(page);
-  await bake(page, [...times('tomato', 4), ...times('cheese', 4)]);
+  await bake(page, [...times('tomato', 3), ...times('cheese', 3), 'bacon', 'bacon']);
   await bake(page, 7);
   await expectState(page, 'money', '1');
 
@@ -129,7 +129,7 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await accept(page);
   await goTo(page, 'prep');
   await makeDough(page);
-  await expectState(page, 'signs', '4 4 4 4');
+  await expectState(page, 'signs', '3 3 3 3');
   await addToppings(page);
   await expectState(page, 'money', '17');
 });

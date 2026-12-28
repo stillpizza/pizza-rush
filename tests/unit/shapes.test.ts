@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { GARNISHES, INGREDIENTS } from '../../src/core/ingredients';
 import type { PieceKind } from '../../src/core/spread';
 import { blur, finish } from '../../src/pizza/relief';
 import { drawLoad } from '../../src/pizza/shapes';
-import { loadOf } from '../../src/pizza/small';
+import { loadOf, smallPictures } from '../../src/pizza/small';
 
 type Spot = [x: number, y: number];
 
@@ -81,12 +82,31 @@ describe('Schalen', () => {
     const count = (portions: number) => loadOf('tomato', portions).pieces!.length;
     expect(count(1)).toBe(4);
     expect(count(8)).toBe(32);
+    // Kleines braucht mehr Stücke, damit die Schale voll aussieht.
+    expect(loadOf('corn', 1).pieces!.length).toBeGreaterThan(loadOf('olive', 1).pieces!.length);
+    expect(loadOf('olive', 1).pieces!.length).toBeGreaterThan(count(1));
     // Was schon in der Schale liegt, rutscht nicht hin und her.
     expect(loadOf('tomato', 8).pieces!.slice(0, 4)).toEqual(loadOf('tomato', 1).pieces);
     expect(loadOf('cheese', 8).shredsAbove!.length).toBe(
       8 * loadOf('cheese', 1).shredsAbove!.length,
     );
   });
+});
+
+test('jedes kleine Bild ist vorgesehen, zuerst das, was der Tresen zeigt', () => {
+  const names = [...smallPictures(1).keys()];
+  const counter = ['icon-prep', 'icon-finish', ...GARNISHES, ...INGREDIENTS.map((k) => `cut-${k}`)];
+  expect(names.slice(0, 20)).toEqual(expect.arrayContaining(counter));
+  // Zu Spielbeginn liegen drei Portionen in jeder Schale.
+  expect(names.slice(20, 32)).toEqual(INGREDIENTS.map((kind) => `heap-${kind}-3`));
+  for (const kind of INGREDIENTS) {
+    for (let portions = 1; portions <= 8; portions++) {
+      expect(names).toContain(`heap-${kind}-${portions}`);
+    }
+    for (const shape of [0, 1, 2]) expect(names).toContain(`piece-${kind}-${shape}`);
+    expect(names).toContain(`portion-${kind}`);
+  }
+  expect(names).toHaveLength(names.length);
 });
 
 test('Weichzeichnen lässt eine gleichmäßige Fläche unverändert, auch am Rand', () => {

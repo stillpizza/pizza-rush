@@ -53,7 +53,59 @@ function spotsOf(index: number): [direction: number, distance: number][] {
 /** Zeigen mit dem Stiel grob nach innen. Alles andere liegt beliebig. */
 const STEMMED: ReadonlySet<Ingredient> = new Set<Ingredient>(['mushroom', 'broccoli']);
 
-function portionOf(kind: Exclude<Ingredient, 'cheese'>, index: number): Piece[] {
+/**
+ * Kleine Stücke liegen einzeln verstreut statt auf den vier Plätzen: so viele je Portion, und so weit reicht
+ * eines höchstens von seiner Mitte.
+ */
+const SCATTERED = { corn: { count: 36, reach: 8.5 }, olive: { count: 12, reach: 12.5 } } as const;
+type Scattered = keyof typeof SCATTERED;
+
+const isScattered = (kind: Ingredient): kind is Scattered => kind in SCATTERED;
+
+/** An so vielen Stellen seines Felds sucht jedes kleine Stück nach der größten Lücke. */
+const TRIES = 16;
+
+/**
+ * Jedes Stück bekommt ein gleich großes Feld der Pizza, so entstehen weder Haufen noch Löcher.
+ *
+ * @param before alle kleinen Stücke, die schon liegen. Ihnen weicht es innerhalb seines Felds aus.
+ */
+function scatter(kind: Scattered, before: readonly Piece[]): Piece[] {
+  const { count, reach } = SCATTERED[kind];
+  const random = seededRandom(before.length * 13 + 7);
+  const widest = SAUCE_RADIUS - 1 - reach;
+  const field = widest / Math.sqrt(count);
+  const turned = random() * 360;
+  const pieces: Piece[] = [];
+  for (let i = 0; i < count; i++) {
+    const middle = at(turned + i * 137.5, Math.sqrt((i + 0.5) / count) * widest);
+    let best = middle;
+    let most = -Infinity;
+    for (let attempt = 0; attempt < TRIES; attempt++) {
+      const step = at(random() * 360, Math.sqrt(random()) * field * 0.65);
+      const spot = { x: middle.x + step.x, y: middle.y + step.y };
+      if (Math.hypot(spot.x, spot.y) > widest) continue;
+      let room = Infinity;
+      for (const other of [...before, ...pieces]) {
+        const { reach: around } = SCATTERED[other.kind as Scattered];
+        const away = Math.hypot(spot.x - other.x, spot.y - other.y) - around;
+        // Gleiche sollen weiter auseinander liegen als verschiedene.
+        room = Math.min(room, other.kind === kind ? away * 0.5 : away);
+      }
+      if (room > most) [best, most] = [spot, room];
+    }
+    pieces.push({
+      kind,
+      ...best,
+      turn: random() * FULL_TURN,
+      size: 1.1 + random() * 0.2,
+      shape: i % SHAPES,
+    });
+  }
+  return pieces;
+}
+
+function portionOf(kind: Exclude<Ingredient, 'cheese' | Scattered>, index: number): Piece[] {
   const random = seededRandom(index * 31 + 17);
   const spread = (width: number) => (random() - 0.5) * width;
   const shape = () => Math.floor(random() * SHAPES);
@@ -93,7 +145,14 @@ function portionOf(kind: Exclude<Ingredient, 'cheese'>, index: number): Piece[] 
  */
 export function spreadToppings(toppings: readonly Ingredient[]): Piece[][] {
   let index = 0;
-  return toppings.map((kind) => (kind === 'cheese' ? [] : portionOf(kind, index++)));
+  const scattered: Piece[] = [];
+  return toppings.map((kind) => {
+    if (kind === 'cheese') return [];
+    if (!isScattered(kind)) return portionOf(kind, index++);
+    const pieces = scatter(kind, scattered);
+    scattered.push(...pieces);
+    return pieces;
+  });
 }
 
 const SHREDS = 120;

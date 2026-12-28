@@ -228,7 +228,7 @@ export async function makeDough(page: Page): Promise<void> {
   await expectState(page, 'sauce', 'true');
 }
 
-/** Der ganze Vorrat, etwa „4“ von allem, mit Abweichungen. */
+/** Der ganze Vorrat, etwa „3“ von allem, mit Abweichungen. */
 export const stockOf = (count: number, others: Partial<Record<Ingredient, number>> = {}) =>
   INGREDIENTS.map((kind) => `${kind}:${others[kind] ?? count}`).join(' ');
 

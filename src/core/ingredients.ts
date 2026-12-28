@@ -7,8 +7,15 @@ export const INGREDIENTS = [
   'pepper',
   'onion',
   'broccoli',
+  'corn',
+  'olive',
+  'eggplant',
+  'mozzarella',
 ] as const;
 export type Ingredient = (typeof INGREDIENTS)[number];
+
+/** Geriebener Käse und Mozzarella. In einer Bestellung steht höchstens einer davon. */
+export const CHEESES: readonly Ingredient[] = ['cheese', 'mozzarella'];
 
 /** Extras für die gebackene Pizza: Basilikum, Rucola und Parmesan. In der Reihenfolge der Schalen. */
 export const GARNISHES = ['basil', 'rocket', 'parmesan'] as const;

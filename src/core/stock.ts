@@ -1,7 +1,7 @@
 import { INGREDIENTS, type Ingredient } from './ingredients';
 
 export const BOWL_SIZE = 8;
-export const START_PORTIONS = 4;
+export const START_PORTIONS = 3;
 
 /** Der Vorrat an geschnittenen Zutaten, je Zutat eine Schale. */
 export class Stock {

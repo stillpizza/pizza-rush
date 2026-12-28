@@ -17,6 +17,8 @@ export const SAUCED: Recipe = { stage: 'raw', sauced: true, toppings: [] };
 /** Bis neue Stücke auf ihrem Platz liegen. Jedes startet etwas nach dem vorigen. */
 const FALL_MS = 170;
 const FALL_STEP_MS = 10;
+/** Viele kleine Stücke folgen schneller aufeinander, das letzte startet spätestens dann. */
+const LAST_FALL_MS = 180;
 
 /** Ein einzelnes Bild auf dem Weg zu seinem Platz. */
 export type Loose = Omit<Piece, 'kind' | 'shape'> & { readonly image: ImageName };
@@ -117,6 +119,7 @@ export class PizzaPicture {
       x: (from.x - root.x) / (loose.scaleX * root.scaleX),
       y: (from.y - root.y) / (loose.scaleY * root.scaleY),
     };
+    const step = Math.min(FALL_STEP_MS, LAST_FALL_MS / pieces.length);
     const parts = pieces.map(({ image, x, y, turn, size }, i) => {
       const part = addImage(scene, image, start.x, start.y, size).setRotation(turn);
       scene.tweens.add({
@@ -124,7 +127,7 @@ export class PizzaPicture {
         x,
         y,
         scale: { from: (size * 0.8) / PIXELS, to: size / PIXELS },
-        delay: i * FALL_STEP_MS,
+        delay: i * step,
         duration: FALL_MS,
         ease: 'Quad.easeOut',
         onComplete: () => i === pieces.length - 1 && onLand?.(),

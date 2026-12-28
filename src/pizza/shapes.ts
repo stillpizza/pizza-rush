@@ -400,6 +400,117 @@ function broccoli({ color, height }: Pens, random: () => number): void {
   }
 }
 
+const KERNEL: readonly Spot[] = [
+  [-5.6, -1.6],
+  [-2.6, -4.8],
+  [2.8, -5.4],
+  [6, -2.6],
+  [6, 2.6],
+  [2.8, 5.4],
+  [-2.6, 4.8],
+  [-5.6, 1.6],
+];
+
+/** Ein loses Maiskorn: prall und goldgelb, am Ansatz heller. */
+function corn({ color, height }: Pens, random: () => number): void {
+  const kernel = blob(KERNEL.map(([x, y]): Spot => [x, y * (0.92 + random() * 0.16)]));
+  color.fillStyle = radial(
+    color,
+    7,
+    [0, '#ffd83a'],
+    [0.5, '#ffc31a'],
+    [0.82, '#f0a008'],
+    [1, '#c97a02'],
+  );
+  color.fill(kernel);
+  dot(color, '#fff0b0', [-4, 0], 1.7, 2.3);
+  height.fillStyle = radial(height, 7, [0, grey(235)], [0.6, grey(205)], [1, grey(60)]);
+  height.fill(kernel);
+}
+
+/** Ein Ring schwarze Olive. Heller als in echt, sonst verschwindet er auf dunklem Grund. */
+function olive({ color, height }: Pens, random: () => number): void {
+  const squeeze = 0.88 + random() * 0.12;
+  const ring = (radius: number) =>
+    Array.from({ length: 25 }, (_, i): Spot => {
+      const angle = (i / 24) * Math.PI * 2;
+      return [Math.cos(angle) * radius, Math.sin(angle) * radius * squeeze];
+    });
+  line(color, '#2a1d33', 6.2, ring(6.3));
+  line(color, '#4d3a59', 4.8, ring(6.3));
+  line(color, '#7a6276', 2.4, ring(5.1));
+  line(color, '#b39a9a', 1.1, ring(4.1));
+  line(height, grey(70), 6, ring(6.3));
+  line(height, grey(215), 3, ring(6.5));
+}
+
+/** Eine Scheibe Aubergine: dunkelviolette Schale, helles Fleisch mit vier Bögen aus Kernen. */
+function eggplant({ color, height }: Pens, random: () => number): void {
+  const skin = wobble(19.5, 0.05, random);
+  color.fillStyle = '#4a1569';
+  color.fill(skin);
+  height.fillStyle = grey(165);
+  height.fill(skin);
+  const flesh = wobble(16.4, 0.05, random);
+  color.fillStyle = radial(
+    color,
+    17,
+    [0, '#fff6d8'],
+    [0.6, '#f6e9bf'],
+    [0.9, '#e6d79c'],
+    [1, '#b7a56c'],
+  );
+  color.fill(flesh);
+  height.fillStyle = radial(height, 17, [0, grey(140)], [0.85, grey(150)], [1, grey(120)]);
+  height.fill(flesh);
+  const turn = random() * 6;
+  for (let bow = 0; bow < 4; bow++) {
+    const middle = turn + (bow * Math.PI) / 2;
+    for (let i = 0; i < 6; i++) {
+      const angle = middle + (i / 5 - 0.5) * 1.05;
+      const away = 9.6 + Math.sin(i * 2.4) * 1.7 + random() * 1.2;
+      const seed: Spot = [Math.cos(angle) * away, Math.sin(angle) * away];
+      dot(color, '#a98242', seed, 1.5, 0.95, angle);
+      dot(color, '#d9b877', seed, 0.8, 0.5, angle);
+      dot(height, grey(105), seed, 1.5, 0.95, angle);
+    }
+  }
+}
+
+/** Eine Scheibe Mozzarella: weiß und feucht. Der graue Rand hebt sie von weißem Papier ab. */
+function mozzarella({ color, height }: Pens, random: () => number): void {
+  const disc = wobble(19, 0.12, random);
+  color.fillStyle = radial(
+    color,
+    19.5,
+    [0, '#ffffff'],
+    [0.62, '#fbfaf6'],
+    [0.86, '#dfe3e6'],
+    [0.95, '#b4bcc4'],
+    [1, '#8f99a3'],
+  );
+  color.fill(disc);
+  height.fillStyle = radial(
+    height,
+    19.5,
+    [0, grey(190)],
+    [0.7, grey(182)],
+    [0.9, grey(150)],
+    [1, grey(50)],
+  );
+  height.fill(disc);
+  for (let i = 0; i < 7; i++) {
+    const angle = random() * 6.3;
+    const away = random() * 13;
+    const [x, y] = [Math.cos(angle) * away, Math.sin(angle) * away];
+    line(height, 'rgba(0,0,0,.16)', 1.6, [
+      [x - 5, y + random() * 3],
+      [x, y],
+      [x + 5, y + random() * 3],
+    ]);
+  }
+}
+
 /** Ein breites, glattes Blatt, dessen Hälften sich wölben. */
 function basil({ color, height }: Pens, random: () => number): void {
   const long = 21 + random() * 4;
@@ -587,6 +698,10 @@ const SHAPE_OF: Record<PieceKind, (pens: Pens, random: () => number) => void> = 
   pepper,
   onion,
   broccoli,
+  corn,
+  olive,
+  eggplant,
+  mozzarella,
   basil,
   rocket,
   parmesan,

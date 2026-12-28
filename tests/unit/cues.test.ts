@@ -200,7 +200,9 @@ describe('Dateien', () => {
   const files = readdirSync(folder).filter((file) => file.endsWith('.wav'));
 
   test('zu jedem Ereignis gibt es genau einen Klang', () => {
-    expect(files.sort()).toEqual([...CUES, 'whoosh'].map((name) => `${name}.wav`).sort());
+    // Der Alarm ist die Ofenglocke, zweimal angeschlagen.
+    const names = [...CUES, 'whoosh'].filter((name) => name !== 'late');
+    expect(files.sort()).toEqual(names.map((name) => `${name}.wav`).sort());
   });
 
   test('zusammen höchstens 1 MB, keiner übersteuert oder ist leer', () => {
