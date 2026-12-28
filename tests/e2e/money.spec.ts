@@ -26,6 +26,7 @@ import { hasAudio, readTracks, recordTracks } from './tracks';
 test('Boden und Zutaten kosten, der Betrag steht kurz unter dem Konto', async ({ page }) => {
   await start(page, { order });
   await expectState(page, 'money', '20');
+  await accept(page);
   await goTo(page, 'prep');
   await drag(page, DOUGH_BOX, ROLL_AREA);
   await expectState(page, 'change', /^−2\s\$$/);
@@ -46,10 +47,11 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await accept(page);
   await accept(page);
   await bake(page, [...times('tomato', 4), ...times('cheese', 4)]);
-  await bake(page, [...times('mushroom', 4), ...times('bacon', 3)]);
+  await bake(page, 7);
   await expectState(page, 'money', '1');
 
   // Für einen Boden reicht es nicht mehr: Der Ballen kehrt in die Box zurück.
+  await expectState(page, 'step', 'dough');
   await drag(page, DOUGH_BOX, ROLL_AREA);
   await expectState(page, 'alarm', 'true');
   await page.screenshot({ path: info.outputPath('zu-wenig.png') });
@@ -124,9 +126,10 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await expectState(page, 'oven', '');
   await expectState(page, 'tickets', '');
   await expectState(page, 'waiting', '1');
+  await accept(page);
   await goTo(page, 'prep');
   await makeDough(page);
   await expectState(page, 'signs', '4 4 4 4');
-  await addToppings(page, ['cheese']);
+  await addToppings(page);
   await expectState(page, 'money', '17');
 });

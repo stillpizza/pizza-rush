@@ -10,8 +10,10 @@ import {
   makeDough,
   pack,
   SIX_PIECES_WITH_BASIL,
+  skip,
   SLOTS,
   start,
+  startCutting,
   STATION,
   takeOut,
   tap,
@@ -57,6 +59,45 @@ test('nur beim Zubereiten zählt der Zettel mit, der gerade dran ist', async ({ 
   await expectState(page, 'tickets', /^1:happy 2:happy:\w+:0\/\d,/);
 });
 
+test('Zutaten sind beim Schneiden ganz zu sehen, sonst geschnitten', async ({ page }, info) => {
+  await start(page, {
+    order: {
+      items: [
+        { kind: 'cheese', count: 1 },
+        { kind: 'salami', count: 2 },
+        { kind: 'pepper', count: 1 },
+      ],
+      stage: 'classic',
+      pieces: 4,
+      garnish: null,
+    },
+    choice: ['onion', 'pepper', 'salami', 'cheese'],
+  });
+  // Erst die Zettel, dann die Details, dann der Tresen.
+  await expectState(page, 'kinds', /\| cut-cheese cut-salami cut-pepper$/);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: info.outputPath('tresen.png') });
+  await accept(page);
+  await goTo(page, 'prep');
+  await makeDough(page);
+  await addToppings(page, ['salami']);
+  await tap(page, ticketAt(0));
+  await expectState(
+    page,
+    'kinds',
+    /^cut-cheese cut-salami cut-pepper \| cut-cheese cut-salami cut-pepper \|/,
+  );
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: info.outputPath('belegen.png') });
+  await tap(page, ticketAt(0));
+  await startCutting(page);
+  await expectState(page, 'kinds', /^cheese salami pepper \| /);
+  await tap(page, [40, 45]);
+  await expectState(page, 'kinds', /^cheese salami pepper \| cheese salami pepper \|/);
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: info.outputPath('schneiden.png') });
+});
+
 test('Details öffnen sich per Tipp, die nächste Berührung schließt sie nur', async ({
   page,
 }, info) => {
@@ -95,13 +136,21 @@ test('ein Boden auf Vorrat gehört der nächsten angenommenen Bestellung', async
   await start(page, { order });
   await goTo(page, 'prep');
   await makeDough(page);
-  await addToppings(page, ['tomato']);
   await expectState(page, 'bake', 'off: Erst eine Bestellung annehmen');
+  // Länger, als die Theke zum Losfahren braucht.
+  await skip(page, 2);
+  await expectState(page, 'step', 'dough');
   await tap(page, BAKE);
   await page.waitForTimeout(100);
   await expectState(page, 'oven', '');
   await accept(page);
+  // Die Theke fährt erst vor den Augen des Spielers.
+  await skip(page, 2);
+  await expectState(page, 'step', 'dough');
   await goTo(page, 'prep');
+  await expectState(page, 'step', 'toppings', 2000);
+  await expectState(page, 'bake', 'off: In den Ofen');
+  await addToppings(page, ['tomato']);
   await expectState(page, 'tickets', '1:happy:tomato:1/2,cheese:0/1');
   await expectState(page, 'bake', 'red: In den Ofen');
   await tap(page, BAKE);

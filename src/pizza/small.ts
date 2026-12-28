@@ -10,6 +10,7 @@ import { drawLoad, type Load } from './shapes';
 /** Kleine Bilder, die einmal beim Start gemalt werden, damit sie zur Pizza passen. */
 export type PaintedName =
   | Garnish
+  | `cut-${Ingredient}`
   | `portion-${Ingredient}`
   | `heap-${Ingredient}-${number}`
   | `heap-${Garnish}`
@@ -21,6 +22,8 @@ const HEAP = { width: 78, height: 71 };
 const GARNISH_HEAP = { width: 56, height: 57 };
 const PORTION_SIZE = 64;
 const GARNISH_SIZE = 40;
+/** Eine geschnittene Zutat als Symbol auf Zetteln und in leeren Schalen. */
+const CUT_SIZE = 44;
 const ICON_SIZE = 52;
 
 /** Punkte je Maß der Verteilung: In der Schale liegen die Stücke etwas kleiner als auf der Pizza. */
@@ -35,6 +38,10 @@ const PIECE_FIELD: Record<PieceKind | 'cheese', number> = {
   mushroom: 46,
   bacon: 48,
   cheese: 48,
+  salami: 44,
+  pepper: 46,
+  onion: 46,
+  broccoli: 46,
   basil: 64,
   rocket: 72,
   parmesan: 54,
@@ -100,6 +107,12 @@ export const loadOf = (kind: Ingredient, portions: number): Load =>
       }
     : { pieces: pileOfPieces(kind, PER_PORTION * portions, 40, PER_PORTION * BOWL_SIZE) };
 
+/** Was davon auch klein auf dem Zettel zu erkennen ist, und wie groß das Feld darum ist. */
+const symbolOf = (kind: Ingredient): [Load, field: number] =>
+  kind === 'cheese'
+    ? [{ shredsAbove: pileOfShreds(13, 9, 9) }, 38]
+    : [{ pieces: [piece(kind, 0, { turn: kind === 'bacon' ? -0.4 : 0 })] }, 45];
+
 /** @param pixels Bildpunkte je Punkt des Spielfelds */
 export function* paintSmall(pixels: number): Generator<[PaintedName, Picture]> {
   /** Stücke ohne Pizza darunter, `size` Punkte breit. */
@@ -128,6 +141,8 @@ export function* paintSmall(pixels: number): Generator<[PaintedName, Picture]> {
   };
 
   for (const kind of INGREDIENTS) {
+    const [symbol, field] = symbolOf(kind);
+    yield [`cut-${kind}`, loose(symbol, CUT_SIZE, field)];
     yield [`portion-${kind}`, loose(loadOf(kind, 1), PORTION_SIZE, PORTION_SIZE / IN_BOWL)];
     for (let portions = 1; portions <= BOWL_SIZE; portions++) {
       yield [

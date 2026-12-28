@@ -1,11 +1,11 @@
 import type { Ingredient } from './ingredients';
 
-/** Alle Maße in Punkten des Spielfelds (393 × 659), y nach unten. Oben hängen die Bestellzettel, unten stehen die Schalen. */
-export const FIELD = { top: 82, bottom: 549 };
+/** Alle Maße in Punkten des Spielfelds (393 × 659), y nach unten. Oben hängen die Bestellzettel, unten steht der Knopf „Fertig“. */
+export const FIELD = { top: 82, bottom: 585 };
 /** Breite einer fliegenden Zutat. */
 export const ITEM_SIZE = 72;
-/** Geworfen wird verdeckt hinter den Schalen. */
-export const THROW_Y = 591;
+/** Geworfen wird verdeckt hinter dem Knopf. */
+export const THROW_Y = 627;
 export const PEAK = { min: 122, max: 382 };
 /** Drei Bahnen mit so viel Abstand, dass sich zwei Zutaten nicht überdecken. */
 export const LANES = [
@@ -17,7 +17,9 @@ export const THROW_MS = { min: 1000, max: 1300 };
 /** Die Zutaten eines Wurfs starten kurz nacheinander. */
 const STAGGER_MS = 200;
 export const MOLD_GAP = { min: 13, max: 20 };
-const GRAVITY = 0.000417;
+/** So oft fliegt etwas, das den Bestellungen fehlt. Sonst entscheidet der Zufall unter allen. */
+const WANTED_SHARE = 0.5;
+const GRAVITY = 0.00045;
 /** So nah muss der Wischweg an der Mitte vorbeiführen. */
 export const HIT_RADIUS = 34;
 /** So nah muss ein Tipp an der Mitte liegen. */
@@ -91,8 +93,11 @@ export class Thrower {
     this.untilMold = this.moldGap();
   }
 
-  /** @param kinds was fliegen darf, ohne Schimmel. Ist nichts dabei, wartet der nächste Wurf. */
-  advance(ms: number, kinds: readonly Ingredient[]): Flying[] {
+  /**
+   * @param kinds was fliegen darf, ohne Schimmel. Ist nichts dabei, wartet der nächste Wurf.
+   * @param wanted was davon den Bestellungen fehlt und deshalb öfter kommt
+   */
+  advance(ms: number, kinds: readonly Ingredient[], wanted: readonly Ingredient[] = []): Flying[] {
     if (kinds.length === 0) return [];
     this.untilThrow -= ms;
     if (this.untilThrow > 0) return [];
@@ -102,7 +107,11 @@ export class Thrower {
     const count = 2 + Math.floor(this.random() * 2);
     this.lane = (this.lane + 1) % LANES.length;
     return Array.from({ length: count }, (_, i) =>
-      this.create(kinds, LANES[(this.lane + i) % LANES.length]!, late - i * STAGGER_MS),
+      this.create(
+        this.nextKind(kinds, wanted),
+        LANES[(this.lane + i) % LANES.length]!,
+        late - i * STAGGER_MS,
+      ),
     );
   }
 
@@ -111,12 +120,7 @@ export class Thrower {
     this.untilThrow = 0;
   }
 
-  private create(
-    kinds: readonly Ingredient[],
-    lane: { min: number; max: number },
-    age: number,
-  ): Flying {
-    const kind = this.nextKind(kinds);
+  private create(kind: FlyingKind, lane: { min: number; max: number }, age: number): Flying {
     const startX = this.between(lane);
     const endX = this.between(lane);
     const speedY = Math.sqrt(2 * GRAVITY * (THROW_Y - this.between(PEAK)));
@@ -133,13 +137,14 @@ export class Thrower {
     };
   }
 
-  private nextKind(kinds: readonly Ingredient[]): FlyingKind {
+  private nextKind(kinds: readonly Ingredient[], wanted: readonly Ingredient[]): FlyingKind {
     if (this.untilMold === 0) {
       this.untilMold = this.moldGap();
       return 'mold';
     }
     this.untilMold--;
-    return kinds[Math.floor(this.random() * kinds.length)]!;
+    const pool = wanted.length > 0 && this.random() < WANTED_SHARE ? wanted : kinds;
+    return pool[Math.floor(this.random() * pool.length)]!;
   }
 
   private moldGap(): number {

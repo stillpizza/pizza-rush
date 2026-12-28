@@ -129,6 +129,13 @@ describe('Backen verändert die ganze Pizza', () => {
     expect(tones.at(-1)).toBeLessThan(60);
   });
 
+  test('auch der Belag wird dunkler', () => {
+    const raw = paint({ stage: 'raw', toppings: OTHERS });
+    const onPieces = spots.filter((i) => raw[i * 4 + 2]! > raw[i * 4]!);
+    const tones = stages.map((stage) => average(paint({ stage, toppings: OTHERS }), onPieces));
+    for (let i = 1; i < tones.length; i++) expect(tones[i]).toBeLessThan(tones[i - 1]! - 2);
+  });
+
   test('auch der Käse wird dunkler', () => {
     const tones = stages
       .slice(1)

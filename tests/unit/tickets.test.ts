@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Round } from '../../src/core/round';
 import { STAGE_MS } from '../../src/core/oven';
-import { bakeNext, finish, giveDough, hang, run, seeded } from './helpers';
+import { bakeNext, FITTING, finish, giveDough, hang, run, seeded } from './helpers';
 
 const numbers = (round: Round) => round.rail.tickets.map((ticket) => ticket.number);
 
@@ -95,6 +95,29 @@ describe('Bestellung gehört zur Pizza', () => {
     expect(bakeNext(round)).toBeNull();
     expect(round.bakeState).toBe('full');
     expect(round.current).toBe(tickets[3]);
+  });
+
+  test('ab der Sauce bleibt sie bei ihrer Bestellung, auch wenn eine ältere wieder offen ist', () => {
+    const round = new Round(seeded());
+    const [first, second] = [hang(round), hang(round)];
+    const burning = bakeNext(round)!;
+    giveDough(round);
+    round.advance(10);
+    burning.bakedMs = 4 * STAGE_MS;
+    expect(round.takeOut(burning.id)).toBe('burnt');
+    round.advance(10);
+    expect(round.current).toBe(second);
+    expect(round.open).toEqual([second, first]);
+    round.toppings = FITTING;
+    expect(round.bake()!.ticket).toBe(second);
+    expect(round.current).toBe(first);
+  });
+
+  test('ohne Boden mit Sauce steht nicht da, dass eine Bestellung fehlt', () => {
+    const round = new Round(seeded());
+    expect(round.bakeState).toBe('empty');
+    giveDough(round);
+    expect(round.bakeState).toBe('noOrder');
   });
 
   test('ein vorbereiteter Boden gehört der ersten Bestellung, die danach kommt', () => {

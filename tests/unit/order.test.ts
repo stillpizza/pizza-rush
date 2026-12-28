@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest';
+import { INGREDIENTS } from '../../src/core/ingredients';
 import {
+  createChoice,
   createOrder,
   garnishEntries,
   reviewPizza,
   slipEntries,
   type FinishedPizza,
 } from '../../src/core/order';
-import { seeded, TWO_TOMATOES_ONE_CHEESE as ORDER } from './helpers';
+import { orderOf, seeded, TWO_TOMATOES_ONE_CHEESE as ORDER } from './helpers';
 
 test('100 Kunden bestellen zwei oder drei verschiedene Zutaten, je 1 oder 2 Stück', () => {
   const random = seeded();
@@ -23,7 +25,11 @@ test('100 Kunden bestellen zwei oder drei verschiedene Zutaten, je 1 oder 2 Stü
   expect(new Set(garnishes)).toEqual(new Set(['basil', 'rocket', 'parmesan']));
   expect(garnishes.length).toBeGreaterThan(55);
   expect(garnishes.length).toBeLessThan(85);
-  expect(new Set(orders.flatMap((order) => order.items.map((item) => item.kind))).size).toBe(4);
+  const kinds = orders.map(({ items }) => items.map(({ kind }) => kind));
+  expect(new Set(kinds.flat())).toEqual(new Set(INGREDIENTS));
+  const withCheese = kinds.filter((order) => order.includes('cheese')).length;
+  expect(withCheese).toBeGreaterThan(70);
+  expect(withCheese).toBeLessThan(90);
 });
 
 test.each([0, 0.999_999])('Zufallswert %d ergibt eine gültige Bestellung', (value) => {
@@ -31,6 +37,33 @@ test.each([0, 0.999_999])('Zufallswert %d ergibt eine gültige Bestellung', (val
   expect(items.every((item) => item.kind && item.count > 0)).toBe(true);
   expect(stage).toBeDefined();
   expect(pieces).toBeDefined();
+});
+
+describe('Was zur Wahl steht', () => {
+  const order = orderOf(['cheese', 1], ['salami', 2], ['pepper', 1]);
+
+  test('alles Bestellte und eine falsche Zutat, zusammen vier verschiedene', () => {
+    const random = seeded();
+    const wrong = new Set<string>();
+    for (let i = 0; i < 100; i++) {
+      const choice = createChoice(order, random);
+      expect(new Set(choice).size).toBe(4);
+      expect(choice).toEqual(expect.arrayContaining(['cheese', 'salami', 'pepper']));
+      for (const kind of choice) wrong.add(kind);
+    }
+    // Jede andere Zutat kommt mal dazu.
+    expect(wrong).toEqual(new Set(INGREDIENTS));
+  });
+
+  test('bei zwei bestellten Zutaten sind es zwei falsche', () => {
+    expect(new Set(createChoice(ORDER, seeded())).size).toBe(4);
+  });
+
+  test('100 Mal gemischt stand der Käse auf jedem Platz', () => {
+    const random = seeded();
+    const places = Array.from({ length: 100 }, () => createChoice(order, random).indexOf('cheese'));
+    expect(new Set(places)).toEqual(new Set([0, 1, 2, 3]));
+  });
 });
 
 test('der Zettel zählt bestellte Zutaten und hängt falsche an', () => {

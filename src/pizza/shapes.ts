@@ -39,6 +39,24 @@ function blob(spots: readonly Spot[]): Path2D {
   return path;
 }
 
+/** Ein Kreis, der nicht ganz rund ist. */
+function wobble(radius: number, amount: number, random: () => number): Path2D {
+  return blob(
+    Array.from({ length: 16 }, (_, i): Spot => {
+      const angle = (i / 16) * Math.PI * 2;
+      const away = radius * (1 + (random() - 0.5) * amount);
+      return [Math.cos(angle) * away, Math.sin(angle) * away];
+    }),
+  );
+}
+
+function dot(pen: Pen, color: string, [x, y]: Spot, long: number, wide = long, turn = 0): void {
+  pen.fillStyle = color;
+  pen.beginPath();
+  pen.ellipse(x, y, long, wide, turn, 0, Math.PI * 2);
+  pen.fill();
+}
+
 function line(pen: Pen, color: string, width: number, spots: readonly Spot[]): void {
   pen.strokeStyle = color;
   pen.lineWidth = width;
@@ -51,13 +69,7 @@ function line(pen: Pen, color: string, width: number, spots: readonly Spot[]): v
 
 function tomato({ color, height }: Pens, random: () => number): void {
   const radius = 18.5;
-  const skin = blob(
-    Array.from({ length: 16 }, (_, i): Spot => {
-      const angle = (i / 16) * Math.PI * 2;
-      const away = radius * (1 + (random() - 0.5) * 0.044);
-      return [Math.cos(angle) * away, Math.sin(angle) * away];
-    }),
-  );
+  const skin = wobble(radius, 0.044, random);
   color.fillStyle = radial(
     color,
     radius,
@@ -107,16 +119,11 @@ function tomato({ color, height }: Pens, random: () => number): void {
       [0.71, -0.06],
       [0.68, -0.5],
     ] as const) {
-      const [x, y] = spot(away + (random() - 0.5) * 0.05, side);
-      const seed = (pen: Pen, fill: string, length: number, width: number) => {
-        pen.fillStyle = fill;
-        pen.beginPath();
-        pen.ellipse(x, y, length, width, middle + side * half, 0, Math.PI * 2);
-        pen.fill();
-      };
-      seed(color, '#f6a63c', 2.35, 1.6);
-      seed(color, '#ffe9a6', 1.6, 1);
-      seed(height, grey(142), 1.6, 1);
+      const seed = spot(away + (random() - 0.5) * 0.05, side);
+      const turned = middle + side * half;
+      dot(color, '#f6a63c', seed, 2.35, 1.6, turned);
+      dot(color, '#ffe9a6', seed, 1.6, 1, turned);
+      dot(height, grey(142), seed, 1.6, 1, turned);
     }
   }
 }
@@ -246,6 +253,151 @@ function bacon({ color, height }: Pens, random: () => number): void {
   }
   color.restore();
   height.restore();
+}
+
+/** Eine Scheibe Salami: dunkelrot mit hellen Fettstückchen, der Rand wölbt sich. */
+function salami({ color, height }: Pens, random: () => number): void {
+  const radius = 19;
+  const disc = wobble(radius, 0.03, random);
+  color.fillStyle = radial(
+    color,
+    radius,
+    [0, '#c23a30'],
+    [0.7, '#a92822'],
+    [0.88, '#8f1b1a'],
+    [0.95, '#6b1012'],
+    [1, '#540b0e'],
+  );
+  color.fill(disc);
+  height.fillStyle = radial(
+    height,
+    radius,
+    [0, grey(105)],
+    [0.62, grey(118)],
+    [0.86, grey(200)],
+    [0.95, grey(190)],
+    [1, grey(60)],
+  );
+  height.fill(disc);
+  const bits = 26;
+  for (let i = 0; i < bits; i++) {
+    const away = Math.sqrt((i + 0.6) / bits) * radius * 0.84;
+    const angle = i * 2.39996 + random() * 0.7;
+    const spot: Spot = [Math.cos(angle) * away, Math.sin(angle) * away];
+    const size = 0.7 + random() * 1.15;
+    dot(color, '#e58b77', spot, size * 1.69, size * 1.25, angle);
+    dot(color, '#ffe3d0', spot, size * 1.35, size, angle);
+    dot(height, 'rgba(255,255,255,.14)', spot, size * 1.35, size, angle);
+  }
+}
+
+/** Ein Ring Paprika: außen gewölbte Haut, innen helles Fleisch, in der Mitte offen. */
+function pepper({ color, height }: Pens, random: () => number): void {
+  const lobes = 3 + Math.floor(random() * 2);
+  const phase = random() * 6;
+  const squeeze = 0.86 + random() * 0.14;
+  const at = (angle: number, away: number): Spot => [
+    Math.cos(angle) * away,
+    Math.sin(angle) * away * squeeze,
+  ];
+  const ring = (grow: number) =>
+    Array.from({ length: 29 }, (_, i) => {
+      const angle = (i / 28) * Math.PI * 2;
+      return at(angle, 17 * grow * (1 + 0.13 * Math.cos(lobes * angle + phase)));
+    });
+  line(color, '#1d6b1c', 7.2, ring(1));
+  line(color, '#3a9a2b', 5.6, ring(1));
+  line(color, '#8ecb57', 3.4, ring(0.93));
+  line(color, '#c9e88e', 1.7, ring(0.9));
+  line(height, grey(70), 7.2, ring(1));
+  line(height, grey(190), 4.2, ring(1.01));
+  // Die Ansätze der Trennwände zeigen nach innen.
+  for (let k = 0; k < lobes; k++) {
+    const angle = ((k + 0.5) * 2 * Math.PI - phase) / lobes;
+    line(color, '#a9d873', 2.6, [at(angle, 13.5), at(angle, 9.5)]);
+    line(height, grey(140), 2.4, [at(angle, 13.5), at(angle, 9.5)]);
+  }
+}
+
+/** Rote Zwiebel: ineinanderliegende Ringe mit violettem Rand. */
+function onion({ color, height }: Pens, random: () => number): void {
+  for (const [radius, from, long] of [
+    [18, random() * 6, 6.4],
+    [11.4, random() * 6, 5 + random()],
+    [5.4, random() * 6, 4.4 + random()],
+  ] as const) {
+    const squeeze = 0.8 + random() * 0.16;
+    const [x, y] = [(random() - 0.5) * 3, (random() - 0.5) * 3];
+    const arc = (grow: number) =>
+      Array.from({ length: 30 }, (_, i): Spot => {
+        const angle = from + (i / 29) * long;
+        const away = radius * grow;
+        return [x + Math.cos(angle) * away, y + Math.sin(angle) * away * squeeze];
+      });
+    line(color, '#7a1f5c', 4.4, arc(1));
+    line(color, '#b2458c', 3, arc(1));
+    line(color, '#f6dcec', 2.3, arc(0.93));
+    line(color, '#fff6fb', 1, arc(0.93));
+    line(height, grey(80), 4.6, arc(1));
+    line(height, grey(205), 2.6, arc(1));
+  }
+}
+
+/** Büschel des Brokkoliröschens mit Ort und Größe, das vorderste zuletzt. */
+const FLORETS: readonly (readonly [x: number, y: number, size: number])[] = [
+  [-13, -1, 7],
+  [13, -1, 7],
+  [-7.5, -8.5, 8],
+  [7.5, -8.5, 8],
+  [0, -3, 7.5],
+  [0, -13, 7.5],
+];
+
+/** Ein halbiertes Röschen: heller Stiel, darüber krause dunkelgrüne Knospen. */
+function broccoli({ color, height }: Pens, random: () => number): void {
+  const stem = blob([
+    [-4.4, 18],
+    [-4.8, 9],
+    [-11, 0],
+    [-6, -4],
+    [6, -4],
+    [11, 0],
+    [4.8, 9],
+    [4.4, 18],
+    [0, 19.5],
+  ]);
+  color.fillStyle = linear(
+    color,
+    [-8, 0],
+    [8, 0],
+    [0, '#8fbf5a'],
+    [0.45, '#d6eba2'],
+    [1, '#7fae4c'],
+  );
+  color.fill(stem);
+  height.fillStyle = grey(120);
+  height.fill(stem);
+  for (const x of [-1.7, 1.2]) {
+    line(color, 'rgba(110,150,60,.55)', 0.7, [
+      [x * 0.8, 17],
+      [x, 8],
+      [x * 3, 1],
+    ]);
+  }
+  const buds = 30;
+  for (const [x, y, size] of FLORETS) {
+    dot(color, '#184f1b', [x, y], size);
+    dot(height, grey(120), [x, y], size);
+    for (let i = 0; i < buds; i++) {
+      const away = Math.sqrt((i + 0.5) / buds) * size;
+      const angle = i * 2.39996 + random();
+      const spot: Spot = [x + Math.cos(angle) * away, y + Math.sin(angle) * away];
+      const tone = random();
+      const green = tone > 0.66 ? '#5fae3f' : tone > 0.3 ? '#3b8a2e' : '#2a7026';
+      dot(color, green, spot, 1.45 + random() * 0.5);
+      dot(height, grey(150 + Math.round(90 * (1 - away / size) + random() * 15)), spot, 1.3);
+    }
+  }
 }
 
 /** Ein breites, glattes Blatt, dessen Hälften sich wölben. */
@@ -431,6 +583,10 @@ const SHAPE_OF: Record<PieceKind, (pens: Pens, random: () => number) => void> = 
   tomato,
   mushroom,
   bacon,
+  salami,
+  pepper,
+  onion,
+  broccoli,
   basil,
   rocket,
   parmesan,

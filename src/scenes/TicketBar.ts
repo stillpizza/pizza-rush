@@ -9,7 +9,7 @@ import type { Ticket } from '../core/tickets';
 import { addImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
 import { t } from '../texts';
-import { addNumber, addText, TEXT } from './look';
+import { addKind, addNumber, addText, kindsIn, TEXT } from './look';
 import { PatienceBar } from './PatienceBar';
 
 export const HEADER_BOTTOM = 82;
@@ -98,6 +98,11 @@ export class TicketBar {
     return this.round.rail.tickets
       .map((ticket) => `${ticket.number}:${this.views.get(ticket)?.content ?? ''}`)
       .join(' ');
+  }
+
+  /** Welche Zutaten auf den Zetteln zu sehen sind, für Browser-Tests. */
+  get kinds(): string {
+    return [...this.views.values()].map(({ root }) => kindsIn(root)).join(' ');
   }
 
   ticketAt({ x, y }: Point): Ticket | null {
@@ -211,7 +216,7 @@ export class TicketBar {
     const x = CUT / 2 + (index - (total - 1) / 2) * 29;
     return [
       addImage(scene, `need-${covered ? 'done' : 'open'}`, x, 57.5),
-      addImage(scene, kind, x, 51, 0.29),
+      addKind(scene, kind, { x, y: 51, size: 21, whole: true }),
       addText(scene, x, 67, String(count), 13.5, covered ? TEXT.light : TEXT.dark),
     ];
   }
@@ -258,7 +263,7 @@ export class TicketBar {
     const x = (count > 3 ? 70.5 : 73.5) + (index + (count < 3 ? 0.5 : 0)) * step;
     return [
       addImage(scene, `entry-${state}`, x, 42.5, count > 3 ? 0.95 : 1),
-      addImage(scene, kind, x, 32, 0.31),
+      addKind(scene, kind, { x, y: 32, size: 22.5 }),
       addText(scene, x, 56, `${have}/${want}`, 13.5, state === 'open' ? TEXT.dark : TEXT.light),
     ];
   }

@@ -5,7 +5,7 @@ import type { Ticket } from '../core/tickets';
 import { addImage } from '../images';
 import { WIDTH } from '../screen';
 import { t } from '../texts';
-import { addNumber, addText, TEXT } from './look';
+import { addKind, addNumber, addText, kindsIn, TEXT } from './look';
 import { PatienceBar } from './PatienceBar';
 import { NAV_TOP } from './StationNav';
 import { HEADER_BOTTOM } from './TicketBar';
@@ -25,6 +25,11 @@ export class TicketDetails {
     private readonly round: Round,
   ) {
     this.root = scene.add.container(0, 0).setDepth(9).setVisible(false);
+  }
+
+  /** Welche Zutaten zu sehen sind, für Browser-Tests. */
+  get kinds(): string {
+    return kindsIn(this.root);
   }
 
   open(ticket: Ticket): void {
@@ -61,7 +66,12 @@ export class TicketDetails {
         title,
         ...addNumber(scene, ticket, left + title.width + 28, y - 114, 38),
         ...items.flatMap(({ kind, count }, i) => [
-          addImage(scene, kind, left + 22 + i * 64, y - 52, 0.62),
+          addKind(scene, kind, {
+            x: left + 22 + i * 64,
+            y: y - 52,
+            size: 44,
+            whole: round.cutting,
+          }),
           addText(scene, left + 22 + i * 64, y - 16, `×${count}`, 19, TEXT.dark),
         ]),
         addImage(scene, `wish-${stage}`, x + 110, y - 54, 0.8),

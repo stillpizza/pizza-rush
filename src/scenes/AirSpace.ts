@@ -5,7 +5,6 @@ import type { Round, Slice } from '../core/round';
 import { addImage } from '../images';
 import { HEIGHT, PIXELS } from '../screen';
 import { speaker } from '../sound';
-import type { Bowls } from './Bowls';
 import { LIGHT, MOLD_GREEN, type onLayer } from './look';
 import { Trails } from './Trails';
 
@@ -18,7 +17,7 @@ const WHOOSH_LENGTH = 45;
 /** Nach einer Pause dieser Dauer beginnt ein neuer Wisch, auch ohne den Finger zu heben. */
 const WHOOSH_PAUSE_MS = 120;
 const SPLIT_MS = 110;
-const DROP_MS = 260;
+const DROP_MS = 460;
 
 interface Swipe {
   /** Bis hierher ist schon geschnitten. */
@@ -33,7 +32,7 @@ interface Swipe {
   hits: number;
 }
 
-/** Die freie Fläche: fliegende Zutaten, Wischspur und Hälften, die in ihre Schale fallen. */
+/** Die freie Fläche: fliegende Zutaten, Wischspur und Hälften, die aus dem Bild fallen. */
 export class AirSpace {
   private readonly views = new Map<number, GameObjects.Image>();
   private readonly swipes = new Map<number, Swipe>();
@@ -45,12 +44,7 @@ export class AirSpace {
     private readonly scene: Scene,
     private readonly round: Round,
     private readonly own: ReturnType<typeof onLayer>,
-    private readonly bowls: Bowls,
-    private readonly on: {
-      slice: (slice: Slice, point: Point) => void;
-      /** Die Hälften sind in ihrer Schale angekommen. */
-      land: () => void;
-    },
+    private readonly onSlice: (slice: Slice, point: Point) => void,
   ) {
     this.trails = new Trails(scene, own);
   }
@@ -95,8 +89,8 @@ export class AirSpace {
 
   private show(slices: Slice[], across: boolean): void {
     for (const slice of slices) {
-      this.on.slice(slice, positionOf(slice.item));
-      this.cut(slice, across);
+      this.onSlice(slice, positionOf(slice.item));
+      this.cut(slice.item, across);
     }
   }
 
@@ -145,14 +139,13 @@ export class AirSpace {
     this.trails.update();
   }
 
-  /** Zwei Hälften trennen sich und fallen in ihre Schale, aus einer vollen aus dem Bild. */
-  private cut({ item, added }: Slice, across: boolean): void {
-    const { scene, bowls } = this;
+  /** Zwei Hälften trennen sich und fallen aus dem Bild. */
+  private cut(item: Flying, across: boolean): void {
+    const { scene } = this;
     const { x, y } = positionOf(item);
     const { kind } = item;
     this.splat(x, y, kind === 'mold' ? MOLD_GREEN : LIGHT);
     if (kind === 'mold') return;
-    bowls.expect(kind, added);
     for (const side of [-1, 1]) {
       const half = this.own(
         addImage(scene, kind, x, y)
@@ -162,15 +155,6 @@ export class AirSpace {
       const { width, height } = half.frame;
       if (across) half.setCrop(0, side < 0 ? 0 : height / 2, width, height / 2);
       else half.setCrop(side < 0 ? 0 : width / 2, 0, width / 2, height);
-      const drop =
-        added > 0
-          ? {
-              ...bowls.centerOf(kind),
-              scale: bowls.scale / PIXELS,
-              angle: 0,
-              duration: DROP_MS,
-            }
-          : { x: x + side * 30, y: HEIGHT + 80, angle: side * 90, duration: 420 };
       scene.tweens.add({
         targets: half,
         x: x + (across ? 0 : side * 16),
@@ -179,14 +163,12 @@ export class AirSpace {
         onComplete: () =>
           scene.tweens.add({
             targets: half,
-            ...drop,
+            x: x + side * 46,
+            y: HEIGHT + 80,
+            angle: side * 90,
+            duration: DROP_MS,
             ease: 'Quad.easeIn',
-            onComplete: () => {
-              half.destroy();
-              if (side < 0 || added === 0) return;
-              bowls.land(kind, added);
-              this.on.land();
-            },
+            onComplete: () => half.destroy(),
           }),
       });
     }

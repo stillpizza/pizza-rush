@@ -12,7 +12,15 @@ import {
 const away = ({ x, y }: { x: number; y: number }) => Math.hypot(x, y);
 const direction = ({ x, y }: { x: number; y: number }) => (Math.atan2(y, x) * 180) / Math.PI;
 /** Halbe Länge des größten Stücks. */
-const REACH = { tomato: 19, mushroom: 21, bacon: 21 } as const;
+const REACH = {
+  tomato: 19,
+  mushroom: 21,
+  bacon: 21,
+  salami: 19.5,
+  pepper: 23,
+  onion: 22,
+  broccoli: 22,
+} as const;
 
 describe('Eine Portion verteilt sich', () => {
   test('eine Portion Tomate sind drei Scheiben außen und eine weiter innen', () => {
@@ -50,7 +58,7 @@ describe('Eine Portion verteilt sich', () => {
     expect(spreadToppings(['cheese'])).toEqual([[]]);
   });
 
-  test.each(['tomato', 'mushroom', 'bacon'] as const)(
+  test.each(Object.keys(REACH) as (keyof typeof REACH)[])(
     'acht Portionen %s bleiben auf der Pizza',
     (kind) => {
       const pieces = spreadToppings(new Array<Ingredient>(8).fill(kind)).flat();

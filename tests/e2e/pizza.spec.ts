@@ -65,7 +65,8 @@ test('jede Portion verteilt sich auf der Pizza, gezogen oder doppelt getippt', a
   await goTo(page, 'prep');
   await makeDough(page);
   await expectState(page, 'look', 'raw|sauce|||');
-  await drag(page, BOWL.tomato, [250, 300]);
+  await expectState(page, 'step', 'toppings');
+  await drag(page, BOWL.tomato, [250, 230]);
   await expectState(page, 'look', 'raw|sauce|tomato||');
   await doubleTap(page, BOWL.cheese, hasTouch);
   await expectState(page, 'look', 'raw|sauce|tomato+cheese||');
@@ -103,11 +104,10 @@ test('an der Station Fertig liegt dieselbe Pizza wie im Ofen', async ({ page }) 
 test('Käse ist nur zu sehen, wenn welcher darauf ist, und mehr davon bedeckt mehr', async ({
   page,
 }, info) => {
-  await startOrder(page);
   const others: Ingredient[] = ['tomato', 'bacon'];
   const shares: number[] = [];
   for (const portions of [0, 1, 3]) {
-    if (portions > 0) await accept(page);
+    await startOrder(page);
     const cheese = Array<Ingredient>(portions).fill('cheese');
     await bakeAndTakeOut(page, [...others, ...cheese]);
     await expectState(
@@ -118,8 +118,6 @@ test('Käse ist nur zu sehen, wenn welcher darauf ist, und mehr davon bedeckt me
     await page.waitForTimeout(500);
     shares.push(await cheeseShare(page));
     await page.screenshot({ path: info.outputPath(`kaese-${portions}.png`) });
-    await page.keyboard.press('Space');
-    await expectState(page, 'pack', 'off');
   }
   const [none, one, three] = shares as [number, number, number];
   expect(none).toBeLessThan(0.04);

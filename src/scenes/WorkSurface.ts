@@ -1,4 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
+import type { Bench } from '../core/bench';
 import { DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
@@ -12,14 +13,14 @@ import { PIZZA_SPOT, PREP_ANGLE, touchesPizza } from './pizza';
 import { painter, PizzaPicture, type Loose } from './PizzaPicture';
 
 /** Mitte der Kelle, wenn sie im Topf steht. */
-const POT = { x: 62, y: 136 };
-const DOUGH_BOX = { x: 330, y: 138 };
-/** Topf und Box stehen über dem Ausrollbereich, dazwischen ist nichts. */
-const AREA_TOP = 192;
-const POT_EDGE = 130;
-const BOX_EDGE = 262;
-/** Der Ausrollbereich mit etwas Rand für den Daumen. */
-const AREA = { left: 30, right: 364, bottom: 384 };
+export const POT = { x: 292, y: 419 };
+export const DOUGH_BOX = { x: 104, y: 424 };
+/** Links von hier greift man in die Teigbox, rechts davon nach der Kelle. */
+const BETWEEN = 198;
+/** Der Ausrollbereich, von den Zetteln bis kurz vor die Theke. */
+const AREA = { top: 82, bottom: 356 };
+/** Unter der Theke stehen die Knöpfe. */
+const BENCH_BOTTOM = 490;
 const LADLE_SIZE = [48, 36] as const;
 const TOPPING_SIZE = [56, 56] as const;
 const GLIDE_MS = 150;
@@ -60,8 +61,7 @@ type Grip =
   | { kind: 'ball'; view: GameObjects.Image }
   | { kind: Ingredient; view: GameObjects.Image };
 
-const isInArea = ({ x, y }: Point) =>
-  y >= AREA_TOP && y <= AREA.bottom && x >= AREA.left && x <= AREA.right;
+const isInArea = ({ x, y }: Point) => x >= 0 && x <= WIDTH && y >= AREA.top && y <= AREA.bottom;
 
 /** Die Arbeitsfläche: Teigballen holen, ausrollen, Sauce verteilen, aus den Schalen belegen. */
 export class WorkSurface {
@@ -75,6 +75,7 @@ export class WorkSurface {
     private readonly round: Round,
     private readonly own: ReturnType<typeof onLayer>,
     private readonly bowls: Bowls,
+    private readonly bench: Bench,
     private readonly on: {
       /** Das Geld reicht nicht für einen Boden. */
       broke: () => void;
@@ -123,7 +124,7 @@ export class WorkSurface {
       case 'ladle':
         if (twice && this.round.dough.addSauce())
           this.ladle.setPosition(PIZZA_SPOT.x, PIZZA_SPOT.y);
-        this.glide(this.ladle, POT);
+        this.glide(this.ladle, this.onBench(POT));
         break;
       case 'ball':
         this.dropBall(grip.view, twice || (point !== null && isInArea(point)));
@@ -142,6 +143,9 @@ export class WorkSurface {
 
   update(): void {
     const { dough, toppings, station } = this.round;
+    if (!this.holds('ladle') && !this.scene.tweens.isTweening(this.ladle)) {
+      this.ladle.setX(this.onBench(POT).x);
+    }
     if (!dough.present) {
       this.dough?.picture.root.destroy();
       this.dough = null;
@@ -186,19 +190,20 @@ export class WorkSurface {
     const { dough, toppings, stock } = this.round;
     // Am Desktop gehören die Ränder neben dem Spielfeld nicht zur Arbeitsfläche.
     if (x < 0 || x > WIDTH) return null;
-    if (y < AREA_TOP) {
-      if (x > BOX_EDGE) {
-        const view = this.own(addImage(this.scene, 'dough-0', x, y).setDepth(6));
-        return { kind: 'ball', view };
-      }
-      if (x > POT_EDGE || this.holds('ladle')) return null;
-      this.scene.tweens.killTweensOf(this.ladle);
-      return { kind: 'ladle' };
-    }
     if (isInArea(point)) {
       if (dough.ready && toppings.length > 0) return { kind: 'pizza' };
       dough.tap();
       return null;
+    }
+    if (y > BENCH_BOTTOM) return null;
+    if (this.bench.step === 'dough') {
+      if (x < BETWEEN) {
+        const view = this.own(addImage(this.scene, 'dough-0', x, y).setDepth(6));
+        return { kind: 'ball', view };
+      }
+      if (this.holds('ladle')) return null;
+      this.scene.tweens.killTweensOf(this.ladle);
+      return { kind: 'ladle' };
     }
     const kind = this.bowls.at(point);
     if (!kind || stock.count(kind) === 0) return null;
@@ -206,7 +211,12 @@ export class WorkSurface {
     return { kind, view };
   }
 
-  private holds(kind: Grip['kind']): boolean {
+  /** Steht auf der Theke und fährt mit ihr mit. */
+  private onBench({ x, y }: Point): Point {
+    return { x: x - WIDTH * this.bench.position, y };
+  }
+
+  holds(kind: Grip['kind']): boolean {
     return [...this.grips.values()].some((grip) => grip.kind === kind);
   }
 
@@ -214,7 +224,7 @@ export class WorkSurface {
     const placed = wanted ? this.round.placeDough() : null;
     if (placed === 'broke') this.on.broke();
     if (placed === 'placed') view.destroy();
-    else this.glide(view, DOUGH_BOX, () => view.destroy());
+    else this.glide(view, this.onBench(DOUGH_BOX), () => view.destroy());
   }
 
   /** @param time wann der Finger aufgesetzt hat, oder null, wenn er die Zutat daneben losließ */

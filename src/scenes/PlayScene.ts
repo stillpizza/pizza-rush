@@ -28,7 +28,7 @@ interface StationView {
   readonly layer: GameObjects.Layer;
   /** Was ein Tipp an dieser Stelle bewirkt. */
   tapAt(point: Point, time: number): (() => void) | null;
-  update(): void;
+  update(ms: number): void;
 }
 
 export class PlayScene extends Scene {
@@ -86,7 +86,7 @@ export class PlayScene extends Scene {
 
   override update(_time: number, delta: number): void {
     this.round.advance(delta);
-    for (const station of STATIONS) this.views[station].update();
+    for (const station of STATIONS) this.views[station].update(delta);
     this.cut.update();
     this.tickets.update();
     this.details.update();
@@ -162,7 +162,11 @@ export class PlayScene extends Scene {
       sauce: dough.present ? dough.sauced : '',
       toppings: round.toppings.length,
       stock: INGREDIENTS.map((kind) => `${kind}:${stock.count(kind)}`).join(' '),
-      signs: (round.cutting ? cut : prep).bowls.signs,
+      step: prep.bench.position % 1 ? 'moving' : prep.bench.step,
+      choice: round.choice.join(' '),
+      signs: prep.bowls.signs,
+      counts: cut.countTexts,
+      kinds: [this.tickets, this.details, this.counter].map(({ kinds }) => kinds).join(' | '),
       bake: `${prep.bakeButton.look}: ${prep.bakeButton.text}`,
       more: prep.moreButton.look,
       hint: round.cutting ? cut.text : notice.text,
@@ -195,8 +199,8 @@ export class PlayScene extends Scene {
     const opened = details.ticket;
     details.close();
     if (round.cutting && this.cut.isDoneButton(point)) {
-      this.goTo('prep');
-      return;
+      // Erst das Loslassen zählt: Ein Wisch darf auch auf dem Knopf beginnen.
+      taps.press(event, point, () => this.goTo('prep'));
     }
     if (station) {
       this.goTo(station);
@@ -211,7 +215,7 @@ export class PlayScene extends Scene {
     // Wer Details schließt, will nicht zugleich etwas in der Station dahinter auslösen.
     if (opened) return;
     if (round.cutting) {
-      // Ein Wisch darf auch oben auf einem Zettel oder unten auf einer Schale beginnen.
+      // Ein Wisch darf auch auf einem Zettel beginnen.
       this.cut.press(event, point);
       return;
     }

@@ -1,4 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
+import { Bench } from '../core/bench';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
@@ -11,7 +12,7 @@ import { Button, onLayer, type ButtonLook } from './look';
 import { Notice } from './Notice';
 import { PIZZA_SPOT, sendPizza } from './pizza';
 import { navX } from './StationNav';
-import { WorkSurface } from './WorkSurface';
+import { DOUGH_BOX, POT, WorkSurface } from './WorkSurface';
 
 const BUTTON: Record<BakeState, { look: ButtonLook; text: TextKey }> = {
   ready: { look: 'red', text: 'prep.bake' },
@@ -19,16 +20,21 @@ const BUTTON: Record<BakeState, { look: ButtonLook; text: TextKey }> = {
   full: { look: 'off', text: 'prep.full' },
   noOrder: { look: 'off', text: 'prep.noOrder' },
 };
-const NOTICE = { x: PIZZA_SPOT.x, y: 250 };
+const NOTICE = { x: PIZZA_SPOT.x, y: 190 };
 
-/** Zubereiten: oben Sauce und Teig, in der Mitte die Pizza, darunter der Vorrat. */
+/** Zubereiten: oben die Pizza, darunter die Theke, erst mit Teig und Sauce, dann mit den Schalen. */
 export class PrepView {
   readonly layer: GameObjects.Layer;
   readonly bakeButton: Button;
   readonly moreButton: Button;
   readonly notice: Notice;
   readonly bowls: Bowls;
+  readonly bench = new Bench();
   private readonly work: WorkSurface;
+  /** Was mit der Theke fährt. */
+  private readonly tools: GameObjects.Container;
+  /** Die Fuge zwischen den beiden Hälften. Steht die Theke, ist sie knapp außerhalb. */
+  private readonly seam: GameObjects.Image;
   /** Die Schale, die ein Doppeltipp zuletzt geleert hat, und wann. */
   private emptied: { kind: Ingredient; time: number } | null = null;
 
@@ -44,9 +50,17 @@ export class PrepView {
   ) {
     this.layer = scene.add.layer();
     const own = onLayer(this.layer);
-    own(addImage(scene, 'worktop', WIDTH / 2, 315.5));
-    this.bowls = new Bowls(scene, own, round.stock, 'prep');
-    this.work = new WorkSurface(scene, round, own, this.bowls, {
+    own(addImage(scene, 'bench', WIDTH / 2, 315.5));
+    this.seam = own(addImage(scene, 'seam', 0, 316));
+    this.tools = own(
+      scene.add.container(0, 0, [
+        addImage(scene, 'dough-box', DOUGH_BOX.x, DOUGH_BOX.y),
+        addImage(scene, 'pot', POT.x, POT.y + 6),
+      ]),
+    );
+    own(addImage(scene, 'mat', PIZZA_SPOT.x, 218).setDepth(2));
+    this.bowls = new Bowls(scene, own, round);
+    this.work = new WorkSurface(scene, round, own, this.bowls, this.bench, {
       broke: on.broke,
       pizza: () => this.bake(),
       topping: (kind, result, time) => this.showTopping(kind, result, time),
@@ -67,6 +81,7 @@ export class PrepView {
     const { x, y } = point;
     if (this.bakeButton.contains(x, y)) return () => this.bake();
     if (this.moreButton.contains(x, y)) return this.on.cut;
+    if (this.bench.step === 'dough') return null;
     const kind = this.bowls.at(point);
     if (!kind || this.round.stock.count(kind) > 0) return null;
     // Wer die letzte Portion auflegt, tippt leicht einmal zu viel.
@@ -97,16 +112,22 @@ export class PrepView {
     if (pizza) sendPizza(this.scene, pizza, navX('oven'));
   }
 
-  update(): void {
-    const { look, text } = BUTTON[this.round.bakeState];
+  update(ms: number): void {
+    const { bench, bowls, round, tools, work } = this;
+    // Die Fahrt soll zu sehen sein, auch wenn der Spieler zwischendurch am Tresen war.
+    const watching = round.station === 'prep' && !round.cutting;
+    bench.advance(ms, round.assigned ? 'toppings' : 'dough', watching && !work.holds('ladle'));
+    tools.setX(-WIDTH * bench.position);
+    this.seam.setX(WIDTH + 6 - (WIDTH + 12) * bench.position);
+    const { look, text } = BUTTON[round.bakeState];
     this.bakeButton.show(look, t(text));
-    this.moreButton.show(this.round.short ? 'yellow' : 'light', t('prep.more'));
-    this.bowls.update();
-    this.work.update();
+    this.moreButton.show(round.short ? 'yellow' : 'light', t('prep.more'));
+    bowls.update(WIDTH + tools.x);
+    work.update();
   }
 
   private showTopping(kind: Ingredient, result: ToppingResult, time: number): void {
     if (result === 'placed' && this.round.stock.count(kind) === 0) this.emptied = { kind, time };
-    if (result !== 'placed' && result !== 'empty') this.notice.show(t(`topping.${result}`), NOTICE);
+    if (result === 'full') this.notice.show(t('topping.full'), NOTICE);
   }
 }

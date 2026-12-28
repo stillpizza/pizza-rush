@@ -35,7 +35,7 @@ function cutting(): Round {
 const at = (item: Flying, age: number) => positionOf({ ...item, age });
 
 describe('Zutaten fliegen in Bögen', () => {
-  test('100 Zutaten bleiben zwischen den Rändern, den Zetteln und den Schalen', () => {
+  test('100 Zutaten bleiben zwischen den Rändern, den Zetteln und dem Knopf', () => {
     for (const item of throwMany(100).flat()) {
       expect(item.duration).toBeGreaterThanOrEqual(2000);
       expect(item.duration).toBeLessThanOrEqual(3001);
@@ -86,7 +86,7 @@ describe('Zutaten fliegen in Bögen', () => {
     expect(last).toBeGreaterThan(50_000);
   });
 
-  test('alle vier Zutaten kommen vor', () => {
+  test('alle acht Zutaten kommen vor', () => {
     const kinds = new Set(throwMany(100).flatMap((items) => items.map((item) => item.kind)));
     expect(kinds).toEqual(new Set([...INGREDIENTS, 'mold']));
   });
@@ -140,7 +140,7 @@ describe('Tipp auf eine Zutat', () => {
     expect(itemAt([left, right], { x: 100, y: y + 60 })).toBeNull();
   });
 
-  test('nicht hinter den Schalen', () => {
+  test('nicht hinter dem Knopf', () => {
     const hidden = { ...left, age: 0 };
     expect(itemAt([hidden], positionOf(hidden))).toBeNull();
   });
@@ -162,7 +162,7 @@ describe('Treffer', () => {
     expect(isHit(item, from, to)).toBe(false);
   });
 
-  test('nicht hinter den Schalen', () => {
+  test('nicht hinter dem Knopf', () => {
     const hidden = { ...item, age: 0 };
     const { x, y: hiddenY } = positionOf(hidden);
     expect(isHit(hidden, { x: x - 50, y: hiddenY }, { x: x + 50, y: hiddenY })).toBe(false);

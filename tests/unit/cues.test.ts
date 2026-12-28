@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { CUES, type Cue, type CueDetail } from '../../src/core/cues';
 import { PATIENCE_MS } from '../../src/core/customers';
+import { INGREDIENTS } from '../../src/core/ingredients';
 import { STAGE_MS, STAGES } from '../../src/core/oven';
 import { Round } from '../../src/core/round';
 import {
@@ -51,8 +52,8 @@ describe('Handgriffe', () => {
 
   test('jede Zutat hat ihren Klang, zwei auf einmal kommen nacheinander', () => {
     const { round, since, details } = listen();
-    sliceThrough(round, ['tomato', 'mushroom', 'cheese', 'bacon']);
-    expect(since()).toEqual(['tomato', 'mushroom', 'cheese', 'bacon']);
+    sliceThrough(round, INGREDIENTS);
+    expect(since()).toEqual(INGREDIENTS);
     round.cut([flying('tomato'), flying('cheese')]);
     expect(details).toEqual([
       { order: 0, missed: false },
@@ -199,7 +200,7 @@ describe('Dateien', () => {
   const files = readdirSync(folder).filter((file) => file.endsWith('.wav'));
 
   test('zu jedem Ereignis gibt es genau einen Klang', () => {
-    expect(files.sort()).toEqual([...CUES, 'whoosh', 'land'].map((name) => `${name}.wav`).sort());
+    expect(files.sort()).toEqual([...CUES, 'whoosh'].map((name) => `${name}.wav`).sort());
   });
 
   test('zusammen höchstens 1 MB, keiner übersteuert oder ist leer', () => {

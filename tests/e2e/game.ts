@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { Queue } from '../../src/core/customers';
 import { Thrower, type FlyingKind } from '../../src/core/flight';
 import { INGREDIENTS, type Garnish, type Ingredient } from '../../src/core/ingredients';
-import type { Order } from '../../src/core/order';
+import { createChoice, type Order } from '../../src/core/order';
 import { deriveRandom } from '../../src/core/random';
 import { openGame } from './open';
 
@@ -18,19 +18,24 @@ export const STATION = {
 } as const;
 export const ACCEPT = [99, 519] as const;
 export const COLLECT = [294, 519] as const;
-export const POT = [62, 136] as const;
-export const ROLL_AREA = [197, 286] as const;
-export const DOUGH_BOX = [330, 138] as const;
-export const BOWL: Record<Ingredient, Point> = {
-  mushroom: [51, 425],
-  tomato: [148, 425],
-  cheese: [245, 425],
-  bacon: [342, 425],
-};
+export const POT = [292, 419] as const;
+export const ROLL_AREA = [196, 214] as const;
+export const DOUGH_BOX = [104, 424] as const;
+/** Mitte einer Schale, von links gezählt. */
+export const bowlAt = (place: number): Point => [51 + place * 97, 415];
+/** Was bei einer festen Bestellung zur ersten Pizza in den Schalen liegt. */
+export const FIRST_CHOICE: readonly Ingredient[] = ['mushroom', 'tomato', 'cheese', 'bacon'];
+/** Die Schalen zur ersten Pizza. */
+export const BOWL = {
+  mushroom: bowlAt(0),
+  tomato: bowlAt(1),
+  cheese: bowlAt(2),
+  bacon: bowlAt(3),
+} as const;
 export const MORE = [104, 521] as const;
 export const BAKE = [292, 521] as const;
 /** „Fertig“ beim Schneiden. */
-export const DONE = [341, 604] as const;
+export const DONE = [196, 623] as const;
 export const SLOTS: readonly Point[] = [
   [168, 436],
   [110, 312],
@@ -87,22 +92,28 @@ function firstThrown(random: () => number, count: number): FlyingKind[] {
 interface Setup {
   /** Was der erste Kunde bestellt. */
   order?: Order;
+  /** Was zu seiner Pizza in den Schalen liegt. Alles Bestellte muss dabei sein. */
+  choice?: readonly Ingredient[];
   /** Schimmel schon nach 13 statt nach 20 Zutaten. */
   mold?: boolean;
 }
 
 /** Startet das Spiel am Tresen. Ohne Bestellung mit echtem Zufall. */
-export async function start(page: Page, { order, mold = false }: Setup = {}): Promise<void> {
+export async function start(
+  page: Page,
+  { order, choice = FIRST_CHOICE, mold = false }: Setup = {},
+): Promise<void> {
   const seeds = order && [
     findSeed(
       (random) => JSON.stringify(new Queue(random).waiting[0]!.order) === JSON.stringify(order),
     ),
     findSeed((random) => {
       const kinds = firstThrown(random, 20);
-      const count = (wanted: FlyingKind) => kinds.filter((kind) => kind === wanted).length;
-      if (mold) return kinds[13] === 'mold' && count('tomato') > 4;
-      return !kinds.includes('mold') && count('tomato') > 6 && count('cheese') > 5;
+      if (mold) return kinds[13] === 'mold';
+      const tomatoes = kinds.filter((kind) => kind === 'tomato').length;
+      return !kinds.includes('mold') && kinds.indexOf('tomato') < 6 && tomatoes > 4;
     }),
+    findSeed((random) => createChoice(order, random).join() === choice.join()),
   ];
   await page.addInitScript((seeds) => {
     const { random } = Math;
@@ -212,18 +223,37 @@ export const THREE_TAPS: Point[][] = [[ROLL_AREA], [ROLL_AREA], [ROLL_AREA]];
 
 /** Teigballen holen, ausrollen und mit Sauce bestreichen. Echte Züge prüft „Arbeitsfläche“. */
 export async function makeDough(page: Page): Promise<void> {
+  await expectState(page, 'step', 'dough');
   await strokeAtOnce(page, [[DOUGH_BOX, ROLL_AREA], ...THREE_TAPS, [POT, ROLL_AREA]]);
   await expectState(page, 'sauce', 'true');
 }
 
+/** Der ganze Vorrat, etwa „4“ von allem, mit Abweichungen. */
+export const stockOf = (count: number, others: Partial<Record<Ingredient, number>> = {}) =>
+  INGREDIENTS.map((kind) => `${kind}:${others[kind] ?? count}`).join(' ');
+
 export const times = (kind: Ingredient, count: number) => Array<Ingredient>(count).fill(kind);
 
-/** Zieht diese Zutaten aus ihren Schalen auf den Boden. */
-export async function addToppings(page: Page, kinds: readonly Ingredient[]): Promise<void> {
+/**
+ * Zieht diese Zutaten aus ihren Schalen auf den Boden, sobald die Theke dort ist. Eine Zahl nimmt so
+ * viele Portionen, egal welche: Ohne feste Bestellung ist vorher nicht bekannt, was in den Schalen liegt.
+ */
+export async function addToppings(
+  page: Page,
+  wanted: readonly Ingredient[] | number = 1,
+): Promise<void> {
+  await expectState(page, 'step', 'toppings');
   const before = Number(await readState(page, 'toppings'));
+  const choice = (await readState(page, 'choice')).split(' ') as Ingredient[];
+  const stock = await readStock(page);
+  const kinds =
+    typeof wanted === 'number'
+      ? choice.flatMap((kind) => times(kind, Number(stock[kind]))).slice(0, wanted)
+      : wanted;
+  expect(choice).toEqual(expect.arrayContaining([...kinds]));
   await strokeAtOnce(
     page,
-    kinds.map((kind) => [BOWL[kind], ROLL_AREA]),
+    kinds.map((kind) => [bowlAt(choice.indexOf(kind)), ROLL_AREA]),
   );
   await expectState(page, 'toppings', String(before + kinds.length));
 }
@@ -314,7 +344,7 @@ export async function accept(page: Page): Promise<void> {
 }
 
 /** Belegt eine Pizza für die Bestellung, die gerade dran ist, und bringt sie in den Ofen. */
-export async function bake(page: Page, kinds: readonly Ingredient[] = ['cheese']): Promise<void> {
+export async function bake(page: Page, kinds?: readonly Ingredient[] | number): Promise<void> {
   await goTo(page, 'prep');
   await makeDough(page);
   await addToppings(page, kinds);

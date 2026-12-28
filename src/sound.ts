@@ -1,9 +1,10 @@
 import { loadBuffer } from './audioOutput';
 import { CUES, type CueDetail } from './core/cues';
+import { INGREDIENTS } from './core/ingredients';
 import { readSwitch, saveSwitch } from './settings';
 
-/** Bewegungen ohne Folgen für die Spielregeln haben auch einen Klang. */
-export const SOUNDS = [...CUES, 'whoosh', 'land'] as const;
+/** Auch ein Wisch ohne Treffer hat einen Klang. */
+export const SOUNDS = [...CUES, 'whoosh'] as const;
 export type Sound = (typeof SOUNDS)[number];
 
 const STORAGE_KEY = 'sound';
@@ -15,16 +16,7 @@ const MISSED_VOLUME = 0.45;
 /** Höher von links nach rechts: So ist zu hören, welche Pizza fertig ist. */
 const SLOT_RATES = [1, 1.122, 1.26];
 /** Klänge, die sich oft wiederholen, klingen jedes Mal etwas anders. */
-const VARIED: ReadonlySet<Sound> = new Set<Sound>([
-  'place',
-  'whoosh',
-  'land',
-  'topping',
-  'tomato',
-  'mushroom',
-  'cheese',
-  'bacon',
-]);
+const VARIED: ReadonlySet<Sound> = new Set<Sound>(['place', 'whoosh', 'topping', ...INGREDIENTS]);
 
 const files = import.meta.glob<string>('./sounds/*.wav', {
   eager: true,
