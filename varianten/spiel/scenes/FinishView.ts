@@ -312,7 +312,7 @@ export class FinishView {
     if (nextMark !== null) {
       painter.want(recipeOf({ ...current, cuts: [...current.cuts, nextMark] }), 'ahead');
     }
-    if (pizzas[1]) painter.want(recipeOf(pizzas[1]), 'ahead');
+    if (pizzas[1]) painter.want(recipeOf(pizzas[1]), 'now');
   }
 
   /** Bis der Spalt gemalt ist, liegt dort ein Strich: außen heller Teig, innen das Blech. */
