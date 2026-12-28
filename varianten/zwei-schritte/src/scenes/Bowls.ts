@@ -4,6 +4,7 @@ import { INGREDIENTS, type Ingredient } from '../core/ingredients';
 import { BOWL_SIZE, type Stock } from '../core/stock';
 import { addImage, type ImageName } from '../images';
 import { t } from '../texts';
+import { LOOK } from './kindIcon';
 import { addText, TEXT, type onLayer } from './look';
 
 interface Row {
@@ -41,6 +42,7 @@ interface Bowl {
   heap: GameObjects.Image;
   ghost: GameObjects.Image;
   sign: GameObjects.Image;
+  whole: GameObjects.Image;
   label: GameObjects.Text;
   shown: number;
 }
@@ -142,6 +144,8 @@ export class Bowls {
           ? ['sign-full', t('bowl.full'), TEXT.light]
           : ['sign', cutting ? `${count}/${BOWL_SIZE}` : String(count), TEXT.light];
     bowl.sign.setTexture(image);
+    if (LOOK === 'c') bowl.whole.setVisible(count > 0);
+    if (LOOK === 'c') bowl.label.setX(count > 0 ? 9 : 0);
     bowl.label.setText(text).setColor(color);
   }
 
@@ -152,18 +156,23 @@ export class Bowls {
     const place = ({ x, y }: Point) => [x * width, (y - 1) * height] as const;
     const heap = addImage(scene, `heap-${kind}-1`, 0, -height / 2 - 1.5);
     heap.setDisplaySize(inside.width, inside.height);
-    const ghost = addImage(scene, kind, ...place({ x: 0, y: 0.4 }), this.scale * 1.1)
-      .setTint(GHOST)
-      .setTintMode(TintModes.FILL)
-      .setAlpha(0.45);
+    const ghost =
+      LOOK === 'a'
+        ? addImage(scene, `cut-${kind}`, ...place({ x: 0, y: 0.4 })).setAlpha(0.4)
+        : addImage(scene, kind, ...place({ x: 0, y: 0.4 }), this.scale * 1.1)
+            .setTint(GHOST)
+            .setTintMode(TintModes.FILL)
+            .setAlpha(0.45);
     const sign = addImage(scene, 'sign', 0, -1);
-    const label = addText(scene, 0, -2, '', 15.5, TEXT.light);
+    const named = LOOK === 'c';
+    const label = addText(scene, named ? 9 : 0, -2, '', 15.5, TEXT.light);
+    const whole = addImage(scene, kind, -14, -3, 0.36).setVisible(named);
     const paper = addImage(scene, row.image, 0, -height / 2 + 1);
     const root = own(
       scene.add
-        .container(this.centerOf(kind).x, row.y + height, [paper, ghost, heap, sign, label])
+        .container(this.centerOf(kind).x, row.y + height, [paper, ghost, heap, sign, whole, label])
         .setDepth(4),
     );
-    return { root, heap, ghost, sign, label, shown: -1 };
+    return { root, heap, ghost, sign, whole, label, shown: -1 };
   }
 }

@@ -11,6 +11,7 @@ import { drawLoad, type Load } from './shapes';
 export type PaintedName =
   | Garnish
   | `portion-${Ingredient}`
+  | `cut-${Ingredient}`
   | `heap-${Ingredient}-${number}`
   | `heap-${Garnish}`
   | `piece-${PieceKind | 'cheese'}-${number}`
@@ -21,6 +22,8 @@ const HEAP = { width: 78, height: 71 };
 const GARNISH_HEAP = { width: 56, height: 57 };
 const PORTION_SIZE = 64;
 const GARNISH_SIZE = 40;
+/** Geschnittene Zutat als Symbol. */
+const CUT_SIZE = 44;
 const ICON_SIZE = 52;
 
 /** Punkte je Maß der Verteilung: In der Schale liegen die Stücke etwas kleiner als auf der Pizza. */
@@ -132,6 +135,13 @@ export function* paintSmall(pixels: number): Generator<[PaintedName, Picture]> {
   };
 
   for (const kind of INGREDIENTS) {
+    // Auf dem Zettel ist wenig Platz: wenige Raspel, dafür dicke.
+    yield [
+      `cut-${kind}`,
+      kind === 'cheese'
+        ? loose({ shredsAbove: pileOfShreds(13, 9, 9) }, CUT_SIZE, 38)
+        : loose({ pieces: [piece(kind, 0, kind === 'bacon' ? { turn: -0.4 } : {})] }, CUT_SIZE, 45),
+    ];
     yield [`portion-${kind}`, loose(loadOf(kind, 1), PORTION_SIZE, PORTION_SIZE / IN_BOWL)];
     for (let portions = 1; portions <= BOWL_SIZE; portions++) {
       yield [
