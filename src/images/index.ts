@@ -2,7 +2,8 @@ import type { GameObjects, Scene } from 'phaser';
 import type { Mood } from '../core/customers';
 import type { Ingredient } from '../core/ingredients';
 import type { WishStage } from '../core/order';
-import { paintSmall, type PaintedName } from '../pizza/small';
+import { finish } from '../pizza/relief';
+import { smallPictures, type PaintedName } from '../pizza/small';
 import { PIXELS } from '../screen';
 
 export type ImageName =
@@ -71,12 +72,29 @@ export function loadImages(scene: Scene): void {
   }
 }
 
-/** Malt die Bilder von Pizza und geschnittenen Zutaten, eins je Schritt und nur einmal für alle Szenen. */
-export function* paintImages(scene: Scene): Generator<void> {
-  for (const [name, picture] of paintSmall(PIXELS)) {
-    scene.textures.addCanvas(name, picture);
-    yield;
+/** Bilder von Pizza und geschnittenen Zutaten, die noch nicht gemalt sind. Sie gelten für alle Szenen. */
+const unpainted = smallPictures(PIXELS);
+
+/** Malt diese Bilder nebenher, so lange die Zeit reicht. Liefert, ob alle fertig sind. */
+export function paintAhead(scene: Scene, ms: number): boolean {
+  const end = performance.now() + ms;
+  for (const [name, steps] of unpainted) {
+    let step = steps.next();
+    while (!step.done && performance.now() < end) step = steps.next();
+    if (!step.done) return false;
+    unpainted.delete(name);
+    scene.textures.addCanvas(name, step.value);
+    if (performance.now() >= end) break;
   }
+  return unpainted.size === 0;
+}
+
+/** Was gleich zu sehen sein soll, kann nicht länger warten. */
+function paintNow(scene: Scene, name: ImageName): void {
+  const steps = unpainted.get(name as PaintedName);
+  if (!steps) return;
+  unpainted.delete(name as PaintedName);
+  scene.textures.addCanvas(name, finish(steps));
 }
 
 /** Ein Bild in seiner Größe aus der Datei, auf Wunsch verkleinert. */
@@ -87,7 +105,14 @@ export function addImage(
   y: number,
   scale = 1,
 ): GameObjects.Image {
+  paintNow(scene, name);
   return scene.add.image(x, y, name).setScale(scale / PIXELS);
+}
+
+/** Zeigt stattdessen dieses Bild, auch wenn es noch nicht gemalt ist. */
+export function swapImage(image: GameObjects.Image, name: PaintedName): GameObjects.Image {
+  paintNow(image.scene, name);
+  return image.setTexture(name);
 }
 
 /** Ein Bild, das in der Breite wächst. Die Ecken behalten ihre Form. */

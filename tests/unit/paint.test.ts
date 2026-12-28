@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Ingredient } from '../../src/core/ingredients';
-import { SAUCE_RADIUS, type Piece } from '../../src/core/spread';
+import { SAUCE_RADIUS, spreadToppings, type Piece } from '../../src/core/spread';
 import { coverOf, meltAt } from '../../src/pizza/cheese';
 import { paintPizza, type Recipe } from '../../src/pizza/paint';
 import { blur, createGround, FIELD, finish } from '../../src/pizza/relief';
@@ -117,6 +117,72 @@ describe('Käsemenge ist zu sehen', () => {
     expect(blue(3)).toBeLessThan(blue(2));
     expect(blue(3)).toBeGreaterThan(all * 0.04);
     expect(blue(5)).toBeGreaterThan(all * 0.03);
+  });
+});
+
+describe('Mozzarella schmilzt zu Fladen', () => {
+  const white = (pixels: Uint8ClampedArray, i: number) =>
+    pixels[i * 4]! > 170 && pixels[i * 4 + 1]! > 160 && pixels[i * 4 + 2]! > 130;
+  const golden = (pixels: Uint8ClampedArray, i: number) =>
+    pixels[i * 4]! > 190 && pixels[i * 4 + 1]! > 130 && pixels[i * 4 + 2]! < pixels[i * 4]! * 0.55;
+  const count = (pixels: Uint8ClampedArray, is: typeof white) =>
+    onSauce.filter((i) => is(pixels, i)).length;
+  const slices = spreadToppings(['mozzarella']).flat();
+  const nearSlice = (radius: number) =>
+    spots.filter((i) => {
+      const { x, y } = spotOf(i);
+      return slices.some((slice) => Math.hypot(slice.x - x, slice.y - y) < radius);
+    });
+
+  test('roh liegen Scheiben da, gebacken keine mehr, dafür breitere Fladen an denselben Stellen', () => {
+    drawn.length = 0;
+    paint({ stage: 'raw', toppings: ['mozzarella'] });
+    const pixels = paint({ stage: 'light', toppings: ['mozzarella'] });
+    expect(drawn.map(({ pieces }) => pieces!.length)).toEqual([4, 0]);
+    const middles = nearSlice(8);
+    expect(middles.filter((i) => white(pixels, i)).length / middles.length).toBeGreaterThan(0.95);
+    const all = spots.filter((i) => ground.inner[i]! < SAUCE_RADIUS && white(pixels, i)).length;
+    expect(all).toBeGreaterThan(nearSlice(22).length * 1.1);
+  });
+
+  test('zwei bedecken mindestens anderthalbmal so viel wie eine, und Sauce bleibt zu sehen', () => {
+    const [one, two] = [1, 2].map((portions) =>
+      count(paint({ toppings: new Array<Ingredient>(portions).fill('mozzarella') }), white),
+    ) as [number, number];
+    expect(one).toBeGreaterThan(onSauce.length * 0.1);
+    expect(two).toBeGreaterThan(one * 1.5);
+    expect(two).toBeLessThan(onSauce.length * 0.6);
+  });
+
+  test('ohne geriebenen Käse ist in keiner Backstufe gelber Käse zu sehen', () => {
+    for (const stage of ['raw', 'burnt'] as const) {
+      expect(count(paint({ stage, toppings: ['mozzarella', 'mozzarella'] }), golden)).toBe(0);
+    }
+    for (const stage of ['light', 'classic', 'crisp'] as const) {
+      const [melted, grated] = (['mozzarella', 'cheese'] as const).map((kind) =>
+        count(paint({ stage, toppings: [kind, kind] }), golden),
+      ) as [number, number];
+      // Um jeden braunen Fleck liegt ein schmaler goldener Übergang, mehr nicht.
+      expect(melted, stage).toBeLessThan(grated * 0.1);
+    }
+  });
+
+  test('liegen beide auf der Pizza, sind Gelb und Weiß nebeneinander zu sehen', () => {
+    const pixels = paint({ toppings: ['cheese', 'mozzarella'] });
+    expect(count(pixels, golden) / onSauce.length).toBeGreaterThan(0.05);
+    expect(count(pixels, white) / onSauce.length).toBeGreaterThan(0.08);
+  });
+
+  test('von zart bis kross bekommt er mehr braune Flecken', () => {
+    const where = nearSlice(20);
+    const brown = (['light', 'classic', 'crisp'] as const).map((stage) => {
+      const pixels = paint({ stage, toppings: ['mozzarella'] });
+      return where.filter((i) => pixels[i * 4 + 2]! < 110).length / where.length;
+    }) as [number, number, number];
+    expect(brown[0]).toBeLessThan(0.03);
+    expect(brown[1]).toBeGreaterThan(brown[0] + 0.03);
+    expect(brown[2]).toBeGreaterThan(brown[1] + 0.01);
+    expect(brown[2]).toBeLessThan(0.5);
   });
 });
 

@@ -23,8 +23,10 @@ function cutting(): Round {
   return round;
 }
 
-test('jedes Spiel beginnt mit 4 Portionen je Zutat', () => {
-  expect(portions(new Round(seeded()))).toEqual(allBut(4));
+test('jedes Spiel beginnt mit 3 Portionen von jeder der zwölf Zutaten', () => {
+  const stock = portions(new Round(seeded()));
+  expect(stock).toEqual(allBut(3));
+  expect(Object.keys(stock)).toHaveLength(12);
 });
 
 describe('Schneiden', () => {
@@ -34,7 +36,7 @@ describe('Schneiden', () => {
     expect(sliceThrough(round, ['tomato'])).toMatchObject([
       { item: { kind: 'tomato' }, hit: 1, added: 1 },
     ]);
-    expect(portions(round)).toMatchObject({ tomato: 3, cheese: 4 });
+    expect(portions(round)).toMatchObject({ tomato: 3, cheese: 3 });
     expect(round.flying).toEqual([]);
   });
 
@@ -53,7 +55,7 @@ describe('Schneiden', () => {
       { hit: 2, added: 2 },
       { hit: 3, added: 2 },
     ]);
-    expect(portions(round)).toEqual(allBut(4, { mushroom: 5, tomato: 6, bacon: 6 }));
+    expect(portions(round)).toEqual(allBut(3, { mushroom: 4, tomato: 5, bacon: 5 }));
   });
 
   test('die Reihenfolge gibt der Finger vor, nicht der Wurf', () => {
@@ -61,7 +63,7 @@ describe('Schneiden', () => {
     round.flying = [flying('tomato', 100), flying('mushroom', 300)];
     const slices = round.slice({ x: 390, y: SPOT.y }, { x: 0, y: SPOT.y });
     expect(slices.map((slice) => slice.item.kind)).toEqual(['mushroom', 'tomato']);
-    expect(portions(round)).toMatchObject({ mushroom: 5, tomato: 6 });
+    expect(portions(round)).toMatchObject({ mushroom: 4, tomato: 5 });
   });
 
   test('ein Zug aus mehreren Meldungen zählt weiter', () => {
@@ -89,7 +91,7 @@ describe('Schneiden', () => {
 describe('Schimmel', () => {
   test('nimmt jeder Schale eine Portion, und die Zutaten fliegen weiter', () => {
     const round = cutting();
-    fill(round, { mushroom: 3, tomato: 4, cheese: 0, bacon: 8 });
+    fill(round, allBut(4, { mushroom: 3, cheese: 0, bacon: 8 }));
     const [mold, tomato] = [flying('mold', 100), flying('tomato', 300)];
     round.flying = [mold, tomato];
     expect(round.cut([mold])).toMatchObject([{ hit: 0, added: 0 }]);
@@ -102,7 +104,7 @@ describe('Schimmel', () => {
     round.flying = [flying('mold')];
     run(round, 1500);
     expect(round.flying.some(({ kind }) => kind === 'mold')).toBe(false);
-    expect(portions(round)).toEqual(allBut(4));
+    expect(portions(round)).toEqual(allBut(3));
   });
 
   test('zählt im Zug nicht mit', () => {
@@ -139,7 +141,7 @@ describe('Was hochfliegt', () => {
     }
     const all = [...kinds.values()];
     expect(all.filter((kind) => kind === 'salami').length).toBeGreaterThanOrEqual(90);
-    expect(new Set(all).size).toBe(8);
+    expect(new Set(all).size).toBe(12);
   });
 
   test('nichts Neues, wenn alles voll ist, bis wieder Platz ist', () => {

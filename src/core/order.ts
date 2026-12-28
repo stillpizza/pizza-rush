@@ -1,4 +1,4 @@
-import { GARNISHES, INGREDIENTS, type Garnish, type Ingredient } from './ingredients';
+import { CHEESES, GARNISHES, INGREDIENTS, type Garnish, type Ingredient } from './ingredients';
 import type { Stage } from './oven';
 import { drawSome } from './random';
 
@@ -13,7 +13,7 @@ export type Pieces = (typeof PIECES)[number];
 const MIN_KINDS = 2;
 const MAX_KINDS = 3;
 const MAX_COUNT = 2;
-/** So viele Kunden wünschen Käse. */
+/** So viele Kunden wünschen Käse, geriebenen und Mozzarella gleich oft. */
 const CHEESE_SHARE = 0.8;
 /** So viele Kunden wünschen ein Extra. */
 const GARNISH_SHARE = 0.7;
@@ -28,9 +28,9 @@ export interface Order {
 /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
 export function createOrder(random: () => number): Order {
   const pick = (count: number) => Math.floor(random() * count);
-  const others = INGREDIENTS.filter((kind) => kind !== 'cheese');
+  const others = INGREDIENTS.filter((kind) => !CHEESES.includes(kind));
   const kinds: Ingredient[] = drawSome(others, MIN_KINDS + pick(MAX_KINDS - MIN_KINDS + 1), random);
-  if (random() < CHEESE_SHARE) kinds[pick(kinds.length)] = 'cheese';
+  if (random() < CHEESE_SHARE) kinds[pick(kinds.length)] = CHEESES[pick(CHEESES.length)]!;
   return {
     items: kinds.map((kind) => ({ kind, count: 1 + pick(MAX_COUNT) })),
     stage: WISH_STAGES[pick(WISH_STAGES.length)]!,

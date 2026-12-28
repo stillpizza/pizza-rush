@@ -1,7 +1,7 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
 import { audioOutput } from '../audioOutput';
 import type { Point } from '../core/flight';
-import { addImage, loadImages, paintImages } from '../images';
+import { addImage, loadImages, paintAhead } from '../images';
 import { music } from '../music';
 import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
 import { t } from '../texts';
@@ -12,12 +12,13 @@ import { createSoundSwitches } from './soundSwitches';
 /** Erlaubt der Browser den Ton doch sofort, soll der Hinweis zum Öffnen nicht erst aufblitzen. */
 const OPEN_HINT_DELAY_MS = 300;
 
+/** So lange darf dieser Bildschirm je Bild an den Bildern des Spiels malen. */
+const PAINTING_MS = 10;
+
 /** Browser geben den Ton erst nach einer Berührung frei. Damit Musik zu hören ist, öffnet die erste nur. */
 export class StartScene extends Scene {
   private hint!: GameObjects.Text;
   private opened = false;
-  /** Dieser Bildschirm braucht die gemalten Bilder noch nicht, sie entstehen hier nebenher. */
-  private painting!: Generator<void>;
   private switched: (point: Point) => boolean = () => false;
 
   constructor() {
@@ -31,7 +32,6 @@ export class StartScene extends Scene {
 
   create(): void {
     useSharpCamera(this.cameras.main);
-    this.painting = paintImages(this);
     addImage(this, 'start', WIDTH / 2, HEIGHT / 2);
     // Leuchtschrift: innen hell, der Rand in der Farbe der Röhre.
     addText(this, WIDTH / 2, 124, t('title'), 58, TEXT.light)
@@ -70,15 +70,14 @@ export class StartScene extends Scene {
 
   override update(): void {
     if (!this.opened && !audioOutput.blocked) this.open();
-    if (!this.painting.next().done) return;
+    // Gemalte Bilder braucht erst das Spiel, sie entstehen hier nebenher.
+    if (!paintAhead(this, PAINTING_MS)) return;
     // Was jede Pizza braucht, ist so schon gemalt, bevor es losgeht.
     for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'now');
     painter.advance();
   }
 
   private play(): void {
-    // Wer gleich lostippt, wartet kurz auf den Rest.
-    while (!this.painting.next().done);
     this.scene.start('play');
   }
 

@@ -2,7 +2,7 @@ import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import { INGREDIENTS, type Ingredient } from '../core/ingredients';
 import type { Round } from '../core/round';
-import { addImage, type ImageName } from '../images';
+import { addImage, swapImage, type ImageName } from '../images';
 import { t } from '../texts';
 import { addText, TEXT, type onLayer } from './look';
 
@@ -18,6 +18,7 @@ interface Bowl {
   ghost: GameObjects.Image;
   sign: GameObjects.Image;
   label: GameObjects.Text;
+  /** So viele Portionen sind zu sehen, anfangs noch keine Zahl: -1. */
   shown: number;
 }
 
@@ -32,9 +33,10 @@ export class Bowls {
     own: ReturnType<typeof onLayer>,
     private readonly round: Round,
   ) {
-    this.bowls = Object.fromEntries(
-      INGREDIENTS.map((kind) => [kind, this.create(own, kind)]),
-    ) as Record<Ingredient, Bowl>;
+    this.bowls = Object.fromEntries(INGREDIENTS.map((kind) => [kind, this.create(own)])) as Record<
+      Ingredient,
+      Bowl
+    >;
   }
 
   /** Die Schale an dieser Stelle. Die Grenzen liegen mitten in den Lücken. */
@@ -58,11 +60,12 @@ export class Bowls {
   update(shift: number): void {
     this.shift = shift;
     const { choice, stock } = this.round;
+    // Je Bild nur eine Schale: Zu Spielbeginn ist ihr Inhalt vielleicht noch nicht gemalt, das dauert.
+    const next = choice.find((kind) => this.bowls[kind].shown !== stock.count(kind));
+    if (next) this.fill(this.bowls[next], next, stock.count(next));
     for (const kind of INGREDIENTS) {
-      const bowl = this.bowls[kind];
-      bowl.root.setVisible(choice.includes(kind)).setX(this.centerOf(kind).x);
-      const count = stock.count(kind);
-      if (bowl.shown !== count) this.fill(bowl, kind, count);
+      const { root, shown } = this.bowls[kind];
+      root.setVisible(choice.includes(kind) && shown >= 0).setX(this.centerOf(kind).x);
     }
   }
 
@@ -70,7 +73,8 @@ export class Bowls {
     const empty = count === 0;
     bowl.shown = count;
     bowl.heap.setVisible(!empty);
-    if (!empty) bowl.heap.setTexture(`heap-${kind}-${count}` satisfies ImageName);
+    if (empty) swapImage(bowl.ghost, `cut-${kind}`);
+    else swapImage(bowl.heap, `heap-${kind}-${count}`).setDisplaySize(INSIDE.width, INSIDE.height);
     bowl.ghost.setVisible(empty);
     bowl.sign.setTexture((empty ? 'sign-cut' : 'sign') satisfies ImageName);
     bowl.label
@@ -78,13 +82,13 @@ export class Bowls {
       .setColor(empty ? TEXT.dark : TEXT.light);
   }
 
-  private create(own: ReturnType<typeof onLayer>, kind: Ingredient): Bowl {
+  private create(own: ReturnType<typeof onLayer>): Bowl {
     const { scene } = this;
     const { height } = SIZE;
     const paper = addImage(scene, 'bowl', 0, -height / 2 + 1);
-    const ghost = addImage(scene, `cut-${kind}`, 0, -height * 0.6).setAlpha(0.4);
-    const heap = addImage(scene, `heap-${kind}-1`, 0, -height / 2 - 1.5);
-    heap.setDisplaySize(INSIDE.width, INSIDE.height);
+    // Was darin liegt, setzt erst `fill` ein.
+    const ghost = addImage(scene, 'sign', 0, -height * 0.6).setAlpha(0.4);
+    const heap = addImage(scene, 'sign', 0, -height / 2 - 1.5);
     const sign = addImage(scene, 'sign', 0, -1);
     const label = addText(scene, 0, -2, '', 15.5, TEXT.light);
     const root = own(

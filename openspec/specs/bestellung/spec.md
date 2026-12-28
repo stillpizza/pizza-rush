@@ -7,7 +7,7 @@ Beschreibt, was Kunden bestellen, zu welcher Pizza eine Bestellung gehört und w
 ## Requirements
 
 ### Requirement: Kunde bestellt
-Jeder Kunde SHALL eine eigene Bestellung mitbringen. Sie SHALL zufällig zwei oder drei der acht Zutaten mit je 1 oder 2 Stück und eine Backstufe nennen: zart, klassisch oder kross. In etwa 8 von 10 Fällen SHALL Käse dabei sein. Dazu SHALL er 4, 6 oder 8 Stücke wünschen und in etwa 7 von 10 Fällen genau ein Extra: Basilikum, Rucola oder Parmesan.
+Jeder Kunde SHALL eine eigene Bestellung mitbringen. Sie SHALL zufällig zwei oder drei der zwölf Zutaten mit je 1 oder 2 Stück und eine Backstufe nennen: zart, klassisch oder kross. In etwa 8 von 10 Fällen SHALL genau eine der beiden Käsesorten dabei sein, geriebener Käse oder Mozzarella, beide etwa gleich oft. Dazu SHALL er 4, 6 oder 8 Stücke wünschen und in etwa 7 von 10 Fällen genau ein Extra: Basilikum, Rucola oder Parmesan.
 
 #### Scenario: Erste Bestellung
 - **WHEN** das Spiel beginnt
@@ -17,7 +17,7 @@ Jeder Kunde SHALL eine eigene Bestellung mitbringen. Sie SHALL zufällig zwei od
 - **WHEN** 100 Kunden bestellt haben
 - **THEN** hatte jede Bestellung zwei oder drei verschiedene Zutaten mit je 1 oder 2 Stück, und jede der drei Backstufen kam vor
 - **AND** jede hatte 4, 6 oder 8 Stücke, und etwa 70 hatten genau ein Extra, die übrigen keines
-- **AND** etwa 80 enthielten Käse, und jede der acht Zutaten kam vor
+- **AND** etwa 80 enthielten Käse oder Mozzarella, keine beides, und jede der zwölf Zutaten kam vor
 
 ### Requirement: Bestellzettel zählt mit
 Beim Zubereiten SHALL der Zettel, dessen Pizza gerade dran ist, breiter sein und zu jeder bestellten Zutat zeigen, wie viele davon auf der Pizza liegen und wie viele bestellt sind. Alle anderen Zettel SHALL keine Zutaten zeigen, auf den anderen Stationen auch dieser nicht.

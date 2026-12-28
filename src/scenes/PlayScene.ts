@@ -5,6 +5,7 @@ import { INGREDIENTS } from '../core/ingredients';
 import { signalOf, stageOf, type Signal } from '../core/oven';
 import { Round } from '../core/round';
 import { STATIONS, type Station } from '../core/stations';
+import { paintAhead } from '../images';
 import { music } from '../music';
 import { toField, useSharpCamera } from '../screen';
 import { speaker } from '../sound';
@@ -23,6 +24,8 @@ import { TicketDetails } from './TicketDetails';
 
 /** Wer beim Spielende noch tippt oder wischt, soll das Ergebnis nicht wegtippen. */
 const RESTART_LOCK_MS = 1000;
+/** So lange darf je Bild an Bildern gemalt werden, die der Startbildschirm nicht mehr geschafft hat. */
+const PAINTING_MS = 3;
 /** So weit darf der zweite Tipp eines Doppeltipps neben dem ersten liegen. */
 const SAME_SPOT = 30;
 
@@ -101,6 +104,7 @@ export class PlayScene extends Scene {
     // Bleibt so immer bereit, auch wenn gerade keine Pizza darauf wartet.
     for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'ahead');
     painter.advance();
+    paintAhead(this, PAINTING_MS);
     if (this.round.over && this.overSince === null) {
       this.overSince = this.time.now;
       this.details.close();

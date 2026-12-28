@@ -19,7 +19,8 @@ import {
 import { openGame } from './open';
 import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
 
-const SOUND_COUNT = '30';
+/** Der Alarm hat keine eigene Datei. */
+const SOUND_COUNT = '33';
 
 const expectState = (page: Page, name: string, value: string | RegExp) =>
   expect(page.locator('html')).toHaveAttribute(`data-${name}`, value);
@@ -130,6 +131,40 @@ test('die Ofenglocke läutet auch am Tresen, zum Alarm doppelt, und das Verbrenn
   await expectState(page, 'sounds', / oven ready late$/);
   await skip(page, 8);
   await expectState(page, 'sounds', / oven ready late burnt$/);
+});
+
+test('zum Alarm schlägt die Glocke zweimal kurz nacheinander an, das zweite Mal höher', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (typeof AudioContext === 'undefined') return;
+    const strokes: object[] = [];
+    Object.assign(window, { strokes });
+    const { start } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (at = 0, ...rest) {
+      strokes.push({ at, rate: this.playbackRate.value, seconds: this.buffer!.duration });
+      return start.call(this, at, ...rest);
+    };
+  });
+  await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
+  test.skip(!(await hasAudio(page)), 'Safari für Windows aus Playwright kann keinen Ton.');
+  await expectState(page, 'loaded', SOUND_COUNT);
+  await accept(page);
+  await expectState(page, 'audio', 'running');
+  await bake(page);
+  await skip(page, 13);
+  await expectState(page, 'sounds', / ready$/);
+  await skip(page, 6);
+  await expectState(page, 'sounds', / ready late$/);
+  const [ready, first, second] = (
+    await page.evaluate(
+      () => (window as unknown as { strokes: Record<'at' | 'rate' | 'seconds', number>[] }).strokes,
+    )
+  ).slice(-3);
+  expect([first!.seconds, second!.seconds]).toEqual([ready!.seconds, ready!.seconds]);
+  expect(first!.rate).toBeCloseTo(1);
+  expect(second!.rate).toBeGreaterThan(1.1);
+  expect(second!.at - first!.at).toBeCloseTo(0.2);
 });
 
 test('Ausschalten lässt auch laufende Klänge sofort verstummen', async ({ page, hasTouch }) => {
