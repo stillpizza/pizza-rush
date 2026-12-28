@@ -132,6 +132,19 @@ test.describe('Kommen und Gehen', () => {
     await expectState(page, 'toppings', '1');
   });
 
+  test('ein Doppeltipp auf „Fertig“ führt nicht gleich weiter in den Ofen', async ({ page }) => {
+    await start(page);
+    await startCutting(page);
+    const right: Point = [DONE[0] + 40, DONE[1]];
+    await strokeAtOnce(page, [[right], [right]]);
+    await expectState(page, 'cutting', 'false');
+    await page.waitForTimeout(500);
+    await expectState(page, 'station', 'prep');
+    // Danach ist der Knopf an dieser Stelle wieder der Ofen.
+    await strokeAtOnce(page, [[right]]);
+    await expectState(page, 'station', 'oven');
+  });
+
   test('ein Wisch darf auf „Fertig“ beginnen', async ({ page }) => {
     await start(page, { order });
     await startCutting(page);
