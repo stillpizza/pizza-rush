@@ -7,7 +7,7 @@ Beschreibt, wie die Pizza beim Belegen, im Ofen und an der Station Fertig aussie
 ## Requirements
 
 ### Requirement: Zutaten liegen geschnitten
-Auf der Pizza und in den Schalen SHALL jede Zutat geschnitten zu sehen sein: Tomaten und Pilze in Scheiben, Speck in kurzen Streifen, Käse gerieben. Im Flug und auf den Zetteln SHALL sie ganz bleiben.
+Auf der Pizza und in den Schalen SHALL jede Zutat geschnitten zu sehen sein: Tomaten, Pilze und Salami in Scheiben, Paprika und Zwiebeln in Ringen, Speck in kurzen Streifen, Brokkoli in Röschen, Käse gerieben. Im Flug SHALL sie ganz sein.
 
 #### Scenario: Schalen
 - **WHEN** in der Schale erst 1 und dann 8 Portionen Tomate liegen
@@ -15,7 +15,11 @@ Auf der Pizza und in den Schalen SHALL jede Zutat geschnitten zu sehen sein: Tom
 
 #### Scenario: Im Flug
 - **WHEN** der Spieler Zutaten schneidet
-- **THEN** fliegen ganze Tomaten, Pilze, Käse- und Speckstücke
+- **THEN** fliegen alle acht Zutaten ganz
+
+#### Scenario: Neue Zutaten auf der Pizza
+- **WHEN** auf der Pizza je eine Portion Salami, Paprika, Zwiebel und Brokkoli liegt
+- **THEN** sind Salamischeiben, grüne Paprikaringe, violette Zwiebelringe und Brokkoliröschen zu sehen, die mit jeder Backstufe dunkler werden
 
 ### Requirement: Eine Portion verteilt sich
 Eine Portion SHALL aus mehreren Stücken bestehen, die sich von selbst gleichmäßig über die Pizza verteilen. Was schon liegt, SHALL an seinem Platz bleiben.

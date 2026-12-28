@@ -19,15 +19,15 @@ Jeder gelungene Handgriff SHALL sofort ein eigenes Geräusch auslösen.
 
 #### Scenario: Zutat schneiden
 - **WHEN** der Spieler eine Tomate schneidet
-- **THEN** ist das Schneiden einer Tomate zu hören und danach, wie sie in der Schale landet
+- **THEN** ist das Schneiden einer Tomate zu hören
 
 #### Scenario: Zutat auflegen
 - **WHEN** der Spieler eine Tomate aus der Schale auf die Pizza legt
 - **THEN** ist zu hören, wie sie dort landet
 
 #### Scenario: Verschiedene Zutaten
-- **WHEN** der Spieler nacheinander Tomate, Pilz, Käse und Speck schneidet
-- **THEN** klingt jede der vier Zutaten anders
+- **WHEN** der Spieler nacheinander alle acht Zutaten schneidet
+- **THEN** klingt jede anders
 
 #### Scenario: Mehrere auf einmal
 - **WHEN** der Spieler mit einem Wisch zwei Zutaten schneidet

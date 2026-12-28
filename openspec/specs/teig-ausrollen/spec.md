@@ -7,7 +7,7 @@ Beschreibt, wie der Spieler auf der Arbeitsfläche aus einem Teigballen einen Pi
 ## Requirements
 
 ### Requirement: Teigballen auf die Arbeitsfläche ziehen
-Beim Zubereiten SHALL in der Mitte der Ausrollbereich liegen und rechts darüber eine Teigballenbox stehen. Der Spieler zieht Teigballen mit dem Finger oder der Maus aus der Box in den Ausrollbereich oder tippt die Box innerhalb von 0,4 Sekunden zweimal an. Ablegen lässt er sich nur, wenn das Konto mindestens 2 $ zeigt.
+Beim Zubereiten SHALL oben der Ausrollbereich liegen und im ersten Schritt links darunter eine Box mit sechs Teigballen stehen. Der Spieler zieht Teigballen mit dem Finger oder der Maus aus der Box in den Ausrollbereich oder tippt die Box innerhalb von 0,4 Sekunden zweimal an. Ablegen lässt er sich nur, wenn das Konto mindestens 2 $ zeigt.
 
 #### Scenario: Ballen ablegen
 - **WHEN** der Ausrollbereich leer ist und der Spieler einen Teigballen aus der Box dorthin zieht und loslässt
@@ -49,7 +49,7 @@ Jedes Antippen SHALL den Teig im Ausrollbereich sichtbar weiter ausrollen. Nach 
 - **THEN** ist er so groß wie ein Pizzaboden und hat einen Rand, und weiteres Antippen ändert nichts
 
 ### Requirement: Sauce mit der Kelle verteilen
-Links über dem Ausrollbereich SHALL ein Topf Tomatensauce mit einer gefüllten Kelle stehen. Erreicht der Spieler mit der gezogenen Kelle den vollständig ausgerollten Teig, SHALL die Sauce sofort fertig darauf verteilt sein. Dasselbe SHALL passieren, wenn der Spieler den Topf innerhalb von 0,4 Sekunden zweimal antippt.
+Rechts neben der Teigballenbox SHALL ein Topf Tomatensauce mit einer gefüllten Kelle stehen. Erreicht der Spieler mit der gezogenen Kelle den vollständig ausgerollten Teig, SHALL die Sauce sofort fertig darauf verteilt sein. Dasselbe SHALL passieren, wenn der Spieler den Topf innerhalb von 0,4 Sekunden zweimal antippt.
 
 #### Scenario: Kelle erreicht den Teig
 - **WHEN** der Spieler die Kelle aus dem Topf zieht und sie den vollständig ausgerollten Teig berührt
