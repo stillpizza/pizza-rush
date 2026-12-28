@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Garnish } from '../../src/core/ingredients';
 import {
   accept,
   at,
@@ -7,20 +8,25 @@ import {
   doubleTap,
   drag,
   expectState,
-  GARNISH,
+  EXTRA,
+  extraAt,
   goTo,
   PACK,
   pack,
   PIZZA,
   readState,
+  scatter,
   SIX_PIECES_WITH_BASIL,
+  skip,
   start,
   STATION,
+  strew,
   strokeAtOnce,
   takeOut,
   tap,
   ticketAt,
   TWO_TOMATOES_ONE_CHEESE,
+  WITH_TWO_EXTRAS,
   type Point,
 } from './game';
 
@@ -36,9 +42,13 @@ function across(angle: number, reach = 160): [Point, Point] {
 }
 
 /** Eine Pizza für diese Bestellung liegt an der Station Fertig. */
-async function ready(page: Page, order = SIX_PIECES_WITH_BASIL): Promise<void> {
+async function ready(
+  page: Page,
+  order = SIX_PIECES_WITH_BASIL,
+  extras?: readonly Garnish[],
+): Promise<void> {
   test.slow();
-  await start(page, { order });
+  await start(page, { order, extras });
   await accept(page);
   await bakeAndTakeOut(page);
   await expectState(page, 'board', '1:classic:0:');
@@ -52,9 +62,10 @@ test('ohne Pizza steht das dort, und „Einpacken“ ändert nichts', async ({ p
   await expectState(page, 'tickets', '1:happy');
   await tap(page, PACK);
   await page.keyboard.press('Space');
-  await strokeAtOnce(page, [across(90), [PIZZA], [PIZZA], [GARNISH.basil, PIZZA]]);
+  await strokeAtOnce(page, [across(90), [PIZZA], [PIZZA], [EXTRA.basil, PIZZA]]);
   await page.waitForTimeout(400);
   await expectState(page, 'board', '');
+  await expectState(page, 'extras', '');
   await expectState(page, 'hint', '');
   await expectState(page, 'money', '20');
   await page.screenshot({ path: info.outputPath('leer.png') });
@@ -130,32 +141,151 @@ test('ein Wisch darf auf einem Zettel oder auf „Einpacken“ beginnen', async 
   await expectState(page, 'details', '1 happy tomato:2,cheese:1 classic 6 basil finish');
 });
 
-test('Extras verteilen sich per Ziehen und Doppeltipp, vor und nach dem Schneiden', async ({
+const LEFT_TO_RIGHT: Point[] = [
+  [-170, -20],
+  [170, -20],
+];
+const BACK: Point[] = [
+  [170, 30],
+  [-170, 30],
+];
+/** Wie viel Prozent der Portion schon auf der Pizza sind. */
+const shareOf = async (page: Page, kind: Garnish) =>
+  Number(new RegExp(`${kind}:(\\d+)`).exec(await readState(page, 'strewn'))![1]);
+
+test('gezogen landet ein Extra auf dem Weg, erst die ganze Portion zählt und kostet', async ({
   page,
-  hasTouch,
 }, info) => {
   await ready(page);
+  await expectState(page, 'extras', 'basil rocket parmesan');
   const money = Number(await readState(page, 'money'));
-  // Daneben losgelassen oder einmal angetippt: Nichts passiert.
-  await drag(page, GARNISH.basil, [30, 110]);
-  await strokeAtOnce(page, [[GARNISH.basil]]);
+  await strew(page, EXTRA.rocket, LEFT_TO_RIGHT);
+  const half = await shareOf(page, 'rocket');
+  expect(half).toBeGreaterThan(38);
+  expect(half).toBeLessThan(60);
   await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath('angefangen.png') });
   await expectState(page, 'board', '1:classic:0:');
   await expectState(page, 'money', String(money));
+  await expectState(page, 'tickets', '1:happy:cuts:0/3,basil:0/1');
 
-  await drag(page, GARNISH.rocket, PIZZA);
-  await expectState(page, 'board', '1:classic:0:rocket');
-  await expectState(page, 'money', String(money - 1));
-  await expectState(page, 'tickets', '1:happy:cuts:0/3,basil:0/1,rocket:1/0');
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: info.outputPath('falsch.png') });
+  await goTo(page, 'oven');
+  await goTo(page, 'finish');
+  await expectState(page, 'extras', 'basil rocket parmesan');
+  await expectState(page, 'strewn', `basil:0 rocket:${half} parmesan:0`);
   await drag(page, ...across(90));
+  await strew(page, EXTRA.rocket, [...BACK, ...LEFT_TO_RIGHT]);
   await expectState(page, 'board', '1:classic:1:rocket');
-  await doubleTap(page, GARNISH.basil, hasTouch);
+  await expectState(page, 'strewn', 'basil:0 rocket:100 parmesan:0');
+  await expectState(page, 'money', String(money - 1));
+  // Falsch, aber das Bestellte passt noch dazu.
+  await expectState(page, 'tickets', '1:happy:cuts:1/3,basil:0/1,rocket:1/0');
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: info.outputPath('falsch.png') });
+  await strew(page, EXTRA.basil, [...BACK, ...LEFT_TO_RIGHT, ...BACK]);
   await expectState(page, 'board', '1:classic:1:rocket+basil');
-  await doubleTap(page, GARNISH.basil, hasTouch);
-  await expectState(page, 'hint', 'Ist schon drauf');
   await expectState(page, 'money', String(money - 2));
+});
+
+test('daneben oder nur einmal angetippt ändert nichts, noch einmal dasselbe auch nicht', async ({
+  page,
+  hasTouch,
+}) => {
+  await ready(page);
+  const money = Number(await readState(page, 'money'));
+  await drag(page, EXTRA.basil, [30, 110]);
+  await strokeAtOnce(page, [[EXTRA.basil]]);
+  await page.waitForTimeout(500);
+  await expectState(page, 'strewn', 'basil:0 rocket:0 parmesan:0');
+  await expectState(page, 'money', String(money));
+
+  await doubleTap(page, EXTRA.basil, hasTouch);
+  await expectState(page, 'board', '1:classic:0:basil');
+  await expectState(page, 'look', /\|basil-\d+$/);
+  await strew(page, EXTRA.basil, LEFT_TO_RIGHT, false);
+  await expectState(page, 'hint', 'Ist schon drauf');
+  await page.mouse.up();
+  await expectState(page, 'board', '1:classic:0:basil');
+  await expectState(page, 'money', String(money - 1));
+});
+
+test('wer still hält, streut weiter', async ({ page }) => {
+  await ready(page, SIX_PIECES_WITH_BASIL, ['oregano', 'chili', 'basil']);
+  await strew(page, extraAt(0), [[-40, 20]], false);
+  const before = await shareOf(page, 'oregano');
+  await skip(page, 2);
+  await page.waitForTimeout(100);
+  const after = await shareOf(page, 'oregano');
+  expect(after).toBeGreaterThan(before + 25);
+  expect(after).toBeLessThan(before + 60);
+  await page.mouse.up();
+  await expectState(page, 'board', '1:classic:0:');
+});
+
+test('zwei Extras: gleich nach dem Doppeltipp eingepackt zählen beide', async ({ page }, info) => {
+  await ready(page, WITH_TWO_EXTRAS, ['garlic-oil', 'chili-oil', 'rocket']);
+  await expectState(page, 'tickets', '1:happy:cuts:0/3,rocket:0/1,garlic-oil:0/1');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: info.outputPath('zwei-extras.png') });
+  await tap(page, ticketAt(0));
+  await expectState(
+    page,
+    'details',
+    '1 happy tomato:2,cheese:1 classic 6 rocket+garlic-oil finish',
+  );
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: info.outputPath('zwei-extras-details.png') });
+  await tap(page, ticketAt(0));
+  await expectState(page, 'details', '');
+  await scatter(page, 'rocket');
+  await expectState(page, 'tickets', '1:happy:cuts:0/3,rocket:1/1,garlic-oil:0/1');
+  await strokeAtOnce(page, [
+    ...Array.from({ length: 6 }, () => [PIZZA]),
+    [extraAt(0)],
+    [extraAt(0)],
+    [PACK],
+  ]);
+  await expectState(page, 'board', '');
+  await tap(page, STATION.counter);
+  await expectState(page, 'bill', '1 | passt | passt | passt | passt | +3 $ | 17 $ kassieren');
+});
+
+test('angefangen eingepackt fehlt das Bestellte, Falsches ist kein Fehler', async ({ page }) => {
+  await ready(page, WITH_TWO_EXTRAS, ['garlic-oil', 'chili-oil', 'rocket']);
+  await strew(page, extraAt(0), LEFT_TO_RIGHT);
+  await strew(page, extraAt(1), LEFT_TO_RIGHT);
+  await pack(page, { cuts: 3, garnishes: ['rocket'] });
+  await tap(page, STATION.counter);
+  await expectState(
+    page,
+    'bill',
+    '1 | passt | passt | passt | 1 garlic-oil fehlt | +3 $ | 15 $ kassieren',
+  );
+});
+
+test('jede Pizza bringt ihre eigenen drei Extras mit', async ({ page }) => {
+  test.slow();
+  await start(page);
+  for (let i = 0; i < 2; i++) await accept(page);
+  await bake(page);
+  await bake(page);
+  await takeOut(page, 0, '(light|classic|crisp)');
+  await takeOut(page, 1, '(light|classic|crisp)');
+  await goTo(page, 'finish');
+  for (let i = 0; i < 2; i++) {
+    // Alles Bestellte steht bereit.
+    const [, slip] = /cuts:0\/\d(\S*)/.exec(await readState(page, 'tickets'))!;
+    const wanted = slip!
+      .split(',')
+      .filter(Boolean)
+      .map((entry) => entry.split(':')[0]!);
+    const extras = (await readState(page, 'extras')).split(' ');
+    expect(new Set(extras).size).toBe(3);
+    expect(extras).toEqual(expect.arrayContaining(wanted));
+    await tap(page, PACK);
+    await page.waitForTimeout(450);
+  }
+  await expectState(page, 'extras', '');
 });
 
 test('zuerst herausgeholt, zuerst eingepackt, der Spieler bleibt an der Station', async ({
@@ -199,15 +329,16 @@ test('ein Doppeltipp auf „Einpacken“ packt nur eine Pizza ein, Gehaltenes tr
   await page.waitForTimeout(500);
   await expectState(page, 'board', /^2:\w+:0: 3:\w+:0:$/);
 
-  // Das Basilikum hängt noch am Finger, während die Leertaste einpackt.
-  await page.mouse.move(...(await at(page, GARNISH.basil)));
-  await page.mouse.down();
-  await page.mouse.move(...(await at(page, PIZZA)), { steps: 3 });
+  // Ein Extra hängt noch am Finger, während die Leertaste einpackt.
+  await strew(page, extraAt(0), [[-40, 0]], false);
+  await expectState(page, 'strewn', /^[\w-]+:[1-9]/);
   await page.keyboard.press('Space');
+  await page.mouse.move(...(await at(page, PIZZA)), { steps: 3 });
   await page.mouse.up();
   await expectState(page, 'board', /^3:\w+:0:$/);
   await page.waitForTimeout(200);
   await expectState(page, 'board', /^3:\w+:0:$/);
+  await expectState(page, 'strewn', /^[\w-]+:0 [\w-]+:0 [\w-]+:0$/);
 });
 
 test('einpacken geht auch, wenn noch etwas fehlt', async ({ page }) => {

@@ -192,6 +192,8 @@ export class PlayScene extends Scene {
           [ticket.number, stage, cuts.length, garnishes.join('+')].join(':'),
         )
         .join(' '),
+      extras: board.current?.extras.join(' ') ?? '',
+      strewn: finish.shares,
       look: round.station === 'counter' ? '' : this[round.station].look,
       pack: finish.packable ? 'on' : 'off',
       marks: finish.marksVisible,

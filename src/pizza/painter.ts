@@ -21,10 +21,11 @@ interface Job {
 }
 
 /** Gleiche Pizzen haben denselben Schlüssel und sehen gleich aus. */
-export const keyOf = ({ stage, sauced, toppings, cuts = [], garnishes = [] }: Recipe): string =>
-  [stage, sauced ? 'sauce' : 'dough', toppings.join('+'), cuts.join('+'), garnishes.join('+')].join(
-    '|',
-  );
+export const keyOf = ({ stage, sauced, toppings, cuts = [], strewn = [] }: Recipe): string => {
+  const extras = strewn.map(({ kind, id }) => `${kind}-${id}`);
+  const base = sauced ? 'sauce' : 'dough';
+  return [stage, base, toppings.join('+'), cuts.join('+'), extras.join('+')].join('|');
+};
 
 /** Womit gemalt wird. In Tests gibt es kein Zeichenfeld und eine eigene Uhr. */
 const TOOLS = { draw: drawLoad, toPicture: toCanvas, now: () => performance.now() };

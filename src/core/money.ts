@@ -22,7 +22,7 @@ export function billFor(order: Order, review: Review, mood: Mood): Bill {
   const { mistakes, garnishMistakes, piecesHit, stageHit } = review;
   const add = (parts: readonly { readonly count: number }[]) =>
     parts.reduce((sum, { count }) => sum + count, 0);
-  const ordered = add(order.items) + (order.garnish ? 1 : 0);
+  const ordered = add(order.items) + order.garnishes.length;
   // Fehlende Schnitte zählen zusammen als ein Fehler, sonst wären 8 Stücke riskanter als 4.
   const wrong = add(mistakes) + add(garnishMistakes) + (piecesHit ? 0 : 1);
   const price = Math.max(0, BASE_PRICE + PRICE_PER_ITEM * ordered - MISTAKE_COST * wrong);

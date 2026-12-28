@@ -1,15 +1,23 @@
-import { Board, piecesOf, type GarnishResult } from './board';
+import { Board, piecesOf } from './board';
 import { SILENT, type OnCue } from './cues';
 import { moodOf, Queue } from './customers';
 import { Dough } from './dough';
 import { isHit, positionOf, Thrower, type Flying, type Point } from './flight';
 import { INGREDIENTS, type Garnish, type Ingredient } from './ingredients';
 import { billFor, DOUGH_COST, GARNISH_COST, START_MONEY, TOPPING_COST, type Bill } from './money';
-import { createChoice, reviewPizza, slipEntries, type FinishedPizza, type Review } from './order';
+import {
+  createChoice,
+  createExtras,
+  reviewPizza,
+  slipEntries,
+  type FinishedPizza,
+  type Review,
+} from './order';
 import { Oven, STAGES, stageOf, type BakingPizza } from './oven';
 import { deriveRandom } from './random';
 import type { Station } from './stations';
 import { Stock } from './stock';
+import type { Scattered, Stroke } from './strew';
 import { TicketRail, type Ticket } from './tickets';
 
 export const MAX_TOPPINGS = 8;
@@ -76,6 +84,7 @@ export class Round {
   private ended = false;
   private readonly thrower: Thrower;
   private readonly choiceRandom: () => number;
+  private readonly extrasRandom: () => number;
 
   /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
   constructor(
@@ -90,6 +99,7 @@ export class Round {
     );
     this.thrower = new Thrower(deriveRandom(random));
     this.choiceRandom = deriveRandom(random);
+    this.extrasRandom = deriveRandom(random);
   }
 
   /** Reicht das Geld für keinen Boden und ist nichts mehr in Arbeit, ist das Spiel vorbei. */
@@ -305,17 +315,30 @@ export class Round {
       this.onCue('failed');
       return 'burnt';
     }
-    this.board.add(ticket, stage, toppings);
+    const extras = createExtras(order, this.extrasRandom);
+    this.board.add({ ticket, stage, toppings, extras });
     this.onCue('out');
     if (stage === order.stage) return 'hit';
     return STAGES.indexOf(stage) < STAGES.indexOf(order.stage) ? 'early' : 'late';
   }
 
-  /** Verteilt ein Extra auf der Pizza an der Station Fertig und bezahlt es. */
-  garnish(kind: Garnish): GarnishResult {
-    const result = this.board.garnish(kind);
-    if (result === 'placed') this.money -= GARNISH_COST;
-    return result;
+  /**
+   * Verstreut ein Extra bis zu diesem Punkt auf der Pizza an der Station Fertig. Bezahlt wird erst die
+   * ganze Portion.
+   *
+   * @returns ob sie damit ganz auf der Pizza ist
+   */
+  strew(stroke: Stroke, to: Point, speed?: number): boolean {
+    const complete = this.board.strew(stroke, to, speed);
+    if (complete) this.money -= GARNISH_COST;
+    return complete;
+  }
+
+  /** Eine Portion verteilt sich von selbst über die ganze Pizza und ist gleich bezahlt. */
+  scatter(kind: Garnish): Scattered | null {
+    const scattered = this.board.scatter(kind);
+    if (scattered) this.money -= GARNISH_COST;
+    return scattered;
   }
 
   /** Packt die Pizza an der Station Fertig ein, dann kann der Kunde sie abholen. */

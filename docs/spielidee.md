@@ -55,13 +55,15 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 
 - Die gebackene Pizza liegt groß von oben da, belegt wie im Ofen. Kommen mehrere aus dem Ofen, ist die erste zuerst dran.
 - Markierungen am Rand zeigen, wo die Schnitte für 4, 6 oder 8 Stücke liegen. Ein Wisch quer durch die Mitte schneidet und rastet an der nächsten Markierung ein. Ein Doppeltipp setzt den nächsten Schnitt.
-- Drei Schalen halten Basilikum, Rucola und Parmesan bereit, immer voll. Das Extra verteilt sich von selbst, vor oder nach dem Schneiden.
+- Es gibt sieben Extras: Basilikum, Rucola, Parmesan, Chiliöl, Knoblauchöl, Chiliflocken und Oregano. Zu jeder Pizza stehen drei bereit, darunter alle bestellten.
+- Alle Extras gehen mit demselben Handgriff: nehmen und über die Pizza ziehen. Sie landen dort, wo der Finger entlangfährt, und wer still hält, streut weiter. Ein Balken am Schild zeigt, wie viel der Portion schon drauf ist. Absetzen und weitermachen geht jederzeit. Nach einem Doppeltipp verteilt sich der Rest von selbst.
+- Erst eine ganze Portion zählt und kostet. Was angefangen ist, bleibt auf der Pizza zu sehen, zählt aber nicht.
 - „Einpacken“ geht jederzeit, auch wenn noch etwas fehlt. Dann steht der Karton am Tresen.
 
 ## Bestellung
 
-- Der Kunde nennt zwei oder drei Zutaten, meistens mit einer der beiden Käsesorten, ihre Mengen, die gewünschte Backstufe und die Zahl der Stücke. Etwa 7 von 10 wünschen dazu ein Extra.
-- Fehlende, falsche und überzählige Zutaten, ein fehlendes oder falsches Extra und fehlende Schnitte sind Fehler. Die Pizza wird trotzdem verkauft, aber jeder Fehler senkt den Preis. Die Rechnung nennt ihn.
+- Der Kunde nennt zwei oder drei Zutaten, meistens mit einer der beiden Käsesorten, ihre Mengen, die gewünschte Backstufe und die Zahl der Stücke. Von zehn Kunden wünschen etwa drei kein Extra, vier eins und drei zwei.
+- Fehlende, falsche und überzählige Zutaten, fehlende und falsche Extras und fehlende Schnitte sind Fehler. Die Pizza wird trotzdem verkauft, aber jeder Fehler senkt den Preis. Die Rechnung nennt ihn.
 - Verbrennt die Pizza, bleibt die Bestellung offen.
 
 ## Geld
@@ -69,7 +71,7 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 Startwerte für die erste spielbare Fassung. Ein Balancing über alle Schritte folgt später.
 
 - Das Konto beginnt mit 20 $. Ein Boden kostet 2 $, jede Zutat und jedes Extra auf der Pizza 1 $.
-- Eine verkaufte Pizza bringt 4 $ plus 2 $ je bestellter Portion und 2 $ für ein bestelltes Extra. Jeder Fehler senkt den Preis um 2 $, aber nie unter 0 $. Fehlende Schnitte zählen zusammen als ein Fehler.
+- Eine verkaufte Pizza bringt 4 $ plus 2 $ je bestellter Portion und 2 $ je bestelltem Extra. Jeder Fehler senkt den Preis um 2 $, aber nie unter 0 $. Fehlende Schnitte zählen zusammen als ein Fehler.
 - Für die gewünschte Backstufe gibt ein zufriedener Kunde 3 $ Trinkgeld, ein ungeduldiger 1 $ und ein verärgerter keins.
 - Reicht das Geld für keinen neuen Boden und ist keine Pizza mehr in Arbeit oder zum Abholen bereit, ist das Spiel vorbei.
 
@@ -80,11 +82,12 @@ Kunden (NPCs) geben Bestellungen auf. Eine gute Pizza hat
 - die richtigen Zutaten,
 - möglichst keine falschen,
 - nicht zu viele, auch nicht von den richtigen,
-- die gewünschte Backstufe, die bestellten Stücke und das bestellte Extra.
+- die gewünschte Backstufe, die bestellten Stücke und die bestellten Extras.
 
 ## Rahmen
 
 - Handgriffe an Teig, Sauce, Zutaten und fertiger Pizza gehen auf zwei Arten: ziehen oder wischen, oder doppelt antippen. Für Knöpfe, Zettel, leere Schalen und Pizzen im Ofen genügt ein Tipp.
+- Was in einem Schritt zur Wahl steht, geht alles mit demselben Handgriff.
 - Handgriffe sind kurz: ein Zug oder ein paar schnelle Tipps. Wiederholte Kreisbewegungen haben wir ausprobiert, sie dauern zu lange und machen keinen Spaß.
 - Gespielt wird auf dem Handy im Hochformat und am Desktop. Start auf Deutsch, weitere Sprachen später.
 - Grafiken sind selbst gezeichnet, Geschmacksfragen klären wir über spielbare Varianten.

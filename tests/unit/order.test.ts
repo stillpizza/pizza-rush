@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { INGREDIENTS } from '../../src/core/ingredients';
+import { GARNISHES, INGREDIENTS, type Garnish } from '../../src/core/ingredients';
 import {
   createChoice,
+  createExtras,
   createOrder,
   garnishEntries,
   reviewPizza,
   slipEntries,
   type FinishedPizza,
+  type Order,
 } from '../../src/core/order';
 import { orderOf, seeded, TWO_TOMATOES_ONE_CHEESE as ORDER } from './helpers';
 
@@ -21,12 +23,23 @@ test('100 Kunden bestellen zwei oder drei verschiedene Zutaten, je 1 oder 2 Stü
   expect(new Set(orders.map((order) => order.stage)).size).toBe(3);
   expect(new Set(orders.map((order) => order.items.length)).size).toBe(2);
   expect(new Set(orders.map((order) => order.pieces))).toEqual(new Set([4, 6, 8]));
-  const garnishes = orders.flatMap(({ garnish }) => garnish ?? []);
-  expect(new Set(garnishes)).toEqual(new Set(['basil', 'rocket', 'parmesan']));
-  expect(garnishes.length).toBeGreaterThan(55);
-  expect(garnishes.length).toBeLessThan(85);
   const kinds = orders.map(({ items }) => items.map(({ kind }) => kind));
   expect(new Set(kinds.flat())).toEqual(new Set(INGREDIENTS));
+});
+
+test('etwa 3 von 10 Kunden wünschen kein Extra, 4 eines und 3 zwei verschiedene', () => {
+  const random = seeded();
+  const all = Array.from({ length: 1000 }, () => createOrder(random).garnishes);
+  const share = (count: number) => all.filter(({ length }) => length === count).length / all.length;
+  expect(share(0)).toBeCloseTo(0.3, 1);
+  expect(share(1)).toBeCloseTo(0.4, 1);
+  expect(share(2)).toBeCloseTo(0.3, 1);
+  for (const garnishes of all) expect(new Set(garnishes).size).toBe(garnishes.length);
+  // Alle sieben kommen etwa gleich oft vor, auch schon bei 100 Kunden.
+  expect(new Set(all.slice(0, 100).flat())).toEqual(new Set(GARNISHES));
+  for (const kind of GARNISHES) {
+    expect(all.filter((garnishes) => garnishes.includes(kind)).length).toBeGreaterThan(100);
+  }
 });
 
 test('etwa 8 von 10 Bestellungen enthalten genau einen der beiden Käse, beide gleich oft', () => {
@@ -91,12 +104,42 @@ test('der Zettel zählt bestellte Zutaten und hängt falsche an', () => {
 
 test('der Zettel an der Station Fertig zeigt das bestellte und jedes falsche Extra', () => {
   expect(garnishEntries(ORDER, [])).toEqual([]);
-  const order = { ...ORDER, garnish: 'basil' } as const;
-  expect(garnishEntries(order, [])).toEqual([{ kind: 'basil', have: 0, want: 1 }]);
+  const order: Order = { ...ORDER, garnishes: ['basil', 'chili-oil'] };
+  expect(garnishEntries(order, [])).toEqual([
+    { kind: 'basil', have: 0, want: 1 },
+    { kind: 'chili-oil', have: 0, want: 1 },
+  ]);
   expect(garnishEntries(order, ['rocket', 'basil'])).toEqual([
     { kind: 'basil', have: 1, want: 1 },
+    { kind: 'chili-oil', have: 0, want: 1 },
     { kind: 'rocket', have: 1, want: 0 },
   ]);
+});
+
+describe('Drei Extras stehen bereit', () => {
+  const extrasFor = (garnishes: readonly Garnish[]) => {
+    const random = seeded();
+    return Array.from({ length: 300 }, () => createExtras({ ...ORDER, garnishes }, random));
+  };
+
+  test.each([[[]], [['basil']], [['rocket', 'garlic-oil']]] as const)(
+    'alles Bestellte ist dabei, der Rest ist falsch: %j',
+    (garnishes) => {
+      const all = extrasFor(garnishes);
+      for (const extras of all) {
+        expect(new Set(extras).size).toBe(3);
+        expect(extras).toEqual(expect.arrayContaining([...garnishes]));
+      }
+      expect(new Set(all.flat())).toEqual(new Set(GARNISHES));
+    },
+  );
+
+  test('das Bestellte steht nicht immer am selben Platz', () => {
+    const places = extrasFor(['basil']).map((extras) => extras.indexOf('basil'));
+    for (const place of [0, 1, 2]) {
+      expect(places.filter((other) => other === place).length).toBeGreaterThan(70);
+    }
+  });
 });
 
 describe('Pizza mit der Bestellung vergleichen', () => {
@@ -136,7 +179,7 @@ describe('Pizza mit der Bestellung vergleichen', () => {
   });
 
   test('Extra vergessen, vertauscht oder gar nicht bestellt', () => {
-    const order = { ...ORDER, garnish: 'basil' } as const;
+    const order: Order = { ...ORDER, garnishes: ['basil'] };
     const missing = { type: 'missing', kind: 'basil', count: 1 };
     const wrong = { type: 'wrong', kind: 'rocket', count: 1 };
     const rocket = { ...PIZZA, garnishes: ['rocket'] } as const;

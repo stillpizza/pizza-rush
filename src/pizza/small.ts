@@ -1,7 +1,8 @@
-import { GARNISHES, INGREDIENTS, type Garnish, type Ingredient } from '../core/ingredients';
+import { INGREDIENTS, SPRIGS, type Ingredient, type Sprig } from '../core/ingredients';
 import { seededRandom } from '../core/random';
 import { SHAPES, type Piece, type PieceKind, type Shred } from '../core/spread';
 import { BOWL_SIZE, START_PORTIONS } from '../core/stock';
+import { scatter, type Strewn } from '../core/strew';
 import {
   castShadow,
   createCanvas,
@@ -17,11 +18,11 @@ import { drawLoad, type Load } from './shapes';
 
 /** Kleine Bilder, die einmal gemalt werden, damit sie zur Pizza passen. */
 export type PaintedName =
-  | Garnish
+  | Sprig
   | `cut-${Ingredient}`
   | `portion-${Ingredient}`
   | `heap-${Ingredient}-${number}`
-  | `heap-${Garnish}`
+  | `heap-${Sprig}`
   | `piece-${PieceKind | 'cheese'}-${number}`
   | `icon-${'prep' | 'finish'}`;
 
@@ -156,7 +157,7 @@ function symbolOf(kind: Ingredient): [Load, field: number] {
   return [{ pieces: spots.map((spot, i) => piece(kind, i % SHAPES, spot)) }, 45];
 }
 
-const SPRIGS: Record<Garnish, readonly Piece[]> = {
+const SPRIG_SYMBOLS: Record<Sprig, readonly Piece[]> = {
   basil: [
     piece('basil', 0, { x: 7, y: -7, turn: -0.95, size: 0.92 }),
     piece('basil', 1, { x: -5, y: 8, turn: 0.45 }),
@@ -171,10 +172,22 @@ const SPRIGS: Record<Garnish, readonly Piece[]> = {
     piece('parmesan', 2, { x: 10, y: 11, turn: -0.2 }),
   ],
 };
-const IN_GARNISH_BOWL: Record<Garnish, number> = { basil: 16, rocket: 20, parmesan: 32 };
+const IN_GARNISH_BOWL: Record<Sprig, number> = { basil: 16, rocket: 20, parmesan: 32 };
 
 const PLAIN: Recipe = { stage: 'raw', sauced: true, toppings: ['tomato', 'mushroom'] };
-const READY: Recipe = { ...PLAIN, stage: 'classic', cuts: [30, 90, 150], garnishes: ['basil'] };
+const READY: Recipe = {
+  ...PLAIN,
+  stage: 'classic',
+  cuts: [30, 90, 150],
+  strewn: [wholePortion('basil')],
+};
+
+/** Eine Portion, die schon überall auf der Pizza liegt. */
+function wholePortion(kind: Sprig): Strewn {
+  const { stroke, path } = scatter(kind);
+  for (const point of path) stroke.to(point);
+  return stroke;
+}
 
 /**
  * Alle kleinen Bilder, noch ungemalt. Vorne steht, was der Tresen gleich zeigt, dann in der Reihenfolge,
@@ -221,8 +234,8 @@ export function smallPictures(pixels: number): Map<PaintedName, Steps<Picture>> 
   const pictures = new Map<PaintedName, Steps<Picture>>();
   pictures.set('icon-prep', pizza(PLAIN, { squash: 0.62, edge: 3 }));
   pictures.set('icon-finish', pizza(READY, { squash: 1, edge: 0 }));
-  for (const kind of GARNISHES) {
-    pictures.set(kind, loose({ pieces: SPRIGS[kind] }, GARNISH_SIZE, 60));
+  for (const kind of SPRIGS) {
+    pictures.set(kind, loose({ pieces: SPRIG_SYMBOLS[kind] }, GARNISH_SIZE, 60));
     const pile = pileOfPieces(kind, IN_GARNISH_BOWL[kind], 44);
     pictures.set(`heap-${kind}`, inBowl({ pieces: pile }, GARNISH_HEAP, 104));
   }
@@ -243,7 +256,7 @@ export function smallPictures(pixels: number): Map<PaintedName, Steps<Picture>> 
     pictures.set(`portion-${kind}`, loose(load, PORTION_SIZE, PORTION_SIZE / IN_BOWL));
   }
   for (let shape = 0; shape < SHAPES; shape++) {
-    for (const kind of [...INGREDIENTS, ...GARNISHES]) {
+    for (const kind of [...INGREDIENTS, ...SPRIGS]) {
       const field = PIECE_FIELD[kind];
       const load =
         kind === 'cheese'

@@ -3,8 +3,11 @@ import { CUES, type CueDetail } from './core/cues';
 import { INGREDIENTS } from './core/ingredients';
 import { readSwitch, saveSwitch } from './settings';
 
-/** Auch ein Wisch ohne Treffer hat einen Klang. */
-export const SOUNDS = [...CUES, 'whoosh'] as const;
+/**
+ * Dazu ein Wisch ohne Treffer und die Extras, solange sie auf die Pizza fallen: Blätter und Hobel, Öl und
+ * Gewürz. „glass“ stellt Flasche oder Streuer zurück.
+ */
+export const SOUNDS = [...CUES, 'whoosh', 'garnish', 'oil', 'shake', 'glass'] as const;
 export type Sound = (typeof SOUNDS)[number];
 
 const STORAGE_KEY = 'sound';
@@ -21,7 +24,15 @@ const ALARM = { gap: 0.2, rate: 1.189, volume: 0.64, fade: 0.11 };
 /** Höher von links nach rechts: So ist zu hören, welche Pizza fertig ist. */
 const SLOT_RATES = [1, 1.122, 1.26];
 /** Klänge, die sich oft wiederholen, klingen jedes Mal etwas anders. */
-const VARIED: ReadonlySet<Sound> = new Set<Sound>(['place', 'whoosh', 'topping', ...INGREDIENTS]);
+const VARIED: ReadonlySet<Sound> = new Set<Sound>([
+  'place',
+  'whoosh',
+  'topping',
+  'garnish',
+  'oil',
+  'shake',
+  ...INGREDIENTS,
+]);
 
 const files = import.meta.glob<string>('./sounds/*.wav', {
   eager: true,

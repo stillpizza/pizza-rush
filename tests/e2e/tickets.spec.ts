@@ -69,7 +69,7 @@ test('Zutaten sind beim Schneiden ganz zu sehen, sonst geschnitten', async ({ pa
       ],
       stage: 'classic',
       pieces: 4,
-      garnish: null,
+      garnishes: [],
     },
     choice: ['onion', 'pepper', 'salami', 'cheese'],
   });

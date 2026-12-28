@@ -1,7 +1,13 @@
 import type { GameObjects, Scene } from 'phaser';
 import fredokaBold from '@fontsource/fredoka/files/fredoka-latin-700-normal.woff2?url';
 import fredoka from '@fontsource/fredoka/files/fredoka-latin-600-normal.woff2?url';
-import { INGREDIENTS, isGarnish, type Garnish, type Ingredient } from '../core/ingredients';
+import {
+  INGREDIENTS,
+  isGarnish,
+  isSprig,
+  type Garnish,
+  type Ingredient,
+} from '../core/ingredients';
 import type { Ticket } from '../core/tickets';
 import { addImage, addWideImage, type ImageName } from '../images';
 import { PIXELS } from '../screen';
@@ -83,7 +89,9 @@ export function addKind(
   kind: Ingredient | Garnish,
   { x, y, size, whole = false }: { x: number; y: number; size: number; whole?: boolean },
 ): GameObjects.Image {
-  if (isGarnish(kind)) return addImage(scene, kind, x, y, size / 40);
+  if (isSprig(kind)) return addImage(scene, kind, x, y, size / 40);
+  // Flaschen und Streuer sind schmal, dafür dürfen sie höher sein.
+  if (isGarnish(kind)) return addImage(scene, kind, x, y, (size * 1.3) / 84);
   return whole
     ? addImage(scene, kind, x, y, size / 72)
     : addImage(scene, `cut-${kind}`, x, y, size / 36);

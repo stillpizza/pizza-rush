@@ -1,7 +1,9 @@
 import { seededRandom } from '../core/random';
 import type { Piece, PieceKind, Shred } from '../core/spread';
+import type { Strewn } from '../core/strew';
 import { release } from './canvas';
 import { FIELD, type Steps } from './relief';
+import { drawSeason } from './season';
 
 /** So hoch ist ein Stück an seiner höchsten Stelle, in Punkten. Weiß im Höhenbild steht dafür. */
 export const TALL = 9;
@@ -745,6 +747,8 @@ export interface Load {
   readonly shredsBelow?: readonly Shred[];
   readonly pieces?: readonly Piece[];
   readonly shredsAbove?: readonly Shred[];
+  /** Extras Zug für Zug. Was später kam, liegt oben. */
+  readonly strewn?: readonly Strewn[];
 }
 
 /** Farbe mit Deckkraft und Höhe, je vier Werte pro Bildpunkt. Die Höhe steht im ersten. */
@@ -770,7 +774,7 @@ export const drawLoad: Draw = function* (load, size, field = FIELD) {
     return context;
   };
   const pens: Pens = { color: pen(), height: pen() };
-  const { shredsBelow = [], pieces = [], shredsAbove = [] } = load;
+  const { shredsBelow = [], pieces = [], shredsAbove = [], strewn = [] } = load;
   for (const [i, shred] of shredsBelow.entries()) {
     drawShred(pens, shred);
     if (i % SHREDS_AT_ONCE === 0) yield;
@@ -783,6 +787,16 @@ export const drawLoad: Draw = function* (load, size, field = FIELD) {
     drawShred(pens, shred);
     if (i % SHREDS_AT_ONCE === 0) yield;
   }
+  const season = strewn.some(({ oil, crumbs }) => oil.length + crumbs.length > 0);
+  const own: Pens | null = season ? { color: pen(), height: pen() } : null;
+  for (const stroke of strewn) {
+    for (const piece of stroke.pieces) {
+      drawPiece(pens, piece);
+      yield;
+    }
+    if (own && stroke.oil.length + stroke.crumbs.length > 0) yield* drawSeason(pens, own, stroke);
+  }
+  if (own) release(own.color.canvas, own.height.canvas);
   const color = pens.color.getImageData(0, 0, size, size).data;
   yield;
   const height = pens.height.getImageData(0, 0, size, size).data;

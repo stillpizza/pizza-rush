@@ -6,6 +6,7 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 
 - **Klangwelt: echte Küche.** Messer, Teig, Ofenglocke, Kasse. Keine Spielautomaten-Töne, keine Melodien aus Handgriffen.
 - **Kein Dauergeräusch.** Brutzeln klang nach Fritteuse und störte auf Dauer. Auch Holz- und Elektroofen gefielen nicht.
+- **Extras klingen nur, solange etwas herauskommt:** Öl fließt leise, Streuer rasseln, Blätter rascheln. Eine Flasche klirrt, wenn sie wieder steht.
 - **Gleich laut:** Handgriffe ähnlich laut, die Ofenglocke am lautesten, das Wischen kaum hörbar.
 - **Hintergrundmusik:** fröhlich, modern-italienisch, 125 Schläge pro Minute, von einer Musik-KI. Deutlich leiser als die Geräusche, auf dem Startbildschirm und während des Spiels, nicht auf dem Endbild. Selbst berechnete Tarantella, Funk und Jazz gefielen nicht.
 
@@ -17,7 +18,9 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 - **Schrift:** Fredoka, für Titel und große Meldungen in der fetteren Stärke.
 - **Die Pizza ist das Herzstück.** Sie soll in jedem Schritt Appetit machen, am meisten, wenn sie fertig ist: große, ordentlich verteilte Stücke unter zerlaufenem Käse. „Gestreut“ mit vielen kleinen Stücken stand zur Wahl. Nur was klein ist, also Mais und Oliven, liegt einzeln über die ganze Pizza verstreut, nie in Häufchen.
 - **Käse** ist nur zu sehen, wenn welcher aufgelegt wurde. Eine, zwei und drei Portionen sehen deutlich verschieden aus, und auch unter der dichtesten Decke schauen Zutaten heraus. Geriebener ist gelb und läuft über alles, Mozzarella ist weiß und bleibt in Fladen liegen.
-- **Zutaten** sind im Flug ganz, in den Schalen und auf der Pizza geschnitten. Als Symbol auf Zetteln sehen sie aus wie das, wonach man gerade greift: beim Schneiden ganz, sonst geschnitten. Umriss und Farbe unterscheiden sie sofort, auch die Extras: Basilikum breit und glatt, Rucola lang und gezackt.
+- **Zutaten** sind im Flug ganz, in den Schalen und auf der Pizza geschnitten. Als Symbol auf Zetteln sehen sie aus wie das, wonach man gerade greift: beim Schneiden ganz, sonst geschnitten. Umriss und Farbe unterscheiden sie sofort, auch die Extras: Basilikum breit und glatt, Rucola lang und gezackt, Oregano winzig und dunkel.
+- **Öle und Gewürze** sieht man genau dort, wo der Spieler sie verteilt hat. Öl liegt als glänzender Faden auf allem darunter, Chiliöl rot, Knoblauchöl golden mit hellen Stückchen. Gewürze sind feine Krümel. Was später kommt, liegt oben.
+- **Behälter** zeigen, was man damit macht: Blätter und Hobel liegen in Schalen, Öle stehen in Flaschen, Gewürze in Streuern. Schalen werden für mehr Auswahl nicht kleiner.
 - **Backstufen** zeigt ein Tacho mit Zeiger und grünem Wunschbereich, nie eine Skala aus Brauntönen.
 - **Bilder** sind SVG-Dateien in `src/images/`. Die Zeichenfläche jeder Datei ist ihre Größe im Spiel. Pizza, geschnittene Zutaten und Extras malt das Spiel selbst (`src/pizza/`), weil es zu viele Beläge für fertige Bilder gibt.
 
@@ -30,5 +33,6 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 
 ## Bedienung
 
+- **Ein Handgriff je Schritt.** Alles, was in einem Schritt zur Wahl steht, funktioniert gleich, auch wenn es verschieden aussieht.
 - Alles Wichtige liegt in Reichweite des Daumens. Zwischen den Stationen wechselt ein einziger Tipp unten.
 - Verschiedene Aufgaben sehen verschieden aus und haben getrennte Felder. Der Spieler entscheidet, was er zuerst macht.

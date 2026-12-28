@@ -3,6 +3,7 @@ import {
   markAlong,
   markAngle,
   readChord,
+  shareOf,
   Swipe,
   cutsFor,
   type BakedPizza,
@@ -11,20 +12,21 @@ import {
 } from '../core/board';
 import { DOUBLE_TAP_MS, DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
-import { GARNISHES, type Garnish } from '../core/ingredients';
 import type { Round } from '../core/round';
 import type { Ticket } from '../core/tickets';
-import { CRUST_RADIUS, spreadGarnishes } from '../core/spread';
+import { CRUST_RADIUS } from '../core/spread';
 import { addImage, type ImageName } from '../images';
 import type { Recipe } from '../pizza/paint';
 import { FIELD } from '../pizza/relief';
 import { WIDTH } from '../screen';
 import { t } from '../texts';
+import { ExtraShelf } from './ExtraShelf';
 import { addText, LIGHT, onLayer, TEXT, YELLOW } from './look';
 import { Notice } from './Notice';
 import { sendPizza } from './pizza';
 import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
 import { navX } from './StationNav';
+import { Strewer } from './Strewer';
 import { Trails } from './Trails';
 
 /** Die Pizza von oben. So groß, dass man sie mit dem Daumen gut durchschneiden kann. */
@@ -35,18 +37,18 @@ const FADE_MS = 140;
 const MARK = { from: 153, to: 162, width: 7 };
 const NOTICE = { x: PIZZA.x, y: 215 };
 
-const BOWL = { x: 42, step: 76, y: 495, width: 76, height: 92 };
 const PACK = { x: 311, y: 495, width: 154, height: 94 };
-
-const GLIDE_MS = 150;
 
 /** Mitte des Rads im Bild des Pizzarollers, von der Bildmitte aus gemessen. */
 const WHEEL = 8.25;
 
-type Grip = { press: Press } & (
-  | { kind: 'swipe'; swipe: Swipe; ticket: Ticket | null }
-  | { kind: Garnish; view: GameObjects.Image }
-);
+/** Ein Finger, der schneidet oder auf die Pizza tippt. */
+interface Grip {
+  readonly press: Press;
+  readonly swipe: Swipe;
+  /** Die Pizza unter dem Finger. */
+  readonly ticket: Ticket | null;
+}
 
 interface PizzaOnBoard {
   ticket: Ticket;
@@ -68,24 +70,26 @@ function toward(angle: number, distance: number): Point {
 }
 
 /** Was man ihr ansieht. In welcher Reihenfolge geschnitten wurde, sieht man nicht. */
-const recipeOf = ({ ticket, stage, toppings, cuts, garnishes }: BakedPizza): Recipe => ({
+const recipeOf = ({ ticket, stage, toppings, cuts, strokes }: BakedPizza): Recipe => ({
   ...SAUCED,
   stage,
   toppings,
   cuts: [...cuts]
     .sort((a, b) => a - b)
     .map((mark) => markAngle(ticket.customer.order.pieces, mark)),
-  garnishes,
+  strewn: strokes.filter(({ landed, visible }) => landed && visible),
 });
 
-/** Fertig: die Pizza von oben schneiden, ein Extra darauf verteilen und einpacken. */
+/** Fertig: die Pizza von oben schneiden, Extras darüberstreuen und einpacken. */
 export class FinishView {
   readonly layer: GameObjects.Layer;
   readonly notice: Notice;
   private readonly own: ReturnType<typeof onLayer>;
   private readonly trails: Trails;
   private readonly grips = new Map<number, Grip>();
-  private readonly doubleTap = new DoubleTap<Garnish | Ticket>();
+  private readonly doubleTap = new DoubleTap<Ticket>();
+  private readonly shelf: ExtraShelf;
+  private readonly strewer: Strewer;
   private pizza: PizzaOnBoard | null = null;
   private readonly marks: GameObjects.Graphics;
   private readonly wheel: GameObjects.Image;
@@ -107,12 +111,6 @@ export class FinishView {
     own(addImage(scene, 'finish', WIDTH / 2, 315.5));
     this.nothing = own(addText(scene, PIZZA.x, PIZZA.y, t('finish.nothing'), 22, TEXT.light));
     this.marks = own(scene.add.graphics().setDepth(3));
-    GARNISHES.forEach((kind, i) => {
-      const x = BOWL.x + i * BOWL.step;
-      own(addImage(scene, 'bowl-garnish', x, BOWL.y).setDepth(2));
-      own(addImage(scene, `heap-${kind}`, x, BOWL.y - 9.5).setDepth(2));
-      own(addText(scene, x, BOWL.y + 30, t(`garnish.${kind}`), 12.5, TEXT.light).setDepth(2));
-    });
     this.packButton = own(addImage(scene, 'pack-off', PACK.x, PACK.y).setDepth(2));
     this.packLabel = own(
       addText(scene, PACK.x, PACK.y + 28, t('finish.pack'), 18, TEXT.muted).setDepth(2),
@@ -120,6 +118,9 @@ export class FinishView {
     this.wheel = own(addImage(scene, 'wheel', 0, 0).setDepth(5).setVisible(false));
     this.trails = new Trails(scene, own);
     this.notice = new Notice(scene, own);
+    this.shelf = new ExtraShelf(scene, own);
+    const picture = () => this.pizza?.picture ?? null;
+    this.strewer = new Strewer(scene, round, own, this.shelf, this.notice, PIZZA, picture);
   }
 
   /** Lässt sich gerade etwas einpacken? */
@@ -137,6 +138,15 @@ export class FinishView {
     return this.pizza?.picture.key ?? '';
   }
 
+  /** Wie viel Prozent jeder Portion schon auf der Pizza sind, für Browser-Tests, etwa „rocket:52“. */
+  get shares(): string {
+    const { current } = this.round.board;
+    if (!current) return '';
+    return current.extras
+      .map((kind) => `${kind}:${Math.round(shareOf(current, kind) * 100)}`)
+      .join(' ');
+  }
+
   /** Was ein Tipp an dieser Stelle bewirkt. Alles andere ist Wischen, Ziehen oder Doppeltippen. */
   tapAt({ x, y }: Point, time: number): (() => void) | null {
     const { width, height } = PACK;
@@ -151,26 +161,22 @@ export class FinishView {
   }
 
   press({ pointerId: pointer, timeStamp }: PointerEvent, point: Point): void {
-    const press = new Press(point, timeStamp);
-    const garnish = this.garnishAt(point);
-    if (garnish) {
-      const view = this.own(addImage(this.scene, garnish, point.x, point.y, 1.2).setDepth(6));
-      this.grips.set(pointer, { kind: garnish, view, press });
+    const extra = this.shelf.kindAt(point);
+    if (extra) {
+      this.strewer.press(pointer, extra, point, timeStamp, NOTICE);
       return;
     }
     const ticket = isOnPizza(point) ? (this.round.board.current?.ticket ?? null) : null;
-    this.grips.set(pointer, { kind: 'swipe', swipe: new Swipe(point, PIZZA), ticket, press });
+    const press = new Press(point, timeStamp);
+    this.grips.set(pointer, { press, swipe: new Swipe(point, PIZZA), ticket });
     this.trails.start(pointer, point);
   }
 
   move(pointer: number, point: Point): void {
+    this.strewer.move(pointer, point);
     const grip = this.grips.get(pointer);
     if (!grip) return;
     grip.press.move(point);
-    if (grip.kind !== 'swipe') {
-      grip.view.setPosition(point.x, point.y);
-      return;
-    }
     this.trails.move(pointer, point);
     if (!grip.press.isTap && this.wheel.visible) this.rollTo(point);
     const chord = grip.swipe.move(point);
@@ -179,27 +185,23 @@ export class FinishView {
 
   /** Ohne Punkt ist das Loslassen verloren gegangen, dann passiert nichts. */
   release(pointer: number, point: Point | null): void {
+    this.strewer.release(pointer, point);
     const held = this.grips.get(pointer);
     if (!held) return;
     if (point) this.move(pointer, point);
     this.grips.delete(pointer);
     this.trails.release(pointer);
-    const { press } = held;
-    if (held.kind === 'swipe') {
-      const { ticket, swipe } = held;
-      const chord = swipe.end();
-      if (point && press.isTap) {
-        if (ticket && this.doubleTap.tap(ticket, press.time)) this.cutNext(ticket);
-      } else if (point && chord) this.cutAlong(chord);
-      this.marked = null;
-      return;
-    }
-    const twice = point !== null && press.isTap && this.doubleTap.tap(held.kind, press.time);
-    this.drop(held.kind, held.view, twice || (point !== null && isOnPizza(point, 20)));
+    const { press, ticket, swipe } = held;
+    const chord = swipe.end();
+    if (point && press.isTap) {
+      if (ticket && this.doubleTap.tap(ticket, press.time)) this.cutNext(ticket);
+    } else if (point && chord) this.cutAlong(chord);
+    this.marked = null;
   }
 
   releaseAll(): void {
     for (const pointer of [...this.grips.keys()]) this.release(pointer, null);
+    this.strewer.releaseAll();
   }
 
   /** Bringt die Pizza im Karton zum Tresen, egal was noch fehlt. */
@@ -208,6 +210,7 @@ export class FinishView {
     if (!this.round.pack()) return;
     // Was ein anderer Finger noch hält, war für diese Pizza gedacht und nicht für die nächste.
     this.releaseAll();
+    this.strewer.reset();
     if (!pizza) return;
     this.pizza = null;
     this.notice.hide();
@@ -226,11 +229,15 @@ export class FinishView {
         sendPizza(scene, carton, navX('counter'));
       },
     });
+    // Schon die nächste Berührung gilt der nächsten Pizza und ihren Extras.
+    this.update(0);
   }
 
-  update(): void {
+  update(ms: number): void {
     const { current } = this.round.board;
     if (current) this.show(current);
+    this.shelf.update(current, (kind) => this.strewer.isAway(kind));
+    this.strewer.update(ms);
     this.nothing.setVisible(!current);
     const image: ImageName = current ? 'pack' : 'pack-off';
     if (this.packButton.texture.key !== image) {
@@ -239,11 +246,6 @@ export class FinishView {
     }
     this.updateMarks(current);
     this.trails.update();
-  }
-
-  private garnishAt({ x, y }: Point): Garnish | null {
-    if (Math.abs(y - BOWL.y) > BOWL.height / 2 || x < 0) return null;
-    return GARNISHES[Math.round((x - BOWL.x) / BOWL.step)] ?? null;
   }
 
   private cutAlong(chord: Chord): void {
@@ -263,24 +265,6 @@ export class FinishView {
   private cut(mark: number): void {
     if (this.round.board.cut(mark) === 'cut') this.notice.hide();
     else this.notice.show(t('finish.already'), NOTICE);
-  }
-
-  private drop(kind: Garnish, view: GameObjects.Image, wanted: boolean): void {
-    const result = wanted ? this.round.garnish(kind) : null;
-    if (result === 'placed') {
-      const { x, y } = view;
-      view.destroy();
-      this.scatter(kind, { x, y });
-      return;
-    }
-    if (result === 'already') this.notice.show(t('finish.garnished'), NOTICE);
-    this.scene.tweens.add({
-      targets: view,
-      x: BOWL.x + GARNISHES.indexOf(kind) * BOWL.step,
-      y: BOWL.y - 12,
-      duration: GLIDE_MS,
-      onComplete: () => view.destroy(),
-    });
   }
 
   /** Legt die Pizza aufs Blech und zeigt, was seit dem letzten Bild dazukam. */
@@ -304,7 +288,8 @@ export class FinishView {
     if (nextMark !== null) {
       painter.want(recipeOf({ ...current, cuts: [...current.cuts, nextMark] }), 'ahead');
     }
-    if (pizzas[1]) painter.want(recipeOf(pizzas[1]), 'ahead');
+    // Wer schnell einpackt, soll kein leeres Blech sehen.
+    if (pizzas[1]) painter.want(recipeOf(pizzas[1]), visible ? 'now' : 'ahead');
   }
 
   /** Bis der Spalt gemalt ist, liegt dort ein Strich: außen heller Teig, innen das Blech. */
@@ -321,24 +306,10 @@ export class FinishView {
     scene.tweens.add({ targets: cut, scaleY: { from: 0.1, to: 1 }, duration: 110 });
   }
 
-  /** Das Extra verteilt sich von dort, wo der Finger es losgelassen hat. */
-  private scatter(kind: Garnish, from: Point): void {
-    const { current } = this.round.board;
-    if (!current) return;
-    const pieces = spreadGarnishes(current.garnishes)[current.garnishes.indexOf(kind)]!;
-    this.pizza?.picture.scatter(
-      pieces.map((piece) => ({ ...piece, image: `piece-${kind}-${piece.shape}` })),
-      from,
-      ({ garnishes = [] }) => garnishes.includes(kind),
-    );
-  }
-
   /** Gelbe Striche, wo noch geschnitten werden muss. Am nächsten Schnitt liegt der Roller bereit. */
   private updateMarks(current: BakedPizza | null): void {
     const next = this.round.board.nextMark;
-    const swiping = [...this.grips.values()].some(
-      ({ kind, press }) => kind === 'swipe' && !press.isTap,
-    );
+    const swiping = [...this.grips.values()].some(({ press }) => !press.isTap);
     const key = current ? `${current.ticket.number} ${current.cuts.join()}` : '';
     if (this.marked === key) return;
     this.marked = key;

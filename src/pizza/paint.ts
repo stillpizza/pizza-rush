@@ -1,14 +1,10 @@
-import type { Garnish, Ingredient } from '../core/ingredients';
+import type { Ingredient } from '../core/ingredients';
 import type { Stage } from '../core/oven';
-import {
-  CRUST_RADIUS,
-  spreadCheese,
-  spreadGarnishes,
-  spreadToppings,
-  type Piece,
-} from '../core/spread';
+import { CRUST_RADIUS, spreadCheese, spreadToppings, type Piece } from '../core/spread';
+import type { Strewn } from '../core/strew';
 import { coverOf, meltAt, mozzarellaAt, puddlesOf } from './cheese';
 import { blur, FIELD, ramp, rampAt, rgb, ROWS, smooth, type Ground, type Steps } from './relief';
+import { wetness } from './season';
 import { TALL, type Draw, type Layer } from './shapes';
 
 /** Alles, was man einer Pizza ansieht. */
@@ -19,7 +15,8 @@ export interface Recipe {
   readonly toppings: readonly Ingredient[];
   /** Richtungen der Schnitte in Grad ab der Senkrechten. */
   readonly cuts?: readonly number[];
-  readonly garnishes?: readonly Garnish[];
+  /** Extras Zug für Zug, der letzte liegt oben. */
+  readonly strewn?: readonly Strewn[];
 }
 
 interface Baked {
@@ -174,7 +171,7 @@ export function* paintPizza(
   draw: Draw,
 ): Steps<Uint8ClampedArray<ArrayBuffer>> {
   const { size, away, across, coarse, medium, fine, blister, swirl, oil } = ground;
-  const { stage, sauced, toppings, cuts = [], garnishes = [] } = recipe;
+  const { stage, sauced, toppings, cuts = [], strewn = [] } = recipe;
   const scale = size / FIELD;
   const baked = BAKED[stage];
   const raw = stage === 'raw';
@@ -196,9 +193,7 @@ export function* paintPizza(
   );
   yield;
   // Extras kommen erst nach dem Backen dazu und liegen deshalb über dem Käse.
-  const topping = garnishes.length
-    ? yield* draw({ pieces: spreadGarnishes(garnishes).flat() }, size)
-    : null;
+  const topping = strewn.length ? yield* draw({ strewn }, size) : null;
   yield;
   const above = yield* heightsOf(load);
   const extra = topping && (yield* heightsOf(topping));
@@ -375,21 +370,24 @@ export function* paintPizza(
 
       let visible = Math.min(1, Math.max(0, (CRUST_RADIUS + 0.5 - away[i]!) * scale));
       const gap = gaps ? gaps[i]! : FIELD;
+      let crumb = 0;
       if (gap < 4) {
         // An der Schnittkante sieht man in den hellen Teig.
-        const crumb = smooth(3, 1.4, gap) * (side > 0 ? 0.85 : 0.5);
+        crumb = smooth(3, 1.4, gap) * (side > 0 ? 0.85 : 0.5);
         r += (250 - r) * crumb;
         g += ((side > 0 ? 218 : 176) - g) * crumb;
         b += ((side > 0 ? 150 : 84) - b) * crumb;
         visible *= smooth(GAP - 0.4, GAP + 0.4, gap);
       }
       if (topping) {
-        const cut = topping.color[p + 3]! / 255;
-        r += (topping.color[p]! - r) * cut;
-        g += (topping.color[p + 1]! - g) * cut;
-        b += (topping.color[p + 2]! - b) * cut;
-        gloss += (0.34 - gloss) * cut;
-        depth += (1 - depth) * cut;
+        const wet = wetness(topping.height, p);
+        // Öl läuft nicht über die Schnittkante, Blätter ragen darüber.
+        const cover = (topping.color[p + 3]! / 255) * (1 - wet * crumb);
+        r += (topping.color[p]! - r) * cover;
+        g += (topping.color[p + 1]! - g) * cover;
+        b += (topping.color[p + 2]! - b) * cover;
+        gloss += (0.34 + wet - gloss) * cover;
+        depth += (1 - 0.6 * wet - depth) * cover;
       }
 
       // Schatten, wo links oben etwas Höheres liegt, und in Mulden.

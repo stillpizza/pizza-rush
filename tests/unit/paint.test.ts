@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import type { Ingredient } from '../../src/core/ingredients';
+import type { Garnish, Ingredient } from '../../src/core/ingredients';
 import { SAUCE_RADIUS, spreadToppings, type Piece } from '../../src/core/spread';
+import { Stroke } from '../../src/core/strew';
 import { coverOf, meltAt } from '../../src/pizza/cheese';
 import { paintPizza, type Recipe } from '../../src/pizza/paint';
 import { blur, createGround, FIELD, finish } from '../../src/pizza/relief';
@@ -9,16 +10,25 @@ import type { Draw, Load } from '../../src/pizza/shapes';
 const SIZE = 150;
 const ground = finish(createGround(SIZE));
 
-/** Ohne Browser gibt es kein Zeichenfeld, deshalb ist jedes Stück hier eine blaue Scheibe. */
+/**
+ * Ohne Browser gibt es kein Zeichenfeld, deshalb ist jedes Stück hier eine blaue Scheibe und Öl ein
+ * halb durchsichtiger grüner Faden, der im Höhenbild nur Rot anhebt.
+ */
 const drawn: Load[] = [];
 const PIECE_RADIUS = 20;
 const drawDiscs: Draw = function* (load, size) {
   drawn.push(load);
   const color = new Uint8ClampedArray(size * size * 4);
   const height = new Uint8ClampedArray(size * size * 4);
-  const pieces: readonly Piece[] = load.pieces ?? [];
+  const strewn = load.strewn ?? [];
+  const pieces: readonly Piece[] = load.pieces ?? strewn.flatMap(({ pieces }) => pieces);
+  const oil = strewn.flatMap(({ oil }) => oil);
   for (let i = 0; i < size * size; i++) {
     const { x, y } = spotOf(i);
+    if (oil.some((drop) => Math.hypot(drop.x - x, drop.y - y) < 4)) {
+      color.set([0, 255, 0, 190], i * 4);
+      height.set([72, 0, 0, 255], i * 4);
+    }
     if (pieces.some((piece) => Math.hypot(piece.x - x, piece.y - y) < PIECE_RADIUS)) {
       color.set([20, 40, 230, 255], i * 4);
       height.set([165], i * 4);
@@ -240,16 +250,48 @@ describe('Fertige Pizza zeigt Schnitte und Extras', () => {
     for (const alpha of alphaAlong(paint({}), 90)) expect(alpha).toBe(255);
   });
 
+  /** Ein Zug von links nach rechts und zurück. */
+  const pull = (kind: Garnish) => {
+    const stroke = new Stroke(kind);
+    for (const [x, y] of [
+      [-160, -30],
+      [160, -30],
+      [160, 30],
+      [-160, 30],
+    ] as const) {
+      stroke.to({ x, y });
+    }
+    return stroke;
+  };
+
   test('Extras liegen über dem Käse und werden nicht mitgebacken', () => {
     const plain = paint({ stage: 'crisp', toppings: ['cheese', 'cheese', 'cheese'] });
     const topped = paint({
       stage: 'crisp',
       toppings: ['cheese', 'cheese', 'cheese'],
-      garnishes: ['basil'],
+      strewn: [pull('basil')],
     });
     const blue = (pixels: Uint8ClampedArray) =>
       onSauce.filter((i) => pixels[i * 4 + 2]! > 150 && pixels[i * 4]! < 90).length;
     expect(blue(plain)).toBe(0);
     expect(blue(topped)).toBeGreaterThan(onSauce.length * 0.15);
+  });
+
+  test('durch Öl scheint die Pizza, und es glänzt', () => {
+    const recipe = { toppings: withCheese(1) };
+    const [plain, oiled] = [paint(recipe), paint({ ...recipe, strewn: [pull('chili-oil')] })];
+    const thread = onSauce.filter((i) => Math.abs(spotOf(i).y + 30) < 2.5);
+    const green = (pixels: Uint8ClampedArray, i: number) => pixels[i * 4 + 1]! - pixels[i * 4]!;
+    for (const i of thread) expect(green(oiled, i)).toBeGreaterThan(green(plain, i) + 40);
+    // Reines Grün hätte kein Rot. Darunter ist die Pizza aber noch zu sehen.
+    expect(thread.filter((i) => oiled[i * 4]! > 20).length).toBeGreaterThan(thread.length * 0.9);
+    // Blau kann hier nur vom Licht kommen.
+    const lit = onSauce.filter((i) => oiled[i * 4 + 2]! > plain[i * 4 + 2]! + 25);
+    expect(lit.length).toBeGreaterThan(50);
+  });
+
+  test('ein Schnitt geht auch durch die Extras', () => {
+    const pixels = paint({ cuts: [0], strewn: [pull('garlic-oil'), pull('rocket')] });
+    for (const alpha of alphaAlong(pixels, 0)) expect(alpha).toBeLessThan(140);
   });
 });

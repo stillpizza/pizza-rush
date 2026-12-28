@@ -4,13 +4,16 @@ import {
   markAngle,
   piecesOf,
   readChord,
+  shareOf,
   Swipe,
   type BakedPizza,
   type Chord,
 } from '../../src/core/board';
 import type { Point } from '../../src/core/flight';
-import type { Pieces } from '../../src/core/order';
+import type { Garnish } from '../../src/core/ingredients';
+import type { Order, Pieces } from '../../src/core/order';
 import { Round } from '../../src/core/round';
+import { PORTION } from '../../src/core/strew';
 import { seeded, takeOut, TWO_TOMATOES_ONE_CHEESE } from './helpers';
 
 const CIRCLE = { x: 200, y: 260, radius: 146 };
@@ -38,7 +41,7 @@ describe('Pizza wartet an der Station Fertig', () => {
   test('sie kommt mit Belag und Backstufe aus dem Ofen', () => {
     const round = new Round(seeded());
     const { ticket } = takeOut(round, { stage: 'crisp' });
-    expect(round.board.pizzas).toEqual([
+    expect(round.board.pizzas).toMatchObject([
       { ticket, stage: 'crisp', toppings: ['tomato', 'cheese', 'tomato'], cuts: [], garnishes: [] },
     ]);
     expect(round.ready).toEqual([]);
@@ -59,15 +62,18 @@ describe('Pizza wartet an der Station Fertig', () => {
     const round = baked(6);
     round.board.cut(0);
     round.board.cut(1);
-    round.garnish('basil');
+    round.scatter('basil');
+    const { extras } = round.board.current!;
     round.goTo('oven');
     round.goTo('finish');
     expect(round.board.current).toMatchObject({ cuts: [0, 1], garnishes: ['basil'] });
+    expect(round.board.current!.extras).toBe(extras);
   });
 
   test('ohne Pizza passiert nichts', () => {
     const round = new Round(seeded());
-    expect(round.garnish('basil')).toBe('noPizza');
+    expect(round.scatter('basil')).toBeNull();
+    expect(round.board.startStroke('basil')).toBeNull();
     expect(round.pack()).toBeNull();
     expect(round.board.nextMark).toBeNull();
     expect(round.money).toBe(20);
@@ -171,22 +177,113 @@ describe('Wischen', () => {
   });
 });
 
-describe('Extra', () => {
-  test('liegt nach einem Handgriff drauf und kostet 1 $', () => {
+describe('Extras stehen bereit', () => {
+  test('drei je Pizza, mit allem Bestellten', () => {
+    const round = new Round(seeded());
+    const order: Order = { ...TWO_TOMATOES_ONE_CHEESE, garnishes: ['rocket', 'garlic-oil'] };
+    takeOut(round, { order });
+    const { extras } = round.board.current!;
+    expect(extras).toHaveLength(3);
+    expect(extras).toEqual(expect.arrayContaining(['rocket', 'garlic-oil']));
+  });
+
+  test('die nächste Pizza bringt ihre eigenen mit', () => {
     const round = baked();
-    expect(round.garnish('parmesan')).toBe('placed');
-    expect(round.board.current!.garnishes).toEqual(['parmesan']);
+    takeOut(round, { order: { ...TWO_TOMATOES_ONE_CHEESE, garnishes: ['chili', 'oregano'] } });
+    round.pack();
+    expect(round.board.current!.extras).toEqual(expect.arrayContaining(['chili', 'oregano']));
+  });
+});
+
+describe('Extra verstreuen', () => {
+  /** Zieht dieses Extra in einem Zug an diesen Punkten entlang. Null: Es ist nichts mehr übrig. */
+  function pull(round: Round, kind: Garnish, ...path: [number, number][]) {
+    const stroke = round.board.startStroke(kind);
+    if (stroke) for (const [x, y] of path) round.strew(stroke, { x, y });
+    return stroke;
+  }
+  const share = (round: Round, kind: Garnish) => shareOf(round.board.current!, kind);
+  const LEFT_TO_RIGHT: [number, number][] = [
+    [-160, 0],
+    [160, 0],
+  ];
+  const BACK: [number, number][] = [
+    [160, 40],
+    [-160, 40],
+  ];
+
+  test('ein Zug quer über die Pizza ist etwa die halbe Portion und kostet noch nichts', () => {
+    const round = baked();
+    pull(round, 'rocket', ...LEFT_TO_RIGHT);
+    expect(share(round, 'rocket')).toBeGreaterThan(0.4);
+    expect(share(round, 'rocket')).toBeLessThan(0.6);
+    expect(share(round, 'basil')).toBe(0);
+    expect(round.board.current!.garnishes).toEqual([]);
+    expect(round.money).toBe(20);
+  });
+
+  test('mit dem Rest geht es weiter, auch später, und die ganze Portion kostet 1 $', () => {
+    const round = baked();
+    pull(round, 'rocket', ...LEFT_TO_RIGHT);
+    round.goTo('oven');
+    round.goTo('finish');
+    const second = pull(round, 'rocket', ...BACK, ...LEFT_TO_RIGHT, ...BACK)!;
+    expect(share(round, 'rocket')).toBe(1);
+    expect(second.empty).toBe(true);
+    const way = round.board.current!.strokes.reduce((sum, { length }) => sum + length, 0);
+    expect(way).toBeGreaterThanOrEqual(PORTION);
+    expect(way).toBeLessThan(PORTION + 5);
+    expect(round.board.current!.garnishes).toEqual(['rocket']);
     expect(round.money).toBe(19);
   });
 
-  test('ein zweites Mal ändert nichts, ein anderes passt noch dazu', () => {
+  test('ist es ganz drauf, gibt es nichts mehr davon, ein anderes passt noch dazu', () => {
     const round = baked();
-    round.garnish('rocket');
-    expect(round.garnish('rocket')).toBe('already');
+    pull(round, 'rocket', ...LEFT_TO_RIGHT, ...BACK, ...LEFT_TO_RIGHT);
+    expect(pull(round, 'rocket', ...BACK)).toBeNull();
+    expect(round.scatter('rocket')).toBeNull();
     expect(round.money).toBe(19);
-    expect(round.garnish('basil')).toBe('placed');
+    pull(round, 'basil', ...LEFT_TO_RIGHT, ...BACK, ...LEFT_TO_RIGHT);
     expect(round.board.current!.garnishes).toEqual(['rocket', 'basil']);
     expect(round.money).toBe(18);
+  });
+
+  test('daneben bleibt alles, wie es ist', () => {
+    const round = baked();
+    const stroke = pull(round, 'chili-oil', [-160, 160], [160, 160])!;
+    expect(stroke.visible).toBe(false);
+    expect(share(round, 'chili-oil')).toBe(0);
+    expect(round.money).toBe(20);
+  });
+
+  test('von selbst zählt die Portion sofort, auch der Rest einer angefangenen', () => {
+    const round = baked();
+    pull(round, 'garlic-oil', ...LEFT_TO_RIGHT);
+    expect(round.scatter('garlic-oil')).not.toBeNull();
+    expect(share(round, 'garlic-oil')).toBe(1);
+    expect(round.money).toBe(19);
+    expect(round.pack()!.pizza.garnishes).toEqual(['garlic-oil']);
+  });
+
+  test('angefangen eingepackt gilt es nicht: bestellt fehlt es, sonst ist es kein Fehler', () => {
+    const round = new Round(seeded());
+    takeOut(round, { order: { ...TWO_TOMATOES_ONE_CHEESE, garnishes: ['rocket'] } });
+    pull(round, 'rocket', ...LEFT_TO_RIGHT);
+    pull(round, 'basil', ...LEFT_TO_RIGHT);
+    expect(round.pack()!.review.garnishMistakes).toEqual([
+      { type: 'missing', kind: 'rocket', count: 1 },
+    ]);
+  });
+
+  test('was noch in der Hand ist, trifft nach dem Einpacken nicht die nächste Pizza', () => {
+    const round = baked();
+    takeOut(round);
+    const stroke = round.board.startStroke('basil')!;
+    round.strew(stroke, { x: -100, y: 0 });
+    round.pack();
+    expect(round.strew(stroke, { x: 100, y: 0 })).toBe(false);
+    expect(round.board.current!.strokes).toEqual([]);
+    expect(stroke.length).toBe(0);
   });
 });
 

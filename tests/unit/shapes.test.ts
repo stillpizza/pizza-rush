@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { GARNISHES, INGREDIENTS } from '../../src/core/ingredients';
+import { INGREDIENTS, SPRIGS, type Garnish } from '../../src/core/ingredients';
 import type { PieceKind } from '../../src/core/spread';
+import { Stroke } from '../../src/core/strew';
 import { blur, finish } from '../../src/pizza/relief';
 import { drawLoad } from '../../src/pizza/shapes';
 import { loadOf, smallPictures } from '../../src/pizza/small';
@@ -17,12 +18,21 @@ class Outline {
 }
 
 const filled: Outline[] = [];
-/** Ein Zeichenfeld, das nur ausgefüllte Umrisse festhält. */
+/** Was der Reihe nach auf der Pizza landet: Blatt, Öl oder Krümel. */
+const landed: string[] = [];
+/** Ein Zeichenfeld, das nur ausgefüllte Umrisse festhält und in welcher Reihenfolge gezeichnet wird. */
 const pen = new Proxy(
   {},
   {
     get: (_, name) => {
-      if (name === 'fill') return (path?: Outline) => path && filled.push(path);
+      if (name === 'fill') {
+        return (path?: Outline) => {
+          if (path) filled.push(path);
+          landed.push(path ? 'piece' : 'crumb');
+        };
+      }
+      // Ein Zug Öl entsteht für sich und kommt dann als Ganzes auf die Pizza.
+      if (name === 'drawImage') return () => landed.push('layer');
       if (name === 'getImageData') return () => ({ data: new Uint8ClampedArray(4) });
       return () => ({ addColorStop: () => {} });
     },
@@ -65,6 +75,38 @@ describe('Extras sind am Umriss zu unterscheiden', () => {
   });
 });
 
+describe('Was später kommt, liegt oben', () => {
+  /** In welcher Reihenfolge diese Extras auf der Pizza landen. */
+  function order(...kinds: Garnish[]): string[] {
+    const strewn = kinds.map((kind) => {
+      const stroke = new Stroke(kind);
+      for (const x of [-140, 140]) stroke.to({ x, y: 0 });
+      // Im Öl sind auch Krümel, hier zählt nur der Faden.
+      return { ...stroke, crumbs: kind.endsWith('oil') ? [] : stroke.crumbs };
+    });
+    landed.length = 0;
+    finish(drawLoad({ strewn }, 1));
+    return landed.filter((what, i) => what !== landed[i - 1]);
+  }
+
+  test('Öl über Rucola oder Rucola über Öl', () => {
+    const [first, second] = [order('rocket', 'chili-oil'), order('chili-oil', 'rocket')];
+    expect(first.at(0)).toBe('piece');
+    expect(first.at(-1)).toBe('layer');
+    expect(second.at(-1)).toBe('piece');
+    expect(second.indexOf('layer')).toBeLessThan(second.indexOf('piece'));
+  });
+
+  test('Oregano über Öl oder Öl über Oregano', () => {
+    expect(order('garlic-oil', 'oregano').indexOf('layer')).toBeLessThan(
+      order('garlic-oil', 'oregano').lastIndexOf('crumb'),
+    );
+    expect(order('oregano', 'garlic-oil').lastIndexOf('layer')).toBeGreaterThan(
+      order('oregano', 'garlic-oil').indexOf('crumb'),
+    );
+  });
+});
+
 describe('Jede Zutat hat ihre eigene Form', () => {
   const reach = (kind: PieceKind, shape: number) => {
     const spots = leaf(kind, shape);
@@ -95,7 +137,7 @@ describe('Schalen', () => {
 
 test('jedes kleine Bild ist vorgesehen, zuerst das, was der Tresen zeigt', () => {
   const names = [...smallPictures(1).keys()];
-  const counter = ['icon-prep', 'icon-finish', ...GARNISHES, ...INGREDIENTS.map((k) => `cut-${k}`)];
+  const counter = ['icon-prep', 'icon-finish', ...SPRIGS, ...INGREDIENTS.map((k) => `cut-${k}`)];
   expect(names.slice(0, 20)).toEqual(expect.arrayContaining(counter));
   // Zu Spielbeginn liegen drei Portionen in jeder Schale.
   expect(names.slice(20, 32)).toEqual(INGREDIENTS.map((kind) => `heap-${kind}-3`));
