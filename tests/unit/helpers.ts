@@ -13,7 +13,7 @@ export const TWO_TOMATOES_ONE_CHEESE: Order = {
   ],
   stage: 'classic',
   pieces: 4,
-  garnish: null,
+  garnishes: [],
 };
 /** Belag, der genau zu dieser Bestellung passt. */
 export const FITTING: readonly Ingredient[] = ['tomato', 'cheese', 'tomato'];
@@ -114,7 +114,7 @@ export function finish(
   {
     order = TWO_TOMATOES_ONE_CHEESE,
     cuts = cutsFor(order.pieces),
-    garnishes = order.garnish ? [order.garnish] : [],
+    garnishes = order.garnishes,
     ...baking
   }: {
     order?: Order;
@@ -126,7 +126,7 @@ export function finish(
 ) {
   const taken = takeOut(round, { order, ...baking });
   for (let mark = 0; mark < cuts; mark++) round.board.cut(mark);
-  for (const kind of garnishes) round.garnish(kind);
+  for (const kind of garnishes) round.scatter(kind);
   round.pack();
   return taken;
 }

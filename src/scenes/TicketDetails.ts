@@ -15,7 +15,7 @@ const CENTER = { x: WIDTH / 2, y: 300 };
 /** Alles zu einer Bestellung, über der Station. Das Spiel läuft dahinter weiter. */
 export class TicketDetails {
   ticket: Ticket | null = null;
-  /** Inhalt für Browser-Tests, etwa „2 happy tomato:2,cheese:1 classic 6 basil oven“. */
+  /** Inhalt für Browser-Tests, etwa „2 happy tomato:2,cheese:1 classic 6 basil+chili oven“. */
   content = '';
   private readonly root: GameObjects.Container;
   private bar: PatienceBar | null = null;
@@ -47,11 +47,12 @@ export class TicketDetails {
     const { ticket, round, scene, root } = this;
     if (!ticket) return;
     const { customer, number } = ticket;
-    const { items, stage, pieces, garnish } = customer.order;
+    const { items, stage, pieces, garnishes } = customer.order;
     const mood = moodOf(customer);
     const station = round.stationOf(ticket);
     const kinds = items.map(({ kind, count }) => `${kind}:${count}`).join(',');
-    const content = `${number} ${mood} ${kinds} ${stage} ${pieces} ${garnish ?? '-'} ${station}`;
+    const extras = garnishes.join('+') || '-';
+    const content = `${number} ${mood} ${kinds} ${stage} ${pieces} ${extras} ${station}`;
     if (content !== this.content) {
       this.content = content;
       const { x, y } = CENTER;
@@ -78,12 +79,11 @@ export class TicketDetails {
         addText(scene, x + 110, y - 16, t(`stage.${stage}`), 17, TEXT.dark),
         addImage(scene, 'wheel', left + 16, y + 25, 0.45),
         addText(scene, left + 36, y + 24, `${pieces} ${t('pieces')}`, 17, TEXT.dark, 0),
-        ...(garnish
-          ? [
-              addImage(scene, garnish, left + 132, y + 24, 0.65),
-              addText(scene, left + 152, y + 24, t(`garnish.${garnish}`), 17, TEXT.dark, 0),
-            ]
-          : []),
+        // Untereinander, damit auch lange Namen in voller Größe passen.
+        ...garnishes.flatMap((kind, i) => [
+          addKind(scene, kind, { x: left + 148, y: y + 24 + i * 41, size: 27 }),
+          addText(scene, left + 168, y + 24 + i * 41, t(`garnish.${kind}`), 17, TEXT.dark, 0),
+        ]),
         addImage(scene, `mood-${mood}`, left + 14, y + 65, 0.6),
         addText(scene, left + 36, y + 65, t(`mood.${mood}`), 17, TEXT.dark, 0),
         ...this.bar.parts,

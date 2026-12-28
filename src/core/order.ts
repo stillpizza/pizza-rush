@@ -15,14 +15,16 @@ const MAX_KINDS = 3;
 const MAX_COUNT = 2;
 /** So viele Kunden wünschen Käse, geriebenen und Mozzarella gleich oft. */
 const CHEESE_SHARE = 0.8;
-/** So viele Kunden wünschen ein Extra. */
+/** So viele Kunden wünschen mindestens ein Extra und so viele davon ein zweites. */
 const GARNISH_SHARE = 0.7;
+const SECOND_GARNISH_SHARE = 3 / 7;
 
 export interface Order {
   readonly items: readonly { readonly kind: Ingredient; readonly count: number }[];
   readonly stage: WishStage;
   readonly pieces: Pieces;
-  readonly garnish: Garnish | null;
+  /** Höchstens zwei, immer verschiedene. */
+  readonly garnishes: readonly Garnish[];
 }
 
 /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
@@ -31,24 +33,45 @@ export function createOrder(random: () => number): Order {
   const others = INGREDIENTS.filter((kind) => !CHEESES.includes(kind));
   const kinds: Ingredient[] = drawSome(others, MIN_KINDS + pick(MAX_KINDS - MIN_KINDS + 1), random);
   if (random() < CHEESE_SHARE) kinds[pick(kinds.length)] = CHEESES[pick(CHEESES.length)]!;
+  const extras = random() >= GARNISH_SHARE ? 0 : random() >= SECOND_GARNISH_SHARE ? 1 : 2;
   return {
     items: kinds.map((kind) => ({ kind, count: 1 + pick(MAX_COUNT) })),
     stage: WISH_STAGES[pick(WISH_STAGES.length)]!,
     pieces: PIECES[pick(PIECES.length)]!,
-    garnish: random() < GARNISH_SHARE ? GARNISHES[pick(GARNISHES.length)]! : null,
+    garnishes: drawSome(GARNISHES, extras, random),
   };
 }
 
 /** So viele Schalen stehen beim Belegen bereit. */
 export const CHOICES = 4;
 
-/** Was beim Belegen zur Wahl steht: alles Bestellte und dazu Falsches, an gemischten Plätzen. */
-export function createChoice({ items }: Order, random: () => number): Ingredient[] {
-  const wanted = items.map(({ kind }) => kind);
-  const others = INGREDIENTS.filter((kind) => !wanted.includes(kind));
-  const wrong = drawSome(others, CHOICES - wanted.length, random);
-  return drawSome([...wanted, ...wrong], CHOICES, random);
+/** So viele Extras stehen an der Station Fertig bereit. */
+export const EXTRAS = 3;
+
+/** Alles Bestellte und dazu Falsches, bis alle Plätze belegt sind, in gemischter Reihenfolge. */
+function mixIn<Kind>(
+  wanted: readonly Kind[],
+  all: readonly Kind[],
+  places: number,
+  random: () => number,
+): Kind[] {
+  const others = all.filter((kind) => !wanted.includes(kind));
+  const wrong = drawSome(others, places - wanted.length, random);
+  return drawSome([...wanted, ...wrong], places, random);
 }
+
+/** Was beim Belegen in den Schalen zur Wahl steht. */
+export const createChoice = ({ items }: Order, random: () => number): Ingredient[] =>
+  mixIn(
+    items.map(({ kind }) => kind),
+    INGREDIENTS,
+    CHOICES,
+    random,
+  );
+
+/** Welche Extras zur gebackenen Pizza bereitstehen. */
+export const createExtras = ({ garnishes }: Order, random: () => number): Garnish[] =>
+  mixIn(garnishes, GARNISHES, EXTRAS, random);
 
 /** Eine Zeile auf dem Bestellzettel. Nicht Bestelltes hat want 0. */
 export interface SlipEntry<Kind = Ingredient> {
@@ -73,8 +96,11 @@ function compare<Kind>(
 export const slipEntries = (order: Order, toppings: readonly Ingredient[]) =>
   compare(order.items, toppings);
 
-export const garnishEntries = ({ garnish }: Order, garnishes: readonly Garnish[]) =>
-  compare(garnish ? [{ kind: garnish, count: 1 }] : [], garnishes);
+export const garnishEntries = (order: Order, garnishes: readonly Garnish[]) =>
+  compare(
+    order.garnishes.map((kind) => ({ kind, count: 1 })),
+    garnishes,
+  );
 
 export interface Mistake<Kind = Ingredient> {
   readonly type: 'missing' | 'extra' | 'wrong';

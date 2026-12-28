@@ -37,7 +37,7 @@ Der Tresen SHALL zwei getrennte Felder nebeneinander zeigen: links „Bestellen�
 - **THEN** steht im rechten Feld „Noch nichts fertig“, und dort ist kein Knopf
 
 ### Requirement: Bestellung annehmen
-Das Feld „Bestellen“ SHALL Zutaten, Mengen, gewünschte Backstufe, Stücke und Extra zeigen. Tippt der Spieler auf „Annehmen“, SHALL oben ein neuer Bestellzettel hängen und der nächste Kunde nach vorne rücken. Es SHALL höchstens vier Bestellzettel geben.
+Das Feld „Bestellen“ SHALL Zutaten, Mengen, gewünschte Backstufe, Stücke und Extras zeigen. Tippt der Spieler auf „Annehmen“, SHALL oben ein neuer Bestellzettel hängen und der nächste Kunde nach vorne rücken. Es SHALL höchstens vier Bestellzettel geben.
 
 #### Scenario: Angenommen
 - **WHEN** links zwei Kunden stehen und der Spieler „Annehmen“ antippt
@@ -46,6 +46,10 @@ Das Feld „Bestellen“ SHALL Zutaten, Mengen, gewünschte Backstufe, Stücke u
 #### Scenario: Vier Bestellzettel
 - **WHEN** schon vier Bestellzettel hängen
 - **THEN** steht auf dem blassen Knopf „Erst ausliefern“, und ein Tipp darauf ändert nichts
+
+#### Scenario: Zwei Extras
+- **WHEN** der nächste Kunde Rucola und Knoblauchöl wünscht
+- **THEN** zeigt das Feld „Bestellen“ ein Rucolablatt und eine Flasche Knoblauchöl
 
 ### Requirement: Abkassieren
 Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und überzählige Zutaten, das Ergebnis bei Backen, Schnitt und Extra, das Trinkgeld und den ganzen Betrag zeigen. Erst wenn der Spieler auf den Knopf mit dem Betrag tippt, SHALL der Kunde zahlen.

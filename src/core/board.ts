@@ -2,6 +2,7 @@ import { SILENT, type OnCue } from './cues';
 import type { Point } from './flight';
 import type { Garnish, Ingredient } from './ingredients';
 import type { Pieces, WishStage } from './order';
+import { PORTION, scatter, Stroke, type Scattered } from './strew';
 import type { Ticket } from './tickets';
 
 /** Eine gebackene Pizza, die noch geschnitten, belegt und eingepackt wird. */
@@ -11,8 +12,19 @@ export interface BakedPizza {
   readonly toppings: readonly Ingredient[];
   /** Markierungen, an denen schon geschnitten ist, von 0 an gezählt. */
   readonly cuts: readonly number[];
-  /** Jedes Extra höchstens einmal. */
+  /** Diese Extras stehen für sie bereit. */
+  readonly extras: readonly Garnish[];
+  /** Jeder Zug, in dem ein Extra darauf kam, der neueste zuletzt. */
+  readonly strokes: readonly Stroke[];
+  /** Extras, von denen eine ganze Portion zählt. Jedes höchstens einmal. */
   readonly garnishes: readonly Garnish[];
+}
+
+/** Wie viel von einer Portion schon darauf ist, 0 bis 1. */
+export function shareOf({ garnishes, strokes }: BakedPizza, kind: Garnish): number {
+  if (garnishes.includes(kind)) return 1;
+  const way = strokes.reduce((sum, stroke) => sum + (stroke.kind === kind ? stroke.length : 0), 0);
+  return Math.min(1, way / PORTION);
 }
 
 /** So viele Schnitte durch die Mitte ergeben diese Stücke. */
@@ -122,7 +134,6 @@ export class Swipe {
 }
 
 export type CutResult = 'cut' | 'already';
-export type GarnishResult = 'placed' | 'already' | 'noPizza';
 
 /** Die Station Fertig ohne Darstellung. Geschnitten und belegt wird immer die erste Pizza. */
 export class Board {
@@ -135,8 +146,8 @@ export class Board {
     return this.pizzas[0] ?? null;
   }
 
-  add(ticket: Ticket, stage: WishStage, toppings: readonly Ingredient[]): void {
-    this.pizzas = [...this.pizzas, { ticket, stage, toppings, cuts: [], garnishes: [] }];
+  add(pizza: Pick<BakedPizza, 'ticket' | 'stage' | 'toppings' | 'extras'>): void {
+    this.pizzas = [...this.pizzas, { ...pizza, cuts: [], strokes: [], garnishes: [] }];
   }
 
   /** Die erste Markierung, an der noch nicht geschnitten ist. */
@@ -158,13 +169,50 @@ export class Board {
     return 'cut';
   }
 
-  garnish(kind: Garnish): GarnishResult {
+  /** Beginnt einen Zug mit dem, was von der Portion übrig ist. Null, wenn nichts mehr übrig ist. */
+  startStroke(kind: Garnish): Stroke | null {
+    const left = this.left(kind);
+    return left > 0 ? this.lay(new Stroke(kind, PORTION * left, PORTION)) : null;
+  }
+
+  /**
+   * Zieht bis zu diesem Punkt weiter.
+   *
+   * @returns ob die Portion damit ganz auf der Pizza ist
+   */
+  strew(stroke: Stroke, to: Point, speed?: number): boolean {
     const { current } = this;
-    if (!current) return 'noPizza';
-    if (current.garnishes.includes(kind)) return 'already';
+    // Inzwischen kann ein anderer Finger die Pizza eingepackt haben.
+    if (!current?.strokes.includes(stroke)) return false;
+    stroke.to(to, speed);
+    return stroke.empty && this.complete(stroke.kind);
+  }
+
+  /** Der Rest der Portion verteilt sich von selbst. Sie zählt sofort als ganz. */
+  scatter(kind: Garnish): Scattered | null {
+    const left = this.left(kind);
+    if (left <= 0) return null;
+    const scattered = scatter(kind, left);
+    this.lay(scattered.stroke);
+    this.complete(kind);
+    return scattered;
+  }
+
+  private left(kind: Garnish): number {
+    return this.current ? 1 - shareOf(this.current, kind) : 0;
+  }
+
+  private lay(stroke: Stroke): Stroke {
+    const current = this.current!;
+    this.change({ ...current, strokes: [...current.strokes, stroke] });
+    return stroke;
+  }
+
+  private complete(kind: Garnish): boolean {
+    const current = this.current!;
+    if (current.garnishes.includes(kind)) return false;
     this.change({ ...current, garnishes: [...current.garnishes, kind] });
-    this.onCue('garnish');
-    return 'placed';
+    return true;
   }
 
   /** Nimmt die erste Pizza vom Brett. */

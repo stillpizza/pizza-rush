@@ -1,15 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Garnish } from '../../src/core/ingredients';
 import {
   accept,
   bake,
+  bakeAndTakeOut,
   doubleTap,
   DOUGH_BOX,
+  extraAt,
   goTo,
   pack,
+  readState,
+  scatter,
   SIX_PIECES_WITH_BASIL,
   skip,
   start,
   startCutting,
+  strew,
   strokeAtOnce,
   takeOut,
   tap as press,
@@ -20,7 +26,7 @@ import { openGame } from './open';
 import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
 
 /** Der Alarm hat keine eigene Datei. */
-const SOUND_COUNT = '33';
+const SOUND_COUNT = '36';
 
 const expectState = (page: Page, name: string, value: string | RegExp) =>
   expect(page.locator('html')).toHaveAttribute(`data-${name}`, value);
@@ -106,14 +112,45 @@ test('eine perfekte Pizza klingt vom Zettel bis zur Kasse', async ({ page }) => 
   await pack(page, { cuts: 3, garnishes: ['basil'] });
   await goTo(page, 'counter');
   await press(page, COLLECT);
+  // Wie oft es raschelt, hängt davon ab, wie schnell der Karton zugeht.
   await expectState(
     page,
     'sounds',
-    [
-      'accept place tap1 tap2 tap3 sauce topping topping topping oven ready out',
-      'wheel wheel wheel garnish pack tip',
-    ].join(' '),
+    new RegExp(
+      [
+        '^accept place tap1 tap2 tap3 sauce topping topping topping oven ready out',
+        'wheel wheel wheel( garnish)* pack tip$',
+      ].join(' '),
+    ),
   );
+});
+
+test('Öl, Gewürz und Blätter klingen verschieden, und nur solange etwas landet', async ({
+  page,
+}) => {
+  test.slow();
+  const extras: Garnish[] = ['chili-oil', 'oregano', 'basil'];
+  await start(page, { order: TWO_TOMATOES_ONE_CHEESE, extras });
+  await accept(page);
+  await bakeAndTakeOut(page);
+  const before = await readState(page, 'sounds');
+  const since = async () => (await readState(page, 'sounds')).slice(before.length).trim();
+  // Neben der Pizza ist nichts zu hören, auch nicht beim Festhalten.
+  await strew(page, extraAt(0), [[-60, 190]], false);
+  await page.waitForTimeout(300);
+  expect(await since()).toBe('');
+  await page.mouse.up();
+  await expect.poll(since).toBe('glass');
+  await strew(page, extraAt(0), [[0, 0]], false);
+  await page.waitForTimeout(500);
+  await page.mouse.up();
+  await expect.poll(since).toMatch(/^glass( oil)+ glass$/);
+  const oil = await since();
+  await scatter(page, 'oregano');
+  await expect.poll(since).toMatch(new RegExp(`^${oil}( shake)+ glass$`));
+  const spice = await since();
+  await scatter(page, 'basil');
+  await expect.poll(since).toMatch(new RegExp(`^${spice}( garnish){3,}$`));
 });
 
 test('die Ofenglocke läutet auch am Tresen, zum Alarm doppelt, und das Verbrennen ist zu hören', async ({

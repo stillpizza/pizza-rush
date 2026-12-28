@@ -1,5 +1,5 @@
 import type { Point } from './flight';
-import type { Garnish, Ingredient } from './ingredients';
+import type { Ingredient, Sprig } from './ingredients';
 import { seededRandom } from './random';
 
 /** Radius der Pizza bis zum Teigrand und Radius der Sauce. Alle Maße hier gelten ab der Mitte. */
@@ -7,7 +7,7 @@ export const CRUST_RADIUS = 146;
 export const SAUCE_RADIUS = 119;
 
 /** Alles, was in einzelnen Stücken auf der Pizza liegt. Käse wird gerieben. */
-export type PieceKind = Exclude<Ingredient, 'cheese'> | Garnish;
+export type PieceKind = Exclude<Ingredient, 'cheese'> | Sprig;
 /** Von jedem Stück gibt es so viele Formen. */
 export const SHAPES = 3;
 
@@ -177,23 +177,6 @@ export function spreadCheese(portions: number): Shred[][] {
       length: 5 + random() * 5,
       bend: (random() - 0.5) * 7,
       tone: random(),
-    }));
-  });
-}
-
-const SPRIGS: Record<Garnish, number> = { basil: 7, rocket: 11, parmesan: 13 };
-
-/** Jedes Extra hat eigene Plätze, damit auch zwei nebeneinander zu erkennen sind. */
-export function spreadGarnishes(garnishes: readonly Garnish[]): Piece[][] {
-  return garnishes.map((kind, index) => {
-    const random = seededRandom(index * 11 + kind.length * 5 + 2);
-    const count = SPRIGS[kind];
-    return Array.from({ length: count }, (_, i) => ({
-      kind,
-      ...at(i * 137.5 + index * 63 + 29, Math.sqrt((i + 0.35) / count) * 98),
-      turn: random() * FULL_TURN,
-      size: 0.92 + random() * 0.2,
-      shape: i % SHAPES,
     }));
   });
 }

@@ -17,7 +17,6 @@ export const CUES = [
   'oven',
   'out',
   'wheel',
-  'garnish',
   'pack',
   'ready',
   'late',

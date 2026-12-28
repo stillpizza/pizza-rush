@@ -7,7 +7,7 @@ import { bakeNext, finish, hang, run, seeded } from './helpers';
 const waitedFor = (seconds: number): Customer => ({
   id: 0,
   look: 0,
-  order: { items: [], stage: 'classic', pieces: 4, garnish: null },
+  order: { items: [], stage: 'classic', pieces: 4, garnishes: [] },
   waitedMs: seconds * 1000,
 });
 

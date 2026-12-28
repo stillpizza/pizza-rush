@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Mood } from '../core/customers';
-import type { Ingredient } from '../core/ingredients';
+import type { Ingredient, Seasoning } from '../core/ingredients';
 import type { WishStage } from '../core/order';
 import { finish } from '../pizza/relief';
 import { smallPictures, type PaintedName } from '../pizza/small';
@@ -9,6 +9,7 @@ import { PIXELS } from '../screen';
 export type ImageName =
   | PaintedName
   | Ingredient
+  | Seasoning
   | 'mold'
   | `badge${'' | '-go' | '-late' | '-orders' | '-pickups'}`
   | `bowl${'' | '-garnish'}`
@@ -49,10 +50,12 @@ export type ImageName =
   | 'needle'
   | 'oven'
   | 'panel'
+  | 'plate'
   | 'pot'
   | 'seam'
   | 'smoke'
   | 'splash'
+  | 'stand'
   | 'start'
   | 'street'
   | 'wall'

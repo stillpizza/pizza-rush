@@ -249,7 +249,7 @@ export class TicketBar {
         const x = left + 48 + (i + 0.5) * step + 1;
         return [
           addImage(scene, `entry-${stateOf(entry)}`, x, 42.5, scale),
-          addImage(scene, entry.kind, x, 42.5, 0.6 * scale),
+          addKind(scene, entry.kind, { x, y: 42.5, size: 25 * scale }),
         ];
       }),
     ];

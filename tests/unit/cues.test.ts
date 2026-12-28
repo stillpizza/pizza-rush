@@ -91,17 +91,13 @@ describe('Handgriffe', () => {
   });
 });
 
-test('Schnitt, Extra und Karton klingen je einmal, weitere Versuche nicht', () => {
+test('Schnitt und Karton klingen je einmal, weitere Versuche nicht', () => {
   const { round, since } = listen();
   takeOut(round);
   since();
-  for (let i = 0; i < 2; i++) {
-    round.board.cut(0);
-    round.garnish('parmesan');
-  }
+  for (let i = 0; i < 2; i++) round.board.cut(0);
   round.pack();
-  expect(since()).toEqual(['wheel', 'garnish', 'pack']);
-  round.garnish('basil');
+  expect(since()).toEqual(['wheel', 'pack']);
   round.pack();
   expect(since()).toEqual([]);
 });
@@ -199,9 +195,10 @@ describe('Dateien', () => {
   const folder = 'src/sounds/';
   const files = readdirSync(folder).filter((file) => file.endsWith('.wav'));
 
-  test('zu jedem Ereignis gibt es genau einen Klang', () => {
+  test('zu jedem Ereignis und jeder Art von Extra gibt es genau einen Klang', () => {
+    const extras = ['garnish', 'oil', 'shake', 'glass'];
     // Der Alarm ist die Ofenglocke, zweimal angeschlagen.
-    const names = [...CUES, 'whoosh'].filter((name) => name !== 'late');
+    const names = [...CUES, 'whoosh', ...extras].filter((name) => name !== 'late');
     expect(files.sort()).toEqual(names.map((name) => `${name}.wav`).sort());
   });
 

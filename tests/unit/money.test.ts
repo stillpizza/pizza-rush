@@ -55,7 +55,7 @@ describe('Kosten', () => {
   });
 });
 
-const WITH_BASIL: Order = { ...TWO_TOMATOES_ONE_CHEESE, garnish: 'basil' };
+const WITH_BASIL: Order = { ...TWO_TOMATOES_ONE_CHEESE, garnishes: ['basil'] };
 
 describe('Verkauf', () => {
   test('perfekt: 10 $ und 3 $ Trinkgeld, und der Zettel ist weg', () => {
@@ -87,7 +87,7 @@ describe('Verkauf', () => {
       ],
       stage: 'crisp',
       pieces: 4,
-      garnish: null,
+      garnishes: [],
     };
     finish(round, { order, toppings: Array<Ingredient>(5).fill('mushroom') });
     expect(round.collect()).toEqual({ price: 0, tip: 3, total: 3 });
@@ -98,6 +98,13 @@ describe('Verkauf', () => {
     finish(round, { order: WITH_BASIL });
     expect(round.money).toBe(19);
     expect(round.collect()).toEqual({ price: 12, tip: 3, total: 15 });
+  });
+
+  test('zwei bestellte Extras bringen zusammen 17 $', () => {
+    const round = new Round(seeded());
+    finish(round, { order: { ...WITH_BASIL, garnishes: ['rocket', 'garlic-oil'] } });
+    expect(round.money).toBe(18);
+    expect(round.collect()).toEqual({ price: 14, tip: 3, total: 17 });
   });
 
   test('ein fehlendes oder falsches Extra kostet je 2 $', () => {
@@ -194,7 +201,7 @@ describe('Spielende', () => {
     round.money = -2;
     takeOut(round);
     expect(round.over).toBe(false);
-    round.garnish('basil');
+    round.scatter('basil');
     expect(round.money).toBe(-3);
     round.pack();
     expect(round.over).toBe(false);

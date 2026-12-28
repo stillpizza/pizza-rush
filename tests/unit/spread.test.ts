@@ -5,7 +5,6 @@ import {
   SAUCE_RADIUS,
   SHAPES,
   spreadCheese,
-  spreadGarnishes,
   spreadToppings,
   type Piece,
 } from '../../src/core/spread';
@@ -125,19 +124,10 @@ describe('Mais und Oliven liegen verstreut', () => {
   });
 });
 
-describe('Käse und Extras', () => {
-  test('ohne Käse gibt es keine Raspel, jede Portion bringt gleich viele', () => {
-    expect(spreadCheese(0)).toEqual([]);
-    const [first, second] = spreadCheese(2);
-    expect(first).toEqual(spreadCheese(1)[0]);
-    expect(second).toHaveLength(first!.length);
-    for (const shred of [...first!, ...second!]) expect(away(shred)).toBeLessThan(SAUCE_RADIUS);
-  });
-
-  test('zwei Extras liegen auf verschiedenen Plätzen', () => {
-    const [basil, rocket] = spreadGarnishes(['basil', 'rocket']);
-    expect(basil).toEqual(spreadGarnishes(['basil'])[0]);
-    for (const leaf of [...basil!, ...rocket!]) expect(away(leaf)).toBeLessThan(CRUST_RADIUS);
-    expect(basil!.some((a) => rocket!.some((b) => a.x === b.x && a.y === b.y))).toBe(false);
-  });
+test('ohne Käse gibt es keine Raspel, jede Portion bringt gleich viele', () => {
+  expect(spreadCheese(0)).toEqual([]);
+  const [first, second] = spreadCheese(2);
+  expect(first).toEqual(spreadCheese(1)[0]);
+  expect(second).toHaveLength(first!.length);
+  for (const shred of [...first!, ...second!]) expect(away(shred)).toBeLessThan(SAUCE_RADIUS);
 });

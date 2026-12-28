@@ -15,6 +15,7 @@ import {
   takeOut,
   tap,
   TWO_TOMATOES_ONE_CHEESE as order,
+  WITH_TWO_EXTRAS,
 } from './game';
 
 /** Alle Kunden am Tresen: Aussehen, Bestellnummer und Ort. Wer noch nicht bestellt hat, trägt keine. */
@@ -215,6 +216,16 @@ test('wessen Pizza bereitsteht, der kommt nach vorne', async ({ page }) => {
     { number: 2, x: 343 },
     { number: 1, x: 289 },
   ]);
+});
+
+test('das Feld „Bestellen“ zeigt beide Extras', async ({ page }, info) => {
+  await start(page, {
+    order: WITH_TWO_EXTRAS,
+    extras: ['garlic-oil', 'chili-oil', 'rocket'],
+  });
+  await expectState(page, 'offer', '0 tomato:2,cheese:1 classic 6 rocket+garlic-oil');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: info.outputPath('zwei-extras.png') });
 });
 
 test('mit Extra zahlt der Kunde 15 $, ein falsches und fehlende Schnitte stehen auf der Rechnung', async ({

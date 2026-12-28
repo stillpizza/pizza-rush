@@ -11,11 +11,11 @@ import {
   drag,
   expectState,
   FIELD_SIZE,
-  GARNISH,
   goTo,
   makeDough,
   PIZZA,
   readState,
+  scatter,
   SIX_PIECES_WITH_BASIL,
   skip,
   SLOTS,
@@ -136,7 +136,7 @@ const TWO_MOZZARELLA_ONE_CORN: Order = {
   ],
   stage: 'classic',
   pieces: 4,
-  garnish: null,
+  garnishes: [],
 };
 
 test('Mozzarella liegt weiß neben Mais und Oliven, geriebener Käse daneben bleibt gelb', async ({
@@ -192,9 +192,12 @@ test('Schnitte und Extras sind auf der Pizza zu sehen', async ({ page }, info) =
   await expectState(page, 'look', `${baked}|90|`);
   await drag(page, [x - 80, y + 139], [x + 80, y - 139]);
   await expectState(page, 'look', `${baked}|30+90|`);
-  await drag(page, GARNISH.basil, PIZZA);
-  await drag(page, GARNISH.rocket, PIZZA);
-  await expectState(page, 'look', `${baked}|30+90|basil+rocket`);
+  await scatter(page, 'basil', 'rocket');
+  await expectState(
+    page,
+    'look',
+    /^classic\|sauce\|tomato\+cheese\|30\+90\|basil-\d+\+rocket-\d+$/,
+  );
   expect(await readState(page, 'board')).toBe('1:classic:2:basil+rocket');
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('fertig.png') });
