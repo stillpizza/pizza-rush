@@ -26,7 +26,7 @@ Jeder gelungene Handgriff SHALL sofort ein eigenes Geräusch auslösen.
 - **THEN** ist zu hören, wie sie dort landet
 
 #### Scenario: Verschiedene Zutaten
-- **WHEN** der Spieler nacheinander alle acht Zutaten schneidet
+- **WHEN** der Spieler nacheinander alle zwölf Zutaten schneidet
 - **THEN** klingt jede anders
 
 #### Scenario: Mehrere auf einmal

@@ -77,6 +77,7 @@ function scatter(kind: Scattered, before: readonly Piece[]): Piece[] {
   const field = widest / Math.sqrt(count);
   const turned = random() * 360;
   const pieces: Piece[] = [];
+  const lying = [...before];
   for (let i = 0; i < count; i++) {
     const middle = at(turned + i * 137.5, Math.sqrt((i + 0.5) / count) * widest);
     let best = middle;
@@ -86,24 +87,30 @@ function scatter(kind: Scattered, before: readonly Piece[]): Piece[] {
       const spot = { x: middle.x + step.x, y: middle.y + step.y };
       if (Math.hypot(spot.x, spot.y) > widest) continue;
       let room = Infinity;
-      for (const other of [...before, ...pieces]) {
+      for (const other of lying) {
         const { reach: around } = SCATTERED[other.kind as Scattered];
-        const away = Math.hypot(spot.x - other.x, spot.y - other.y) - around;
+        // Hier zählt jede Mikrosekunde, `Math.hypot` wäre viel langsamer.
+        const away = Math.sqrt((spot.x - other.x) ** 2 + (spot.y - other.y) ** 2) - around;
         // Gleiche sollen weiter auseinander liegen als verschiedene.
         room = Math.min(room, other.kind === kind ? away * 0.5 : away);
       }
       if (room > most) [best, most] = [spot, room];
     }
-    pieces.push({
+    const piece: Piece = {
       kind,
       ...best,
       turn: random() * FULL_TURN,
       size: 1.1 + random() * 0.2,
       shape: i % SHAPES,
-    });
+    };
+    pieces.push(piece);
+    lying.push(piece);
   }
   return pieces;
 }
+
+/** Lücken zu suchen dauert, und jede Pizza wird oft gemalt. Der Schlüssel ist, was in welcher Folge liegt. */
+const known = new Map<string, readonly Piece[]>();
 
 function portionOf(kind: Exclude<Ingredient, 'cheese' | Scattered>, index: number): Piece[] {
   const random = seededRandom(index * 31 + 17);
@@ -146,12 +153,15 @@ function portionOf(kind: Exclude<Ingredient, 'cheese' | Scattered>, index: numbe
 export function spreadToppings(toppings: readonly Ingredient[]): Piece[][] {
   let index = 0;
   const scattered: Piece[] = [];
+  let key = '';
   return toppings.map((kind) => {
     if (kind === 'cheese') return [];
     if (!isScattered(kind)) return portionOf(kind, index++);
-    const pieces = scatter(kind, scattered);
+    key += `${kind} `;
+    const pieces = known.get(key) ?? scatter(kind, scattered);
+    known.set(key, pieces);
     scattered.push(...pieces);
-    return pieces;
+    return [...pieces];
   });
 }
 

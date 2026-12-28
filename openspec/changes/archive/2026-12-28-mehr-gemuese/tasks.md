@@ -16,4 +16,4 @@
 
 ## 4. Zusammenspiel
 
-- [ ] 4.1 `docs/spielidee.md` und `docs/stil.md` nachführen, in Handygröße und am Desktop ganze Bestellungen mit den neuen Zutaten durchspielen
+- [x] 4.1 `docs/spielidee.md` und `docs/stil.md` nachführen, in Handygröße und am Desktop ganze Bestellungen mit den neuen Zutaten durchspielen
