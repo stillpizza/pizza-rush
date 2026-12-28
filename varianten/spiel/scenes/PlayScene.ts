@@ -1,0 +1,324 @@
+import { Scene, Scenes, type GameObjects } from 'phaser';
+import { DOUBLE_TAP_MS } from '../core/doubleTap';
+import { positionOf, type Point } from '../core/flight';
+import { INGREDIENTS } from '../core/ingredients';
+import { signalOf, stageOf, type Signal } from '../core/oven';
+import { Round } from '../core/round';
+import { STATIONS, type Station } from '../core/stations';
+import { paintAhead } from '../images';
+import { Probe } from '../probe';
+import { music } from '../music';
+import { toField, useSharpCamera } from '../screen';
+import { speaker } from '../sound';
+import { CounterView } from './CounterView';
+import { CutView } from './CutView';
+import { FinishView } from './FinishView';
+import { showGameOver } from './gameOver';
+import { MoneyView } from './MoneyView';
+import { OvenView } from './OvenView';
+import { DOUGH, painter, SAUCED } from './PizzaPicture';
+import { PrepView } from './PrepView';
+import { NAV_TOP, StationNav } from './StationNav';
+import { Taps } from './Taps';
+import { HEADER_BOTTOM, TicketBar } from './TicketBar';
+import { TicketDetails } from './TicketDetails';
+
+/** Wer beim Spielende noch tippt oder wischt, soll das Ergebnis nicht wegtippen. */
+const RESTART_LOCK_MS = 1000;
+/** So lange darf je Bild an Bildern gemalt werden, die der Startbildschirm nicht mehr geschafft hat. */
+const PAINTING_MS = 3;
+/** So weit darf der zweite Tipp eines Doppeltipps neben dem ersten liegen. */
+const SAME_SPOT = 30;
+
+/** Was jede Station können muss. Nur die gewählte ist zu sehen. */
+interface StationView {
+  readonly layer: GameObjects.Layer;
+  /** Was ein Tipp an dieser Stelle bewirkt. */
+  tapAt(point: Point, time: number): (() => void) | null;
+  update(ms: number): void;
+}
+
+export class PlayScene extends Scene {
+  private round!: Round;
+  private probe!: Probe;
+  private counter!: CounterView;
+  private prep!: PrepView;
+  private cut!: CutView;
+  private oven!: OvenView;
+  private finish!: FinishView;
+  private views!: Record<Station, StationView>;
+  private nav!: StationNav;
+  private tickets!: TicketBar;
+  private details!: TicketDetails;
+  private money!: MoneyView;
+  private taps!: Taps;
+  /** Der letzte Tipp auf „Fertig“ beim Schneiden. Darunter liegen danach die Knöpfe der Stationen. */
+  private doneTap: { point: Point; time: number } | null = null;
+  /** Seit wann das Endbild steht. */
+  private overSince: number | null = null;
+  /** Die Schalter auf dem Endbild. */
+  private switched: (point: Point) => boolean = () => false;
+
+  constructor() {
+    super('play');
+  }
+
+  create(): void {
+    useSharpCamera(this.cameras.main);
+    this.round = new Round(Math.random, (cue, detail) => speaker.play(cue, detail));
+    this.probe = new Probe(this.round);
+    this.overSince = null;
+    this.doneTap = null;
+    this.switched = () => false;
+
+    this.taps = new Taps();
+    this.counter = new CounterView(this, this.round);
+    this.prep = new PrepView(this, this.round, {
+      broke: () => this.money.alarm(),
+      cut: () => this.startCutting(),
+    });
+    this.cut = new CutView(this, this.round);
+    this.oven = new OvenView(this, this.round);
+    this.finish = new FinishView(this, this.round);
+    this.views = {
+      counter: this.counter,
+      prep: this.prep,
+      oven: this.oven,
+      finish: this.finish,
+    };
+    this.details = new TicketDetails(this, this.round);
+    this.tickets = new TicketBar(this, this.round);
+    this.nav = new StationNav(this, this.round);
+    this.money = new MoneyView(this, this.round);
+    this.money.hide();
+    this.goTo('finish');
+    this.listen();
+    music.start();
+    document.documentElement.dataset.scene = 'play';
+  }
+
+  override update(_time: number, delta: number): void {
+    this.round.advance(delta);
+    this.probe.advance(delta);
+    for (const station of STATIONS) this.views[station].update(delta);
+    this.cut.update();
+    this.tickets.update();
+    this.details.update();
+    this.nav.update();
+    this.money.update();
+    // Bleibt so immer bereit, auch wenn gerade keine Pizza darauf wartet.
+    for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'ahead');
+    painter.advance();
+    paintAhead(this, PAINTING_MS);
+    if (this.round.over && this.overSince === null) {
+      this.overSince = this.time.now;
+      this.details.close();
+      music.stop();
+      this.switched = showGameOver(this, this.round.sold, RESTART_LOCK_MS);
+    }
+    this.report();
+  }
+
+  private goTo(station: Station): void {
+    this.round.goTo(station);
+    this.changeView();
+  }
+
+  private startCutting(): void {
+    this.round.startCutting();
+    this.changeView();
+  }
+
+  private changeView(): void {
+    const { station, cutting } = this.round;
+    // Was ein anderer Finger noch hält, bleibt nicht an der alten Station hängen.
+    this.releaseAll();
+    this.cut.leave();
+    this.cut.layer.setVisible(cutting);
+    for (const name of STATIONS) this.views[name].layer.setVisible(name === station && !cutting);
+  }
+
+  private releaseAll(): void {
+    this.prep.releaseAll();
+    this.cut.releaseAll();
+    this.finish.releaseAll();
+    this.taps.releaseAll();
+  }
+
+  /** Für Browser-Tests, siehe StartScene. */
+  private report(): void {
+    const { round } = this;
+    const { dough, oven, stock, board } = round;
+    const { cut, prep, finish } = this;
+    const slots = (signal: Signal) =>
+      oven.pizzas
+        .filter((pizza) => signalOf(pizza) === signal)
+        .map((pizza) => pizza.slot)
+        .join(' ');
+    const notice = round.station === 'finish' ? finish.notice : prep.notice;
+    Object.assign(document.documentElement.dataset, {
+      extras: board.current?.choice.join(' ') ?? '',
+      wanted: board.current?.ticket.customer.order.garnishes.join(' ') ?? '',
+      poured: JSON.stringify(board.current?.poured ?? {}),
+      station: round.station,
+      cutting: round.cutting,
+      badges: this.nav.badges,
+      tickets: this.tickets.key,
+      details: this.details.content,
+      waiting: round.queue.waiting.length,
+      people: this.counter.people,
+      offer: this.counter.offer,
+      accept: this.counter.accept.text,
+      bill: this.counter.bill,
+      flying: round.flying
+        .map((item) => {
+          const { x, y } = positionOf(item);
+          return `${item.id}:${item.kind}:${x.toFixed()}:${y.toFixed()}`;
+        })
+        .join(' '),
+      dough: dough.present ? dough.taps : '',
+      sauce: dough.present ? dough.sauced : '',
+      toppings: round.toppings.length,
+      stock: INGREDIENTS.map((kind) => `${kind}:${stock.count(kind)}`).join(' '),
+      step: prep.bench.position % 1 ? 'moving' : prep.bench.step,
+      choice: round.choice.join(' '),
+      signs: prep.bowls.signs,
+      counts: cut.countTexts,
+      kinds: [this.tickets, this.details, this.counter].map(({ kinds }) => kinds).join(' | '),
+      bake: `${prep.bakeButton.look}: ${prep.bakeButton.text}`,
+      more: prep.moreButton.look,
+      hint: round.cutting ? cut.text : notice.text,
+      flame: cut.signal ?? '',
+      oven: oven.pizzas
+        .map((pizza) => `${pizza.slot}:${pizza.ticket.number}:${stageOf(pizza)}`)
+        .join(' '),
+      lit: slots('go'),
+      late: slots('late'),
+      note: this.oven.notice.text,
+      board: board.pizzas
+        .map(({ ticket, stage, cuts, garnishes }) =>
+          [ticket.number, stage, cuts.length, garnishes.join('+')].join(':'),
+        )
+        .join(' '),
+      look: round.station === 'counter' ? '' : this[round.station].look,
+      pack: finish.packable ? 'on' : 'off',
+      marks: finish.marksVisible,
+      money: round.money,
+      change: this.money.change,
+      alarm: this.money.alarmed,
+      over: this.overSince === null ? '' : `sold:${round.sold}`,
+    });
+  }
+
+  private press(event: PointerEvent, point: Point): void {
+    const { details, round, taps } = this;
+    const station = this.nav.stationAt(point);
+    const ticket = this.tickets.ticketAt(point);
+    const opened = details.ticket;
+    details.close();
+    if (round.cutting && this.cut.isDoneButton(point)) {
+      // Erst das Loslassen zählt: Ein Wisch darf auch auf dem Knopf beginnen.
+      taps.press(event, point, () => {
+        this.doneTap = { point, time: event.timeStamp };
+        this.goTo('prep');
+      });
+    }
+    if (station) {
+      if (this.repeatsDone(event, point)) return;
+      this.goTo(station);
+      return;
+    }
+    if (ticket && ticket !== opened) {
+      taps.press(event, point, () => {
+        // Inzwischen kann ein anderer Finger diese Bestellung abkassiert haben.
+        if (round.rail.tickets.includes(ticket)) details.open(ticket);
+      });
+    }
+    // Wer Details schließt, will nicht zugleich etwas in der Station dahinter auslösen.
+    if (opened) return;
+    if (round.cutting) {
+      // Ein Wisch darf auch auf einem Zettel beginnen.
+      this.cut.press(event, point);
+      return;
+    }
+    // Auch durch die fertige Pizza: Der Rand mit den Markierungen liegt dicht unter den Zetteln.
+    if (point.y >= NAV_TOP || (point.y < HEADER_BOTTOM && round.station !== 'finish')) return;
+    const act = this.views[round.station].tapAt(point, event.timeStamp);
+    if (act) taps.press(event, point, act);
+    else if (round.station === 'prep') this.prep.press(event, point);
+    // Ein Schnitt darf auch auf „Einpacken“ beginnen.
+    if (round.station === 'finish') this.finish.press(event, point);
+  }
+
+  /** Wer „Fertig“ doppelt antippt, will nicht gleich weiter zur Station, die danach dort liegt. */
+  private repeatsDone({ timeStamp }: PointerEvent, { x, y }: Point): boolean {
+    const { doneTap } = this;
+    return (
+      doneTap !== null &&
+      timeStamp - doneTap.time <= DOUBLE_TAP_MS &&
+      Math.hypot(x - doneTap.point.x, y - doneTap.point.y) <= SAME_SPOT
+    );
+  }
+
+  /** Am Fenster statt am Canvas: So reißt das Wischen neben dem Spielfeld nicht ab. */
+  private listen(): void {
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const release = (event: PointerEvent) => {
+      // Nur ein echtes Loslassen zählt, ein Abbruch durch das System nicht.
+      const point = event.type === 'pointerup' ? toField(this.scale, event) : null;
+      this.taps.release(event.pointerId, point);
+      this.prep.release(event.pointerId, point);
+      this.cut.release(event.pointerId, point);
+      this.finish.release(event.pointerId, point);
+    };
+    const press = (event: PointerEvent) => {
+      const point = toField(this.scale, event);
+      if (this.round.over) {
+        if (!this.switched(point)) this.restart();
+        return;
+      }
+      // Ein neuer erster Finger heißt: Kein anderer liegt mehr auf, auch wenn sein Loslassen fehlt.
+      if (event.isPrimary) this.releaseAll();
+      this.press(event, point);
+    };
+    const move = (event: PointerEvent) => {
+      // Das Loslassen kann verloren gehen, etwa bei einem Fensterwechsel oder Anruf.
+      if (event.buttons === 0) return release(event);
+      const point = toField(this.scale, event);
+      this.taps.move(event.pointerId, point);
+      this.prep.move(event.pointerId, point);
+      this.cut.move(event.pointerId, point);
+      this.finish.move(event.pointerId, point);
+    };
+    window.addEventListener('pointerdown', press, { signal });
+    window.addEventListener('pointermove', move, { signal });
+    window.addEventListener('pointerup', release, { signal });
+    window.addEventListener('pointercancel', release, { signal });
+    window.addEventListener('keydown', (event) => !event.repeat && this.key(event.code), {
+      signal,
+    });
+    this.events.once(Scenes.Events.SHUTDOWN, () => listeners.abort());
+  }
+
+  private key(code: string): void {
+    if (this.round.over) {
+      if (code === 'Space') this.restart();
+      return;
+    }
+    const station = STATIONS[Number(/^(?:Digit|Numpad)([1-4])$/.exec(code)?.[1]) - 1];
+    if (station) {
+      this.details.close();
+      this.goTo(station);
+    }
+    const { station: current, cutting } = this.round;
+    if (code !== 'Space' || cutting) return;
+    if (current === 'prep') this.prep.bake();
+    if (current === 'finish') this.finish.pack();
+  }
+
+  private restart(): void {
+    if (this.overSince === null || this.time.now - this.overSince < RESTART_LOCK_MS) return;
+    this.scene.restart();
+  }
+}

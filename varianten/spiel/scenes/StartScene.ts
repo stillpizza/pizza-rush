@@ -1,0 +1,91 @@
+import { Scene, Scenes, type GameObjects } from 'phaser';
+import { audioOutput } from '../audioOutput';
+import type { Point } from '../core/flight';
+import { addImage, loadImages, paintAhead } from '../images';
+import { music } from '../music';
+import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
+import { t } from '../texts';
+import { addText, loadFonts, TEXT, TITLE_FONT } from './look';
+import { DOUGH, painter, SAUCED } from './PizzaPicture';
+import { createSoundSwitches } from './soundSwitches';
+
+/** Erlaubt der Browser den Ton doch sofort, soll der Hinweis zum Öffnen nicht erst aufblitzen. */
+const OPEN_HINT_DELAY_MS = 300;
+
+/** So lange darf dieser Bildschirm je Bild an den Bildern des Spiels malen. */
+const PAINTING_MS = 10;
+
+/** Browser geben den Ton erst nach einer Berührung frei. Damit Musik zu hören ist, öffnet die erste nur. */
+export class StartScene extends Scene {
+  private hint!: GameObjects.Text;
+  private opened = false;
+  private switched: (point: Point) => boolean = () => false;
+
+  constructor() {
+    super('start');
+  }
+
+  preload(): void {
+    loadImages(this);
+    loadFonts(this);
+  }
+
+  create(): void {
+    useSharpCamera(this.cameras.main);
+    addImage(this, 'start', WIDTH / 2, HEIGHT / 2);
+    // Leuchtschrift: innen hell, der Rand in der Farbe der Röhre.
+    addText(this, WIDTH / 2, 124, t('title'), 58, TEXT.light)
+      .setFontFamily(TITLE_FONT.fontFamily)
+      .setStroke('#ff2f7d', 9)
+      .setPadding(12, 10);
+    this.hint = addText(this, WIDTH / 2, 184, t('start.open'), 18, TEXT.yellow).setAlpha(0);
+    this.tweens.add({ targets: this.hint, alpha: 1, delay: OPEN_HINT_DELAY_MS, duration: 200 });
+    addText(this, WIDTH / 2, 645, `${t('start.version')} ${__VERSION__}`, 14, '#4a4d55');
+
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const start = () => (this.opened ? this.play() : this.open());
+    window.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (!this.switched(toField(this.scale, event))) start();
+      },
+      { signal },
+    );
+    window.addEventListener(
+      'keydown',
+      (event) => event.code === 'Space' && !event.repeat && start(),
+      { signal },
+    );
+    this.events.once(Scenes.Events.SHUTDOWN, () => listeners.abort());
+
+    // Browser-Tests lesen hier ab, welche Szene läuft, weil der Canvas selbst keine Struktur hat.
+    document.documentElement.dataset.scene = 'closed';
+    document.documentElement.dataset.version = __VERSION__;
+
+    // Der Kontext wartet noch, deshalb setzt die Musik mit der ersten Berührung ein.
+    music.start();
+    if (!audioOutput.blocked || !music.enabled) this.open();
+  }
+
+  override update(): void {
+    if (!this.opened && !audioOutput.blocked) this.open();
+    // Gemalte Bilder braucht erst das Spiel, sie entstehen hier nebenher.
+    if (!paintAhead(this, PAINTING_MS)) return;
+    // Was jede Pizza braucht, ist so schon gemalt, bevor es losgeht.
+    for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'now');
+    painter.advance();
+  }
+
+  private play(): void {
+    this.scene.start('play');
+  }
+
+  private open(): void {
+    this.opened = true;
+    this.tweens.killTweensOf(this.hint);
+    this.hint.setText(t('start.hint')).setAlpha(1);
+    this.switched = createSoundSwitches(this, WIDTH / 2, 598);
+    document.documentElement.dataset.scene = 'start';
+  }
+}

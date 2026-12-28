@@ -1,0 +1,183 @@
+import type { GameObjects, Scene } from 'phaser';
+import fredokaBold from '@fontsource/fredoka/files/fredoka-latin-700-normal.woff2?url';
+import fredoka from '@fontsource/fredoka/files/fredoka-latin-600-normal.woff2?url';
+import { INGREDIENTS, isGarnish, isSeasoning, type Garnish, type Ingredient } from '../core/ingredients';
+import type { Ticket } from '../core/tickets';
+import { addImage, addWideImage, type ImageName } from '../images';
+import { PIXELS } from '../screen';
+
+// Food Truck in New York, siehe docs/stil.md. Die Bilder selbst liegen in src/images/.
+
+/** Text ist mindestens doppelt so fein wie die Fläche, damit kleine Schrift klar bleibt. */
+const resolution = Math.max(2, PIXELS);
+export const FONT = { fontFamily: 'Fredoka, system-ui, sans-serif', resolution };
+export const TITLE_FONT = { ...FONT, fontFamily: '"Fredoka Bold", system-ui, sans-serif' };
+
+export function loadFonts(scene: Scene): void {
+  scene.load.font('Fredoka', fredoka, 'woff2');
+  scene.load.font('Fredoka Bold', fredokaBold, 'woff2');
+}
+
+export const TEXT = {
+  dark: '#1a1b20',
+  light: '#ffffff',
+  muted: '#6b7078',
+  yellow: '#ffd84a',
+  outline: '#141519',
+  /** Auf Papier. */
+  good: '#1d8a35',
+  bad: '#cf2222',
+  /** Auf dunklem Grund. */
+  goodLight: '#7be08a',
+  badLight: '#ff9a8c',
+};
+/** Wischspur und Treffer. */
+export const LIGHT = 0xffffff;
+export const YELLOW = 0xffc81e;
+export const MOLD_GREEN = 0xa4d92e;
+/** Zeitbalken und Tacho: gut, es wird Zeit, zu spät. */
+export const GREEN = 0x43b84c;
+export const ORANGE = 0xf59324;
+export const RED = 0xff3b30;
+export const EMPTY_GREY = 0xd3d8dc;
+
+const PULSE_MS = 800;
+/** Gleichmäßiges Pulsieren für den Alarm am Ofen, zwischen 0 und 1. */
+export const pulseAt = (time: number) => 0.5 + 0.5 * Math.sin((time / PULSE_MS) * 2 * Math.PI);
+
+/** Lässt einen roten Knopf wie ein Warnlicht heller und dunkler werden. */
+export function flash(button: GameObjects.Image | GameObjects.NineSlice, time: number): void {
+  const light = Math.round(255 * (0.68 + 0.32 * pulseAt(time)));
+  button.setTint((light << 16) | (light << 8) | light);
+}
+
+/** Hängt Bilder und Texte an die Ebene einer Station. Ausgeblendet kostet sie keine Bildrate. */
+export function onLayer(layer: GameObjects.Layer) {
+  return <T extends GameObjects.GameObject>(child: T): T => {
+    layer.add(child);
+    return child;
+  };
+}
+
+/** Text in der Schrift des Spiels, ohne weitere Angabe mittig auf dem Punkt. */
+export function addText(
+  scene: Scene,
+  x: number,
+  y: number,
+  text: string,
+  size: number,
+  color: string,
+  origin = 0.5,
+): GameObjects.Text {
+  return scene.add
+    .text(x, y, text, { ...FONT, fontSize: `${size}px`, color })
+    .setOrigin(origin, 0.5);
+}
+
+/**
+ * Eine Zutat, `size` Punkte breit. Sie sieht aus wie das, wonach der Spieler gerade greift: beim
+ * Schneiden ganz wie im Flug, sonst geschnitten wie in der Schale. Extras gibt es nur in einer Form.
+ */
+export function addKind(
+  scene: Scene,
+  kind: Ingredient | Garnish,
+  { x, y, size, whole = false }: { x: number; y: number; size: number; whole?: boolean },
+): GameObjects.Image {
+  // Flaschen sind schmal und dürfen dafür höher sein.
+  if (isSeasoning(kind)) return addImage(scene, kind, x, y, (size * 1.3) / 84);
+  if (isGarnish(kind)) return addImage(scene, kind, x, y, size / 40);
+  return whole
+    ? addImage(scene, kind, x, y, size / 72)
+    : addImage(scene, `cut-${kind}`, x, y, size / 36);
+}
+
+/** Welche Zutaten dort zu sehen sind, für Browser-Tests, etwa „cut-tomato cheese“. */
+export function kindsIn(root: GameObjects.Container): string {
+  const names = (parts: GameObjects.GameObject[]): string[] =>
+    parts.flatMap((part) => {
+      if ('list' in part) return names(part.list as GameObjects.GameObject[]);
+      const name = 'texture' in part ? (part.texture as { key: string }).key : '';
+      return (INGREDIENTS as readonly string[]).includes(name.replace('cut-', '')) ? [name] : [];
+    });
+  return names(root.list).join(' ');
+}
+
+/** Die runde Nummer einer Bestellung. Überall gleich, damit man sie wiedererkennt. */
+export function addNumber(
+  scene: Scene,
+  { number, color }: Ticket,
+  x: number,
+  y: number,
+  size: number,
+): GameObjects.GameObject[] {
+  // Mehr Ziffern werden schmaler, damit sie im Kreis bleiben.
+  const font = size * [0.66, 0.66, 0.55, 0.42][Math.min(3, String(number).length)]!;
+  return [
+    addImage(scene, `number-${color}`, x, y, size / 46),
+    addText(scene, x, y - size * 0.02, String(number), font, TEXT.light),
+  ];
+}
+
+const BUTTON = { height: 51, corner: 16 };
+
+export type ButtonLook = 'yellow' | 'green' | 'red' | 'light' | 'off';
+
+/** Ein Knopf mit Text. Ist gerade nichts zu tun, ist er blass. */
+export class Button {
+  readonly root: GameObjects.Container;
+  /** Was auf dem Knopf steht, ohne Knopf leer. */
+  text = '';
+  look: ButtonLook = 'off';
+  private readonly paper: GameObjects.NineSlice;
+  private readonly label: GameObjects.Text;
+
+  constructor(
+    scene: Scene,
+    private readonly x: number,
+    private readonly y: number,
+    private readonly width: number,
+  ) {
+    const { height, corner } = BUTTON;
+    this.paper = addWideImage(scene, 'button-off', { x: 0, y: 1.5, width, height, corner });
+    // Ein langer Text bekommt zwei Zeilen, bevor er zu klein wird.
+    this.label = addText(scene, 0, 0, '', 18, TEXT.muted)
+      .setAlign('center')
+      .setWordWrapWidth((width - 24) * 1.2);
+    this.root = scene.add.container(x, y, [this.paper, this.label]).setVisible(false);
+  }
+
+  show(look: ButtonLook, text: string): void {
+    if (look === this.look && text === this.text) return;
+    this.look = look;
+    this.text = text;
+    this.paper.setTexture(`button-${look}` satisfies ImageName).clearTint();
+    const color = {
+      yellow: TEXT.dark,
+      green: TEXT.light,
+      red: TEXT.light,
+      light: TEXT.dark,
+      off: TEXT.muted,
+    }[look];
+    this.label.setText(text).setColor(color).setScale(1);
+    this.label.setScale(Math.min(1, (this.width - 24) / this.label.width));
+    this.root.setVisible(true);
+  }
+
+  /** Lässt ihn wie ein Warnlicht pulsieren, bis er wieder anders aussieht. */
+  flash(time: number): void {
+    flash(this.paper, time);
+  }
+
+  hide(): void {
+    this.text = '';
+    this.root.setVisible(false);
+  }
+
+  contains(x: number, y: number): boolean {
+    return (
+      this.root.visible &&
+      Math.abs(x - this.x) <= this.width / 2 &&
+      Math.abs(y - this.y) <= BUTTON.height / 2
+    );
+  }
+}
