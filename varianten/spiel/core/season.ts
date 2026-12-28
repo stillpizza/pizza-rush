@@ -1,6 +1,6 @@
 import type { Point } from './flight';
-import type { Seasoning } from './ingredients';
-import { isOil } from './ingredients';
+import { isOil, isSprig, type Garnish, type Sprig } from './ingredients';
+import { SHAPES, type Piece } from './spread';
 
 /** Ein Tropfen Öl oder ein Krümel, gemessen ab der Mitte der Pizza. */
 export interface Drop extends Point {
@@ -16,29 +16,34 @@ export interface Drop extends Point {
 
 export interface Splash {
   readonly id: number;
-  readonly kind: Seasoning;
+  readonly kind: Garnish;
   readonly drops: Drop[];
+  /** Blätter und Hobel. */
+  readonly pieces: Piece[];
   /** Ab dann gehört er ins gemalte Bild. */
   settled: boolean;
 }
 
 /** So weit reicht eine Portion beim Ziehen, in Punkten. */
 export const PORTION = 600;
-/** So viele Spritzer oder Prisen ergeben eine Portion. */
-export const BURSTS = 4;
 const REACH = 137;
 const STEP = 3.5;
 const CRUMBS = 250;
+/** So viele Blätter oder Hobel hat eine Portion. */
+const PIECES: Record<Sprig, number> = { basil: 9, rocket: 12, parmesan: 15 };
+/** Blätter hängen nicht über den Rand. */
+const INNER = 108;
 
 let ids = 0;
 const random = Math.random;
 const around = (spread: number) => (random() + random() + random() - 1.5) * 1.4 * spread;
 const isOn = ({ x, y }: Point) => Math.hypot(x, y) <= REACH;
 
-export const newSplash = (kind: Seasoning): Splash => ({
+export const newSplash = (kind: Garnish): Splash => ({
   id: ids++,
   kind,
   drops: [],
+  pieces: [],
   settled: false,
 });
 
@@ -48,11 +53,12 @@ export class Pour {
   length = 0;
   private last: (Point & { size: number }) | null = null;
   private crumbs = 0;
+  private leaves = 0.55;
   private readonly phase = random() * 9;
 
   /** @param portion so lang ist der Weg, über den sich eine Portion verteilt */
   constructor(
-    private readonly kind: Seasoning,
+    private readonly kind: Garnish,
     private readonly portion = PORTION,
   ) {
     this.splash = newSplash(kind);
@@ -80,7 +86,10 @@ export class Pour {
       if (!isOn({ x, y })) return this.lift();
       this.length += STEP;
       const size = (3.1 + 1 * Math.sin(this.length / 15 + this.phase) + random() * 0.4) * thick;
-      if (isOil(this.kind)) this.oil({ x, y, size });
+      if (isSprig(this.kind)) {
+        this.leaves += (PIECES[this.kind] / this.portion) * STEP;
+        for (; this.leaves >= 1; this.leaves--) this.leaf(this.kind, { x, y });
+      } else if (isOil(this.kind)) this.oil({ x, y, size });
       else {
         this.crumbs += (CRUMBS / this.portion) * STEP;
         for (; this.crumbs >= 1; this.crumbs--) this.crumb({ x, y }, 15);
@@ -99,6 +108,13 @@ export class Pour {
     if (random() < (this.kind === 'garlic-oil' ? 0.3 : 0.22)) this.crumb(at, 3.6);
   }
 
+  private leaf(kind: Sprig, at: Point): void {
+    const { pieces } = this.splash;
+    const [x, y] = [at.x + around(9), at.y + around(9)];
+    const inside = Math.min(1, INNER / Math.max(1, Math.hypot(x, y)));
+    pieces.push({ kind, x: x * inside, y: y * inside, turn: random() * 6.3, size: 0.92 + random() * 0.2, shape: pieces.length % SHAPES });
+  }
+
   private crumb({ x, y }: Point, spread: number): void {
     pushCrumb(this.splash, x + around(spread), y + around(spread));
   }
@@ -113,44 +129,6 @@ function pushCrumb(splash: Splash, x: number, y: number): void {
   const size = splash.kind === 'chili' ? 1.7 + random() * 1.6 : 1.5 + random() * 1.2;
   splash.drops.push({ x, y, size, turn: random() * 6.3, tone: random(), bit: true });
 }
-
-/** Ein Spritzer Öl oder eine Prise Gewürz auf diese Stelle. */
-export function burst(kind: Seasoning, at: Point): Splash {
-  const splash = newSplash(kind);
-  if (!isOil(kind)) {
-    for (let i = 0; i < CRUMBS / BURSTS; i++) {
-      const [angle, away] = [random() * 6.3, Math.pow(random(), 0.7) * 40];
-      pushCrumb(splash, at.x + Math.cos(angle) * away, at.y + Math.sin(angle) * away);
-    }
-    return splash;
-  }
-  // Ein kurzer Schlenker aus der Flasche, daneben ein paar Tropfen.
-  const pour = new Pour(kind);
-  const turn = -0.5 + (random() - 0.5) * 1.1;
-  for (let i = 0; i <= 40; i++) {
-    const along = (i / 40 - 0.5) * 74;
-    const side = Math.sin((i / 40) * Math.PI * 3) * 15;
-    pour.to(
-      { x: at.x + Math.cos(turn) * along - Math.sin(turn) * side, y: at.y + Math.sin(turn) * along + Math.cos(turn) * side },
-      0.2,
-    );
-  }
-  splash.drops.push(...pour.splash.drops);
-  for (let i = 0; i < 9; i++) {
-    const [angle, away] = [i * 2.4 + random(), 24 + random() * 20];
-    const [x, y] = [at.x + Math.cos(angle) * away, at.y + Math.sin(angle) * away];
-    if (isOn({ x, y })) splash.drops.push({ x, y, size: 1.2 + random() * 1.6, turn: 0, tone: random(), bit: false });
-  }
-  return splash;
-}
-
-/** Wo die Spritzer landen, wenn alles von selbst geht. */
-export const SPOTS: readonly Point[] = [
-  { x: -46, y: -44 },
-  { x: 50, y: -34 },
-  { x: -40, y: 48 },
-  { x: 52, y: 50 },
-];
 
 const ZIGZAG: readonly Point[] = [
   { x: -62, y: -84 },

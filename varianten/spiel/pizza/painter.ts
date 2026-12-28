@@ -1,4 +1,3 @@
-import { isSprig } from '../core/ingredients';
 import { release, toCanvas, type Picture } from './canvas';
 import { paintPizza, type Recipe } from './paint';
 import { createGround, FIELD, type Ground, type Steps } from './relief';
@@ -22,8 +21,8 @@ interface Job {
 }
 
 /** Gleiche Pizzen haben denselben Schlüssel und sehen gleich aus. */
-export const keyOf = ({ stage, sauced, toppings, cuts = [], garnishes = [], splashes = [] }: Recipe): string =>
-  [stage, sauced ? 'sauce' : 'dough', toppings.join('+'), cuts.join('+'), garnishes.filter(isSprig).join('+'), splashes.map(({ id }) => id).join('+')].join(
+export const keyOf = ({ stage, sauced, toppings, cuts = [], splashes = [] }: Recipe): string =>
+  [stage, sauced ? 'sauce' : 'dough', toppings.join('+'), cuts.join('+'), splashes.map(({ id }) => id).join('+')].join(
     '|',
   );
 

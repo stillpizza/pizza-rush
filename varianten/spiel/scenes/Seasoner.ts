@@ -1,21 +1,20 @@
 import type { GameObjects, Scene } from 'phaser';
 import { DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
-import { isOil, type Seasoning } from '../core/ingredients';
+import { isOil, isSeasoning, isSprig, type Garnish, type Seasoning } from '../core/ingredients';
 import type { Round } from '../core/round';
-import { BURSTS, burst, PORTION, Pour, SPOTS, wander, type Drop, type Splash } from '../core/season';
+import { PORTION, Pour, wander, type Drop, type Splash } from '../core/season';
+import type { Piece } from '../core/spread';
 import type { Ticket } from '../core/tickets';
 import { addImage } from '../images';
 import { createCanvas, release } from '../pizza/canvas';
 import { FIELD } from '../pizza/relief';
 import { bitColor, drawDrop, type SeasonPens } from '../pizza/season';
+import { PIXELS } from '../screen';
 import { speaker } from '../sound';
 import { type onLayer } from './look';
 import type { Notice } from './Notice';
 import type { PizzaPicture } from './PizzaPicture';
-
-/** a: über die Pizza ziehen, b: loslassen und der Rest geht von selbst, c: tippen. */
-export const MODE = (document.documentElement.dataset.variante ?? 'a') as 'a' | 'b' | 'c';
 
 const HELD = 1.22;
 const TILT = -40;
@@ -24,12 +23,13 @@ const TIP = { x: -36, y: -33 };
 const SHARP = 2;
 const FLY_MS = 110;
 const WANDER_MS = 640;
-const BURST_GAP_MS = 120;
 /** So oft klingt es, solange etwas herauskommt. */
-const SOUND_GAP_MS = { oil: 150, spice: 105 };
+const SOUND_GAP_MS = { oil: 150, spice: 105, leaf: 170 };
+/** Blätter und Hobel hält die Hand als kleines Büschel, dort, wo sie herausfallen. */
+const BUNCH = { x: -20, y: -18, scale: 1.55 };
 
 interface Hand {
-  kind: Seasoning;
+  kind: Garnish;
   press: Press;
   view: GameObjects.Image;
   at: Point;
@@ -41,7 +41,7 @@ interface Hand {
 }
 
 interface Auto {
-  kind: Seasoning;
+  kind: Garnish;
   ticket: Ticket;
   view: GameObjects.Image;
   points: readonly Point[];
@@ -59,6 +59,7 @@ class Live {
   private readonly refresh: () => void;
   private dirty = false;
   private shown = 0;
+  private fallen = 0;
 
   constructor(
     private readonly scene: Scene,
@@ -89,7 +90,9 @@ class Live {
   /** Bringt alles Neue auf die Pizza. Krümel fallen ein Stück, Öl fließt sofort. */
   add(tip: Point): void {
     const { splash } = this;
-    const { kind, drops } = splash;
+    const { kind, drops, pieces } = splash;
+    for (; this.fallen < pieces.length; this.fallen++) this.drop(pieces[this.fallen]!, tip);
+    if (!isSeasoning(kind)) return;
     for (; this.shown < drops.length; this.shown++) {
       const drop = drops[this.shown]!;
       if (isOil(kind)) this.stamp(drop);
@@ -110,14 +113,22 @@ class Live {
     this.refresh();
   }
 
+  /** Ein Blatt segelt auf seinen Platz. */
+  private drop({ kind, shape, x, y, turn, size }: Piece, tip: Point): void {
+    const { scene, picture, splash } = this;
+    const leaf = addImage(scene, `piece-${kind}-${shape}`, tip.x, tip.y, size * 1.35).setRotation(turn - 0.9);
+    picture.add([leaf], ({ splashes = [] }) => splashes.includes(splash));
+    scene.tweens.add({ targets: leaf, x, y, rotation: turn, scale: size / PIXELS, duration: 210, ease: 'Quad.easeIn' });
+  }
+
   private stamp(drop: Drop): void {
-    drawDrop(this.pens, this.splash.kind, drop, true);
+    if (isSeasoning(this.splash.kind)) drawDrop(this.pens, this.splash.kind, drop, true);
     this.dirty = true;
   }
 
   private fall(drop: Drop, tip: Point): void {
     const { scene, picture, splash } = this;
-    const color = parseInt(bitColor(splash.kind, drop).slice(1), 16);
+    const color = parseInt(bitColor(splash.kind as Seasoning, drop).slice(1), 16);
     const root = picture.root;
     const crumb = scene.add
       .rectangle(tip.x + (drop.x - tip.x) * 0.35, tip.y + (drop.y - tip.y) * 0.35 - 12, drop.size * 2.4, drop.size * 1.4, color)
@@ -139,19 +150,17 @@ class Live {
   }
 }
 
-/** Öle und Gewürze an der Station Fertig, in drei Handgriffen zum Vergleichen. */
+/** Alle Extras an der Station Fertig, mit demselben Handgriff. */
 export class Seasoner {
   /** In der Hand, der Platz auf dem Tresen ist so lange leer. */
-  readonly away = new Set<Seasoning>();
-  selected: Seasoning | null = null;
+  readonly away = new Set<Garnish>();
   private readonly hands = new Map<number, Hand>();
-  private readonly doubleTap = new DoubleTap<Seasoning>();
+  private readonly doubleTap = new DoubleTap<Garnish>();
   private autos: Auto[] = [];
   private lives: Live[] = [];
   private bursts: { at: number; run: () => void }[] = [];
   private clock = 0;
   private lastSound = -Infinity;
-  private hints = 0;
 
   constructor(
     private readonly scene: Scene,
@@ -160,10 +169,10 @@ export class Seasoner {
     private readonly notice: Notice,
     private readonly center: Point,
     private readonly picture: () => PizzaPicture | null,
-    private readonly homeOf: (kind: Seasoning) => Point | null,
+    private readonly homeOf: (kind: Garnish) => Point | null,
   ) {}
 
-  press(pointer: number, kind: Seasoning, at: Point, time: number): void {
+  press(pointer: number, kind: Garnish, at: Point, time: number): void {
     const { current } = this.round.board;
     if (!current || this.away.has(kind)) return;
     if (current.garnishes.includes(kind)) return this.notice.show('Ist schon drauf', { x: this.center.x, y: 215 });
@@ -172,14 +181,6 @@ export class Seasoner {
     this.hands.set(pointer, {
       kind, view, at, time, press: new Press(at, time), pour: null, live: null, flowing: false, tilted: false,
     });
-  }
-
-  /** Ist eine Flasche ausgewählt, gehört ein Tipp auf die Pizza ihr. */
-  tapPizza(at: Point): boolean {
-    const { selected, round } = this;
-    if (MODE !== 'c' || !selected || !round.board.current) return false;
-    this.squirt(selected, { x: at.x - this.center.x, y: at.y - this.center.y });
-    return true;
   }
 
   move(pointer: number, at: Point, time: number): void {
@@ -192,8 +193,8 @@ export class Seasoner {
     hand.time = time;
     if (hand.press.isTap) return;
     this.away.add(hand.kind);
-    hand.view.setVisible(true).setPosition(at.x, at.y);
-    if (MODE === 'a') this.flow(hand, speed);
+    this.place(hand.view.setVisible(true), hand.kind, at);
+    this.flow(hand, speed);
   }
 
   release(pointer: number, point: Point | null, time: number): void {
@@ -206,22 +207,9 @@ export class Seasoner {
     if (point && press.isTap) {
       const twice = this.doubleTap.tap(kind, press.time);
       if (twice) {
-        this.selected = null;
         view.destroy();
-        if (MODE === 'c') this.squirtAll(kind);
-        else this.start(kind, this.homeOf(kind) ?? point);
+        this.start(kind, this.homeOf(kind) ?? point);
         return;
-      }
-      if (MODE === 'c') this.select(this.selected === kind ? null : kind);
-    } else if (point && this.isOverPizza(point)) {
-      if (MODE === 'b') {
-        view.destroy();
-        this.start(kind, point);
-        return;
-      }
-      if (MODE === 'c') {
-        this.select(kind);
-        this.squirt(kind, this.landing(point));
       }
     }
     this.putBack(kind, view);
@@ -239,7 +227,6 @@ export class Seasoner {
     this.autos = [];
     this.bursts = [];
     this.lives = [];
-    this.selected = null;
   }
 
   update(ms: number): void {
@@ -251,22 +238,13 @@ export class Seasoner {
     for (const live of this.lives) live.update();
   }
 
-  private select(kind: Seasoning | null): void {
-    this.selected = kind;
-    if (kind && this.hints++ < 2) this.notice.show('Auf die Pizza tippen', { x: this.center.x, y: 215 });
-  }
-
   private landing({ x, y }: Point): Point {
     return { x: x + TIP.x - this.center.x, y: y + TIP.y - this.center.y };
   }
 
-  private isOverPizza({ x, y }: Point): boolean {
-    return Math.hypot(x - this.center.x, y - this.center.y) <= 166;
-  }
-
-  private take(kind: Seasoning, { x, y }: Point): GameObjects.Image {
+  private take(kind: Garnish, { x, y }: Point): GameObjects.Image {
     this.away.add(kind);
-    return this.own(addImage(this.scene, kind, x, y, HELD).setDepth(6));
+    return this.own(addImage(this.scene, kind, x, y, isSprig(kind) ? BUNCH.scale : HELD).setDepth(6));
   }
 
   private live(splash: Splash): Live {
@@ -275,14 +253,14 @@ export class Seasoner {
     return live;
   }
 
-  /** a: Öl und Gewürz folgen dem Finger. */
+  /** Öl, Gewürz, Blätter und Hobel folgen dem Finger. */
   private flow(hand: Hand, speed: number): void {
     const { kind, view, at } = hand;
     const tip = this.landing(at);
     const near = Math.hypot(tip.x, tip.y) <= 150;
     if (near !== hand.tilted) {
       hand.tilted = near;
-      this.scene.tweens.add({ targets: view, angle: near ? TILT : 0, duration: 90 });
+      if (!isSprig(kind)) this.scene.tweens.add({ targets: view, angle: near ? TILT : 0, duration: 90 });
     }
     if (!near) {
       hand.pour?.lift();
@@ -311,8 +289,7 @@ export class Seasoner {
   private hold(hand: Hand, ms: number): void {
     const { view, at, pour, kind } = hand;
     if (!pour || !hand.tilted) return;
-    const shake = isOil(kind) ? 0 : Math.sin(this.clock / 14) * 5;
-    view.setPosition(at.x + shake * 0.64, at.y + shake * 0.77);
+    this.place(view, kind, at, true);
     if (!hand.flowing) {
       const angle = this.clock / 60;
       const way = ms * 0.12;
@@ -323,14 +300,14 @@ export class Seasoner {
   }
 
   private settle({ pour }: { pour: Pour | null }): void {
-    if (!pour || !pour.splash.drops.length) return;
+    if (!pour || !(pour.splash.drops.length + pour.splash.pieces.length)) return;
     this.round.board.addSplash(pour.splash);
     // Bis die letzten Krümel gelandet sind.
     this.bursts.push({ at: this.clock + 200, run: () => (pour.splash.settled = true) });
   }
 
-  /** b und Doppeltipp: Die Flasche fährt selbst in Schlangenlinien über die Pizza. */
-  private start(kind: Seasoning, from: Point): void {
+  /** Doppeltipp: Die Hand fährt selbst in Schlangenlinien über die Pizza. */
+  private start(kind: Garnish, from: Point): void {
     const { current } = this.round.board;
     if (!current) return;
     const { points, length } = wander();
@@ -340,7 +317,7 @@ export class Seasoner {
       targets: view,
       x: this.center.x + first.x - TIP.x,
       y: this.center.y + first.y - TIP.y,
-      angle: TILT,
+      angle: isSprig(kind) ? 0 : TILT,
       duration: FLY_MS,
     });
     const pour = new Pour(kind, length);
@@ -361,65 +338,32 @@ export class Seasoner {
     const tip = points[Math.floor(to!)]!;
     live.add(tip);
     this.sound(kind);
-    const shake = isOil(kind) ? 0 : Math.sin(this.clock / 14) * 5;
-    view.setPosition(this.center.x + tip.x - TIP.x + shake * 0.64, this.center.y + tip.y - TIP.y + shake * 0.77);
+    this.place(view, kind, { x: this.center.x + tip.x - TIP.x, y: this.center.y + tip.y - TIP.y }, true);
     if (auto.elapsed < WANDER_MS) return;
     this.autos = this.autos.filter((other) => other !== auto);
     this.bursts.push({ at: this.clock + 200, run: () => (pour.splash.settled = true) });
     this.putBack(kind, view);
   }
 
-  /** c: ein Spritzer oder eine Prise genau dorthin. */
-  private squirt(kind: Seasoning, at: Point): void {
-    const { board } = this.round;
-    if (!board.current || board.current.garnishes.includes(kind)) return;
-    const splash = burst(kind, at);
-    const live = this.live(splash);
-    const view = this.own(
-      addImage(this.scene, kind, this.center.x + at.x - TIP.x + 8, this.center.y + at.y - TIP.y + 8, HELD)
-        .setDepth(6)
-        .setAngle(TILT),
-    );
-    this.scene.tweens.add({
-      targets: view,
-      x: view.x - 10,
-      y: view.y - 10,
-      duration: 60,
-      yoyo: true,
-      onComplete: () => {
-        this.scene.tweens.add({ targets: view, alpha: 0, duration: 120, onComplete: () => view.destroy() });
-      },
-    });
-    live.add(at);
-    speaker.play(isOil(kind) ? 'squirt' : 'shake');
-    board.addSplash(splash);
-    this.bursts.push({ at: this.clock + 220, run: () => (splash.settled = true) });
-    if (board.pour(kind, 1 / BURSTS) < 1) return;
-    this.selected = null;
-    this.complete(kind);
-  }
-
-  private squirtAll(kind: Seasoning): void {
-    const { current } = this.round.board;
-    if (!current) return;
-    const left = Math.round((1 - (current.poured[kind] ?? 0)) * BURSTS);
-    SPOTS.slice(BURSTS - left).forEach((spot, i) => {
-      this.bursts.push({ at: this.clock + i * BURST_GAP_MS, run: () => this.squirt(kind, spot) });
-    });
-  }
-
-  private complete(kind: Seasoning): void {
+  private complete(kind: Garnish): void {
     this.round.garnish(kind);
   }
 
-  private sound(kind: Seasoning): void {
-    const gap = isOil(kind) ? SOUND_GAP_MS.oil : SOUND_GAP_MS.spice;
+  private sound(kind: Garnish): void {
+    const gap = isSprig(kind) ? SOUND_GAP_MS.leaf : isOil(kind) ? SOUND_GAP_MS.oil : SOUND_GAP_MS.spice;
     if (this.clock - this.lastSound < gap) return;
     this.lastSound = this.clock;
-    speaker.play(isOil(kind) ? 'oil' : 'shake');
+    speaker.play(isSprig(kind) ? 'garnish' : isOil(kind) ? 'oil' : 'shake');
   }
 
-  private putBack(kind: Seasoning, view: GameObjects.Image): void {
+  /** Beim Streuen wackelt die Hand. */
+  private place(view: GameObjects.Image, kind: Garnish, { x, y }: Point, busy = false): void {
+    const shake = busy && !isOil(kind) ? Math.sin(this.clock / 14) * (isSprig(kind) ? 3 : 5) : 0;
+    const off = isSprig(kind) ? BUNCH : { x: 0, y: 0 };
+    view.setPosition(x + off.x + shake * 0.64, y + off.y + shake * 0.77);
+  }
+
+  private putBack(kind: Garnish, view: GameObjects.Image): void {
     const home = this.homeOf(kind);
     if (!view.visible || !home) {
       view.destroy();
@@ -437,7 +381,7 @@ export class Seasoner {
       onComplete: () => {
         view.destroy();
         this.away.delete(kind);
-        speaker.play('glass');
+        if (!isSprig(kind)) speaker.play('glass');
       },
     });
   }

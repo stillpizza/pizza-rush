@@ -1,6 +1,6 @@
 import { INGREDIENTS, SPRIGS as GARNISHES, type Ingredient, type Sprig as Garnish } from '../core/ingredients';
 import { seededRandom } from '../core/random';
-import { SHAPES, type Piece, type PieceKind, type Shred } from '../core/spread';
+import { SHAPES, spreadGarnishes, type Piece, type PieceKind, type Shred } from '../core/spread';
 import { BOWL_SIZE, START_PORTIONS } from '../core/stock';
 import {
   castShadow,
@@ -174,7 +174,7 @@ const SPRIGS: Record<Garnish, readonly Piece[]> = {
 const IN_GARNISH_BOWL: Record<Garnish, number> = { basil: 16, rocket: 20, parmesan: 32 };
 
 const PLAIN: Recipe = { stage: 'raw', sauced: true, toppings: ['tomato', 'mushroom'] };
-const READY: Recipe = { ...PLAIN, stage: 'classic', cuts: [30, 90, 150], garnishes: ['basil'] };
+const READY: Recipe = { ...PLAIN, stage: 'classic', cuts: [30, 90, 150], splashes: [{ id: -1, kind: 'basil', drops: [], pieces: spreadGarnishes(['basil'])[0]!, settled: true }] };
 
 /**
  * Alle kleinen Bilder, noch ungemalt. Vorne steht, was der Tresen gleich zeigt, dann in der Reihenfolge,

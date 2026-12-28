@@ -11,10 +11,10 @@ import {
 } from '../core/board';
 import { DOUBLE_TAP_MS, DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
-import { isSeasoning, type Garnish, type Seasoning, type Sprig } from '../core/ingredients';
+import { isSeasoning, isSprig, type Garnish } from '../core/ingredients';
 import type { Round } from '../core/round';
 import type { Ticket } from '../core/tickets';
-import { CRUST_RADIUS, spreadGarnishes } from '../core/spread';
+import { CRUST_RADIUS } from '../core/spread';
 import { addImage, type ImageName } from '../images';
 import type { Recipe } from '../pizza/paint';
 import { FIELD } from '../pizza/relief';
@@ -39,15 +39,10 @@ const NOTICE = { x: PIZZA.x, y: 215 };
 const BOWL = { x: 42, step: 76, y: 495, width: 76, height: 92 };
 const PACK = { x: 311, y: 495, width: 154, height: 94 };
 
-const GLIDE_MS = 150;
-
 /** Mitte des Rads im Bild des Pizzarollers, von der Bildmitte aus gemessen. */
 const WHEEL = 8.25;
 
-type Grip = { press: Press } & (
-  | { kind: 'swipe'; swipe: Swipe; ticket: Ticket | null }
-  | { kind: Sprig; view: GameObjects.Image }
-);
+type Grip = { press: Press; kind: 'swipe'; swipe: Swipe; ticket: Ticket | null };
 
 interface PizzaOnBoard {
   ticket: Ticket;
@@ -90,11 +85,11 @@ export class FinishView {
   private readonly own: ReturnType<typeof onLayer>;
   private readonly trails: Trails;
   private readonly grips = new Map<number, Grip>();
-  private readonly doubleTap = new DoubleTap<Garnish | Ticket>();
+  private readonly doubleTap = new DoubleTap<Ticket>();
   private pizza: PizzaOnBoard | null = null;
   private readonly seasoner: Seasoner;
   private choice: readonly Garnish[] = [];
-  private slots: { kind: Garnish; parts: GameObjects.GameObject[]; bottle?: GameObjects.Image; glow?: GameObjects.Graphics; bar?: GameObjects.Rectangle }[] = [];
+  private slots: { kind: Garnish; parts: GameObjects.GameObject[]; bottle?: GameObjects.Image; bar: GameObjects.Rectangle }[] = [];
   private readonly marks: GameObjects.Graphics;
   private readonly wheel: GameObjects.Image;
   /** Wofür die Markierungen gezeichnet sind. Null heißt: neu zeichnen. */
@@ -139,25 +134,22 @@ export class FinishView {
         const x = BOWL.x + i * BOWL.step;
         const label = addText(scene, x, BOWL.y + 30, t(`garnish.${kind}`), 12.5, TEXT.light);
         label.setScale(Math.min(1, 63 / label.width));
-        if (!isSeasoning(kind)) {
-          return { kind, parts: [addImage(scene, 'bowl-garnish', x, BOWL.y), addImage(scene, `heap-${kind}`, x, BOWL.y - 9.5), label].map((part) => own(part.setDepth(2))) };
-        }
-        const glow = scene.add.graphics().setVisible(false);
-        glow.lineStyle(4, YELLOW).strokeRoundedRect(x - 35, BOWL.y - 63, 70, 84, 14).fillStyle(YELLOW, 0.3).fillRoundedRect(x - 35, BOWL.y - 63, 70, 84, 14);
-        const bottle = addImage(scene, kind, x, BOTTLE.y, BOTTLE.scale);
         const bar = scene.add.rectangle(x - 28, BOWL.y + 39.5, 56, 3, YELLOW).setOrigin(0, 0.5);
-        const parts = [addImage(scene, 'stand', x, BOWL.y), glow, bottle, addImage(scene, 'plate', x, BOWL.y + 31), bar, label].map((part) => own(part.setDepth(2)));
-        return { kind, parts, bottle, glow, bar };
+        if (!isSeasoning(kind)) {
+          const heap = addImage(scene, `heap-${kind}`, x, BOWL.y - 9.5);
+          const parts = [addImage(scene, 'bowl-garnish', x, BOWL.y), heap, bar, label].map((part) => own(part.setDepth(2)));
+          return { kind, parts, bottle: heap, bar };
+        }
+        const bottle = addImage(scene, kind, x, BOTTLE.y, BOTTLE.scale);
+        const parts = [addImage(scene, 'stand', x, BOWL.y), bottle, addImage(scene, 'plate', x, BOWL.y + 31), bar, label].map((part) => own(part.setDepth(2)));
+        return { kind, parts, bottle, bar };
       });
     }
-    for (const { kind, bottle, glow, bar } of this.slots) {
-      if (!bottle) continue;
+    for (const { kind, bottle, bar } of this.slots) {
       const done = current!.garnishes.includes(kind);
-      const chosen = seasoner.selected === kind;
-      bottle.setVisible(!seasoner.away.has(kind as Seasoning)).setAlpha(done ? 0.4 : 1).setY(BOTTLE.y - (chosen ? 7 : 0));
-      glow!.setVisible(chosen);
-      const share = done ? 1 : (current!.poured[kind as Seasoning] ?? 0);
-      bar!.setVisible(share > 0).setScale(share, 1);
+      bottle!.setVisible(isSprig(kind) || !seasoner.away.has(kind)).setAlpha(done ? 0.4 : 1);
+      const share = done ? 1 : (current!.poured[kind] ?? 0);
+      bar.setVisible(share > 0).setScale(share, 1);
     }
   }
 
@@ -192,14 +184,8 @@ export class FinishView {
   press({ pointerId: pointer, timeStamp }: PointerEvent, point: Point): void {
     const press = new Press(point, timeStamp);
     const garnish = this.garnishAt(point);
-    if (garnish && isSeasoning(garnish)) {
-      this.seasoner.press(pointer, garnish, point, timeStamp);
-      return;
-    }
-    if (isOnPizza(point) && this.seasoner.tapPizza(point)) return;
     if (garnish) {
-      const view = this.own(addImage(this.scene, garnish, point.x, point.y, 1.2).setDepth(6));
-      this.grips.set(pointer, { kind: garnish, view, press });
+      this.seasoner.press(pointer, garnish, point, timeStamp);
       return;
     }
     const ticket = isOnPizza(point) ? (this.round.board.current?.ticket ?? null) : null;
@@ -212,10 +198,6 @@ export class FinishView {
     const grip = this.grips.get(pointer);
     if (!grip) return;
     grip.press.move(point);
-    if (grip.kind !== 'swipe') {
-      grip.view.setPosition(point.x, point.y);
-      return;
-    }
     this.trails.move(pointer, point);
     if (!grip.press.isTap && this.wheel.visible) this.rollTo(point);
     const chord = grip.swipe.move(point);
@@ -230,18 +212,12 @@ export class FinishView {
     if (point) this.move(pointer, point);
     this.grips.delete(pointer);
     this.trails.release(pointer);
-    const { press } = held;
-    if (held.kind === 'swipe') {
-      const { ticket, swipe } = held;
-      const chord = swipe.end();
-      if (point && press.isTap) {
-        if (ticket && this.doubleTap.tap(ticket, press.time)) this.cutNext(ticket);
-      } else if (point && chord) this.cutAlong(chord);
-      this.marked = null;
-      return;
-    }
-    const twice = point !== null && press.isTap && this.doubleTap.tap(held.kind, press.time);
-    this.drop(held.kind, held.view, twice || (point !== null && isOnPizza(point, 20)));
+    const { press, ticket, swipe } = held;
+    const chord = swipe.end();
+    if (point && press.isTap) {
+      if (ticket && this.doubleTap.tap(ticket, press.time)) this.cutNext(ticket);
+    } else if (point && chord) this.cutAlong(chord);
+    this.marked = null;
   }
 
   releaseAll(): void {
@@ -315,24 +291,6 @@ export class FinishView {
     else this.notice.show(t('finish.already'), NOTICE);
   }
 
-  private drop(kind: Sprig, view: GameObjects.Image, wanted: boolean): void {
-    const result = wanted ? this.round.garnish(kind) : null;
-    if (result === 'placed') {
-      const { x, y } = view;
-      view.destroy();
-      this.scatter(kind, { x, y });
-      return;
-    }
-    if (result === 'already') this.notice.show(t('finish.garnished'), NOTICE);
-    this.scene.tweens.add({
-      targets: view,
-      x: BOWL.x + this.choice.indexOf(kind) * BOWL.step,
-      y: BOWL.y - 12,
-      duration: GLIDE_MS,
-      onComplete: () => view.destroy(),
-    });
-  }
-
   /** Legt die Pizza aufs Blech und zeigt, was seit dem letzten Bild dazukam. */
   private show(current: BakedPizza): void {
     const { scene } = this;
@@ -369,18 +327,6 @@ export class FinishView {
       .setAngle(angle);
     picture.add([cut], ({ cuts = [] }) => cuts.includes(angle));
     scene.tweens.add({ targets: cut, scaleY: { from: 0.1, to: 1 }, duration: 110 });
-  }
-
-  /** Das Extra verteilt sich von dort, wo der Finger es losgelassen hat. */
-  private scatter(kind: Sprig, from: Point): void {
-    const { current } = this.round.board;
-    if (!current) return;
-    const pieces = spreadGarnishes(current.garnishes)[current.garnishes.indexOf(kind)]!;
-    this.pizza?.picture.scatter(
-      pieces.map((piece) => ({ ...piece, image: `piece-${kind}-${piece.shape}` })),
-      from,
-      ({ garnishes = [] }) => garnishes.includes(kind),
-    );
   }
 
   /** Gelbe Striche, wo noch geschnitten werden muss. Am nächsten Schnitt liegt der Roller bereit. */

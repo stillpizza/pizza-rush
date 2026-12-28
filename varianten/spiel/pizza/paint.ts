@@ -1,11 +1,10 @@
-import type { Garnish, Ingredient } from '../core/ingredients';
+import { isSprig, type Garnish, type Ingredient } from '../core/ingredients';
 import type { Stage } from '../core/oven';
 import type { Splash } from '../core/season';
 import { drawSeason } from './season';
 import {
   CRUST_RADIUS,
   spreadCheese,
-  spreadGarnishes,
   spreadToppings,
   type Piece,
 } from '../core/spread';
@@ -177,7 +176,7 @@ export function* paintPizza(
   draw: Draw,
 ): Steps<Uint8ClampedArray<ArrayBuffer>> {
   const { size, away, across, coarse, medium, fine, blister, swirl, oil } = ground;
-  const { stage, sauced, toppings, cuts = [], garnishes = [], splashes = [] } = recipe;
+  const { stage, sauced, toppings, cuts = [], splashes = [] } = recipe;
   const scale = size / FIELD;
   const baked = BAKED[stage];
   const raw = stage === 'raw';
@@ -199,9 +198,24 @@ export function* paintPizza(
   );
   yield;
   // Extras kommen erst nach dem Backen dazu und liegen deshalb über dem Käse.
-  const topping = garnishes.length
-    ? yield* draw({ pieces: spreadGarnishes(garnishes).flat() }, size)
-    : null;
+  const leaves = splashes.flatMap(({ pieces }) => pieces);
+  const topping = leaves.length ? yield* draw({ pieces: leaves }, size) : null;
+  // Was nach dem ersten Blatt kommt, liegt auch auf den Blättern.
+  const later = splashes.slice(splashes.findIndex(({ kind }) => isSprig(kind)) + 1).filter(({ kind }) => !isSprig(kind));
+  if (topping && later.length) {
+    const over = yield* drawSeason(later, size);
+    const { color, height } = topping;
+    for (let p = 0; p < color.length; p += 4) {
+      if (color[p + 3]! < 8) continue;
+      const [oily, bit] = [(over.oil[p + 3]! / 255) * 0.74, over.bits[p + 3]! / 255];
+      if (!oily && !bit) continue;
+      for (let c = 0; c < 3; c++) {
+        color[p + c]! += (over.oil[p + c]! - color[p + c]!) * oily;
+        color[p + c]! += (over.bits[p + c]! - color[p + c]!) * bit;
+      }
+      height[p]! += 18 * Math.max(oily, bit);
+    }
+  }
   yield;
   const above = yield* heightsOf(load);
   const season = splashes.length ? yield* drawSeason(splashes, size) : null;

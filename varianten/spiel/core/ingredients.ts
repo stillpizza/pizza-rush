@@ -25,7 +25,7 @@ export type Sprig = (typeof SPRIGS)[number];
 export type Seasoning = (typeof SEASONINGS)[number];
 export const isSeasoning = (kind: string): kind is Seasoning => (SEASONINGS as readonly string[]).includes(kind);
 export const isSprig = (kind: string): kind is Sprig => (SPRIGS as readonly string[]).includes(kind);
-export const isOil = (kind: Seasoning) => kind === 'chili-oil' || kind === 'garlic-oil';
+export const isOil = (kind: Garnish) => kind === 'chili-oil' || kind === 'garlic-oil';
 export type Garnish = (typeof GARNISHES)[number];
 
 export const isGarnish = (kind: Ingredient | Garnish): kind is Garnish =>

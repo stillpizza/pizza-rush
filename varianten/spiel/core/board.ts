@@ -1,6 +1,6 @@
 import { SILENT, type OnCue } from './cues';
 import type { Point } from './flight';
-import { isSeasoning, type Garnish, type Ingredient, type Seasoning } from './ingredients';
+import type { Garnish, Ingredient } from './ingredients';
 import { createExtras, type Pieces, type WishStage } from './order';
 import type { Splash } from './season';
 import type { Ticket } from './tickets';
@@ -18,7 +18,7 @@ export interface BakedPizza {
   readonly choice: readonly Garnish[];
   readonly splashes: readonly Splash[];
   /** Wie viel von einer Portion schon drauf ist, 0 bis 1. */
-  readonly poured: Partial<Record<Seasoning, number>>;
+  readonly poured: Partial<Record<Garnish, number>>;
 }
 
 /** So viele Schnitte durch die Mitte ergeben diese Stücke. */
@@ -169,7 +169,6 @@ export class Board {
     if (!current) return 'noPizza';
     if (current.garnishes.includes(kind)) return 'already';
     this.change({ ...current, garnishes: [...current.garnishes, kind] });
-    if (!isSeasoning(kind)) this.onCue('garnish');
     return 'placed';
   }
 
@@ -179,7 +178,7 @@ export class Board {
   }
 
   /** Liefert, wie viel von der Portion jetzt drauf ist. */
-  pour(kind: Seasoning, share: number): number {
+  pour(kind: Garnish, share: number): number {
     const { current } = this;
     if (!current) return 0;
     const poured = Math.min(1, (current.poured[kind] ?? 0) + share);

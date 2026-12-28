@@ -1,5 +1,5 @@
 import type { Drop, Splash } from '../core/season';
-import { isOil, type Seasoning } from '../core/ingredients';
+import { isOil, isSeasoning, type Seasoning } from '../core/ingredients';
 import { release } from './canvas';
 import { FIELD, type Steps } from './relief';
 
@@ -92,6 +92,7 @@ export function* drawSeason(splashes: readonly Splash[], size: number): Steps<Se
   };
   const pens = { oil: pen(), bits: pen() };
   for (const { kind, drops } of [...splashes].sort((a, b) => +isOil(b.kind) - +isOil(a.kind))) {
+    if (!isSeasoning(kind)) continue;
     for (const [i, drop] of drops.entries()) {
       drawDrop(pens, kind, drop);
       if (i % 60 === 0) yield;

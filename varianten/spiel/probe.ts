@@ -1,4 +1,4 @@
-import { SEASONINGS, SPRIGS, type Garnish } from './core/ingredients';
+import { GARNISHES, type Garnish } from './core/ingredients';
 import { createOrder } from './core/order';
 import { drawSome } from './core/random';
 import type { Round } from './core/round';
@@ -25,9 +25,9 @@ export class Probe {
   }
 
   private add(): void {
-    if (!this.bag.length) this.bag = drawSome(SEASONINGS, SEASONINGS.length, Math.random);
+    if (!this.bag.length) this.bag = drawSome(GARNISHES, GARNISHES.length, Math.random);
     const first = this.bag.pop()!;
-    const others = Math.random() < 0.5 ? SPRIGS : SEASONINGS.filter((kind) => kind !== first);
+    const others = GARNISHES.filter((kind) => kind !== first);
     const second = Math.random() < 0.55 ? drawSome<Garnish>(others, 1, Math.random) : [];
     const order = { ...createOrder(Math.random), garnishes: [first, ...second] };
     const id = 1000 + this.count++;
