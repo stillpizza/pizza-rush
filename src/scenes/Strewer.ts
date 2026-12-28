@@ -3,7 +3,7 @@ import { DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import { isOil, isSprig, type Garnish } from '../core/ingredients';
 import type { Round } from '../core/round';
-import type { Scattered, Stroke } from '../core/strew';
+import { Hold, type Scattered, type Stroke } from '../core/strew';
 import { addImage } from '../images';
 import { speaker, type Sound } from '../sound';
 import { t } from '../texts';
@@ -21,8 +21,6 @@ const BUNCH = { x: -20, y: -18, scale: 1.55 };
 const TIP = { x: -36, y: -33 };
 /** So nah an der Mitte der Pizza kippt die Hand die Flasche. */
 const NEAR = 150;
-/** Wer still hält, streut auf einem kleinen Kreis weiter, in 2 Sekunden etwa die halbe Portion. */
-const STILL = { radius: 7, msPerTurn: 380 };
 /** Von selbst: so schnell ist die Hand über der Pizza und einmal darüber hinweg. */
 const FLY_MS = 110;
 const SCATTER_MS = 640;
@@ -57,8 +55,7 @@ interface Hand {
   view: GameObjects.Image | null;
   flow: Flow | null;
   over: boolean;
-  /** Kam seit dem letzten Bild des Spiels etwas heraus? */
-  flowing: boolean;
+  readonly hold: Hold;
 }
 
 /** Eine Hand, die ein Extra von selbst verteilt. */
@@ -108,7 +105,8 @@ export class Strewer {
       return;
     }
     const press = new Press(at, time);
-    const hand = { kind, press, at, way: 0, view: null, flow: null, over: false, flowing: false };
+    const hold = new Hold(at);
+    const hand = { kind, press, at, way: 0, view: null, flow: null, over: false, hold };
     this.hands.set(pointer, hand);
   }
 
@@ -120,9 +118,11 @@ export class Strewer {
     const from = hand.at;
     hand.way += Math.hypot(at.x - from.x, at.y - from.y);
     hand.at = at;
+    hand.hold.move(at);
     hand.view ??= this.take(hand.kind, at);
     this.put(hand.view, hand.kind, at);
-    this.pull(pointer, hand, this.under(at), this.under(from));
+    // Ein ruhender Finger zittert. Das ist kein Zug.
+    if (!hand.hold.still) this.pull(pointer, hand, this.under(at), this.under(from));
   }
 
   /** Ohne Punkt ist das Loslassen verloren gegangen. Was schon drauf ist, bleibt. */
@@ -192,7 +192,6 @@ export class Strewer {
     const before = stroke.length;
     const complete = this.round.strew(stroke, tip, speed);
     if (stroke.length > before) {
-      hand.flowing = true;
       fresh.add(tip);
       this.sound(kind);
     }
@@ -207,20 +206,12 @@ export class Strewer {
     const { kind, view, at } = hand;
     if (hand.way > 0) hand.speed = hand.way / ms;
     hand.way = 0;
-    if (view && hand.over) {
-      this.put(view, kind, at, this.clock);
-      if (!hand.flowing) {
-        const angle = (this.clock / STILL.msPerTurn) * Math.PI * 2;
-        const tip = this.under(at);
-        const beside = {
-          x: tip.x + Math.cos(angle) * STILL.radius,
-          y: tip.y + Math.sin(angle) * STILL.radius,
-        };
-        hand.speed = 0;
-        this.pull(pointer, hand, beside, tip);
-      }
-    }
-    hand.flowing = false;
+    const beside = hand.hold.wait(ms);
+    if (!view || !hand.over) return;
+    this.put(view, kind, at, this.clock);
+    if (!beside) return;
+    hand.speed = 0;
+    this.pull(pointer, hand, this.under(beside), this.under(at));
   }
 
   /** Doppeltipp: Die Hand fährt selbst in Schlangenlinien über die Pizza. */

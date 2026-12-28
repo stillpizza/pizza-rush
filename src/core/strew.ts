@@ -180,6 +180,41 @@ export class Stroke implements Strewn {
   }
 }
 
+/** Bewegt sich der Finger so lange nicht weiter als so weit, hält er still. */
+const STILL_MS = 200;
+const STILL_REACH = 4;
+/** Wer still hält, streut auf einem kleinen Kreis weiter, in 2 Sekunden etwa die halbe Portion. */
+const CIRCLE = { radius: 7, msPerTurn: 380 };
+
+/**
+ * Entscheidet, ob ein Finger zieht oder still hält. Beides zugleich würde langsame Züge verdoppeln, und
+ * ein ruhender Finger zittert immer ein wenig.
+ */
+export class Hold {
+  private restMs = 0;
+
+  constructor(private anchor: Point) {}
+
+  get still(): boolean {
+    return this.restMs >= STILL_MS;
+  }
+
+  move(at: Point): void {
+    if (Math.hypot(at.x - this.anchor.x, at.y - this.anchor.y) <= STILL_REACH) return;
+    this.anchor = at;
+    this.restMs = 0;
+  }
+
+  /** Nach so viel Zeit: Dorthin geht es im Stillhalten weiter. Null, solange der Finger zieht. */
+  wait(ms: number): Point | null {
+    this.restMs += ms;
+    if (!this.still) return null;
+    const angle = (this.restMs / CIRCLE.msPerTurn) * FULL_TURN;
+    const { x, y } = this.anchor;
+    return { x: x + Math.cos(angle) * CIRCLE.radius, y: y + Math.sin(angle) * CIRCLE.radius };
+  }
+}
+
 /** Wendepunkte der Schlangenlinie. */
 const TURNS: readonly Point[] = [
   { x: -62, y: -84 },

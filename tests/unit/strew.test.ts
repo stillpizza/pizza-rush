@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Point } from '../../src/core/flight';
 import { GARNISHES, SPRIGS, type Garnish } from '../../src/core/ingredients';
 import { CRUST_RADIUS } from '../../src/core/spread';
-import { PORTION, scatter, Stroke } from '../../src/core/strew';
+import { Hold, PORTION, scatter, Stroke } from '../../src/core/strew';
 
 /** Zieht dieses Extra an diesen Punkten entlang. */
 function pull(kind: Garnish, ...path: [number, number][]): Stroke {
@@ -81,6 +81,41 @@ describe('Extras landen dort, wo man entlangfährt', () => {
     expect(length).toBeGreaterThan(200);
     stroke.to({ x: 0, y: 0 });
     expect(stroke.crumbs).toHaveLength(length);
+  });
+});
+
+describe('Langsam ziehen und still halten', () => {
+  /** Zieht mit so vielen Punkten je Sekunde nach rechts, wie die Ansicht es Bild für Bild tut. */
+  function drag(hz: number, speed: number, seconds: number, jitter = 0): Stroke {
+    const stroke = new Stroke('chili-oil');
+    let at = { x: -120, y: 0 };
+    const hold = new Hold(at);
+    stroke.to(at);
+    for (let i = 1; i <= seconds * hz; i++) {
+      at = { x: -120 + (speed * i) / hz, y: i % 2 ? jitter : -jitter };
+      hold.move(at);
+      if (!hold.still) stroke.to(at);
+      const beside = hold.wait(1000 / hz);
+      if (beside) stroke.to(beside);
+    }
+    return stroke;
+  }
+
+  test.each([60, 120])('bei %i Hz verbraucht ein langsamer Zug nur seinen Weg', (hz) => {
+    for (const speed of [40, 100, 200]) {
+      const { length, oil } = drag(hz, speed, 200 / speed);
+      expect(length).toBeGreaterThan(190);
+      expect(length).toBeLessThan(205);
+      for (const { y, from } of oil) if (from) expect(Math.abs(y)).toBeLessThan(1);
+    }
+  });
+
+  test.each([0, 0.5])('still gehalten hängt nur von der Zeit ab, auch mit Zittern %f', (jitter) => {
+    for (const hz of [60, 120]) {
+      const { length } = drag(hz, 0, 2, jitter);
+      expect(length / PORTION).toBeGreaterThan(0.28);
+      expect(length / PORTION).toBeLessThan(0.45);
+    }
   });
 });
 

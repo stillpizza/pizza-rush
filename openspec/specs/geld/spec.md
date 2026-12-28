@@ -18,7 +18,7 @@ Der Spieler SHALL ein Konto in ganzen Dollar haben, das mit 20 $ beginnt und auf
 - **THEN** zeigt es sofort den neuen Stand, und darunter ist kurz der Betrag zu sehen, zum Beispiel „−1 $“ oder „+13 $“
 
 ### Requirement: Boden und Zutaten kosten Geld
-Ein Boden SHALL 2 $ kosten, sobald sein Teigballen im Ausrollbereich liegt, und jede Zutat und jedes Extra 1 $, sobald es auf der Pizza landet.
+Ein Boden SHALL 2 $ kosten, sobald sein Teigballen im Ausrollbereich liegt, jede Zutat 1 $, sobald sie auf der Pizza landet, und jedes Extra 1 $, sobald seine ganze Portion darauf ist.
 
 #### Scenario: Boden
 - **WHEN** das Konto 20 $ zeigt und der Spieler einen Teigballen im Ausrollbereich ablegt
@@ -45,11 +45,15 @@ Ein Boden SHALL 2 $ kosten, sobald sein Teigballen im Ausrollbereich liegt, und 
 - **THEN** zeigt es −1 $, und das Spiel geht weiter
 
 #### Scenario: Extra
-- **WHEN** das Konto 15 $ zeigt und der Spieler Basilikum auf die Pizza legt
+- **WHEN** das Konto 15 $ zeigt und der Spieler eine ganze Portion Basilikum auf der Pizza verstreut
 - **THEN** zeigt es 14 $
 
+#### Scenario: Extra angefangen
+- **WHEN** das Konto 15 $ zeigt und der Spieler nur die halbe Portion Basilikum verstreut
+- **THEN** zeigt es weiter 15 $
+
 ### Requirement: Verkauf bringt Geld
-Eine abkassierte Pizza SHALL 4 $ plus 2 $ für jede bestellte Portion und ein bestelltes Extra einbringen, abzüglich 2 $ für jede fehlende, falsche oder überzählige Portion jedes fehlende oder falsche Extra und einmal 2 $, wenn sie nicht in die bestellten Stücke geschnitten ist, aber nie weniger als 0 $. Ist die gewünschte Backstufe getroffen, SHALL ein zufriedener Kunde zusätzlich 3 $, ein ungeduldiger 1 $ und ein verärgerter kein Trinkgeld geben.
+Eine abkassierte Pizza SHALL 4 $ plus 2 $ für jede bestellte Portion und jedes bestellte Extra einbringen, abzüglich 2 $ für jede fehlende, falsche oder überzählige Portion, jedes fehlende oder falsche Extra und einmal 2 $, wenn sie nicht in die bestellten Stücke geschnitten ist, aber nie weniger als 0 $. Ist die gewünschte Backstufe getroffen, SHALL ein zufriedener Kunde zusätzlich 3 $, ein ungeduldiger 1 $ und ein verärgerter kein Trinkgeld geben.
 
 #### Scenario: Perfekt
 - **WHEN** 2 Tomaten und 1 Käse bestellt sind und der Spieler sie genau so in der gewünschten Backstufe bei einem zufriedenen Kunden abkassiert
@@ -82,6 +86,10 @@ Eine abkassierte Pizza SHALL 4 $ plus 2 $ für jede bestellte Portion und ein be
 #### Scenario: Nicht fertig geschnitten
 - **WHEN** 8 Stücke bestellt sind und nur Schnitte fehlen, egal wie viele
 - **THEN** zahlt der Kunde 2 $ weniger als für die fertig geschnittene Pizza
+
+#### Scenario: Zwei Extras
+- **WHEN** 2 Tomaten, 1 Käse, Rucola und Knoblauchöl bestellt sind und alles bei einem zufriedenen Kunden genau passt
+- **THEN** steigt das Konto um 17 $, davon sind 3 $ Trinkgeld
 
 ### Requirement: Spielende
 Liegt das Konto unter 2 $ und ist weder ein Teig im Ausrollbereich noch eine Pizza im Ofen, an der Station Fertig oder zum Abholen bereit, SHALL das Spiel vorbei sein und zeigen, wie viele Pizzen verkauft wurden.
