@@ -1,9 +1,21 @@
 import { describe, expect, test } from 'vitest';
 import type { FlyingKind } from '../../src/core/flight';
-import { INGREDIENTS, type Ingredient } from '../../src/core/ingredients';
 import { STAGE_MS } from '../../src/core/oven';
 import { Round } from '../../src/core/round';
-import { bakeNext, flying, fill, hang, portions, run, seeded, sliceThrough, SPOT } from './helpers';
+import {
+  allBut,
+  bakeNext,
+  flying,
+  fill,
+  giveDough,
+  hang,
+  orderOf,
+  portions,
+  run,
+  seeded,
+  sliceThrough,
+  SPOT,
+} from './helpers';
 
 function cutting(): Round {
   const round = new Round(seeded());
@@ -12,7 +24,7 @@ function cutting(): Round {
 }
 
 test('jedes Spiel beginnt mit 4 Portionen je Zutat', () => {
-  expect(portions(new Round(seeded()))).toEqual({ mushroom: 4, tomato: 4, cheese: 4, bacon: 4 });
+  expect(portions(new Round(seeded()))).toEqual(allBut(4));
 });
 
 describe('Schneiden', () => {
@@ -41,7 +53,7 @@ describe('Schneiden', () => {
       { hit: 2, added: 2 },
       { hit: 3, added: 2 },
     ]);
-    expect(portions(round)).toEqual({ mushroom: 5, tomato: 6, cheese: 4, bacon: 6 });
+    expect(portions(round)).toEqual(allBut(4, { mushroom: 5, tomato: 6, bacon: 6 }));
   });
 
   test('die Reihenfolge gibt der Finger vor, nicht der Wurf', () => {
@@ -81,7 +93,7 @@ describe('Schimmel', () => {
     const [mold, tomato] = [flying('mold', 100), flying('tomato', 300)];
     round.flying = [mold, tomato];
     expect(round.cut([mold])).toMatchObject([{ hit: 0, added: 0 }]);
-    expect(portions(round)).toEqual({ mushroom: 2, tomato: 3, cheese: 0, bacon: 7 });
+    expect(portions(round)).toEqual(allBut(3, { mushroom: 2, cheese: 0, bacon: 7 }));
     expect(round.flying).toEqual([tomato]);
   });
 
@@ -90,7 +102,7 @@ describe('Schimmel', () => {
     round.flying = [flying('mold')];
     run(round, 1500);
     expect(round.flying.some(({ kind }) => kind === 'mold')).toBe(false);
-    expect(portions(round)).toEqual({ mushroom: 4, tomato: 4, cheese: 4, bacon: 4 });
+    expect(portions(round)).toEqual(allBut(4));
   });
 
   test('zählt im Zug nicht mit', () => {
@@ -112,14 +124,28 @@ describe('Was hochfliegt', () => {
 
   test('nur Zutaten, deren Schale noch nicht voll ist, und Schimmel', () => {
     const round = cutting();
-    fill(round, { mushroom: 8, tomato: 7, cheese: 8, bacon: 8 });
+    fill(round, allBut(8, { tomato: 7 }));
     expect(thrown(round, 30_000)).toEqual(new Set(['tomato', 'mold']));
+  });
+
+  test('was den Bestellungen fehlt, kommt am häufigsten, aber nicht nur', () => {
+    const round = cutting();
+    hang(round, orderOf(['salami', 2], ['cheese', 1]));
+    fill(round, { salami: 0 });
+    const kinds = new Map<number, FlyingKind>();
+    while (kinds.size < 200) {
+      round.advance(10);
+      for (const { id, kind } of round.flying) if (kind !== 'mold') kinds.set(id, kind);
+    }
+    const all = [...kinds.values()];
+    expect(all.filter((kind) => kind === 'salami').length).toBeGreaterThanOrEqual(90);
+    expect(new Set(all).size).toBe(8);
   });
 
   test('nichts Neues, wenn alles voll ist, bis wieder Platz ist', () => {
     const round = cutting();
     run(round, 500);
-    fill(round, Object.fromEntries(INGREDIENTS.map((kind) => [kind, 8])));
+    fill(round, allBut(8));
     expect(round.stock.open).toEqual([]);
     run(round, 3100);
     expect(round.flying).toEqual([]);
@@ -181,22 +207,29 @@ describe('Kommen und Gehen', () => {
 });
 
 describe('Was den Bestellungen noch fehlt', () => {
-  const order = (items: [Ingredient, number][]) => ({
-    items: items.map(([kind, count]) => ({ kind, count })),
-    stage: 'classic' as const,
-    pieces: 4 as const,
-    garnish: null,
-  });
-
   test('der Vorrat zählt zuerst für die älteste', () => {
     const round = new Round(seeded());
-    const first = hang(round, order([['tomato', 2]]));
-    const second = hang(round, order([['tomato', 2]]));
+    const first = hang(round, orderOf(['tomato', 2]));
+    const second = hang(round, orderOf(['tomato', 2]));
     fill(round, { tomato: 3 });
     expect(round.needs.get(first)).toEqual([{ kind: 'tomato', count: 2, covered: true }]);
     expect(round.needs.get(second)).toEqual([{ kind: 'tomato', count: 2, covered: false }]);
     fill(round, { tomato: 4 });
     expect(round.needs.get(second)).toMatchObject([{ covered: true }]);
+  });
+
+  test('liegt schon ein Boden mit Sauce für die zweite da, zählt er zuerst für sie', () => {
+    const round = new Round(seeded());
+    const first = hang(round, orderOf(['tomato', 2]));
+    const burning = bakeNext(round)!;
+    const second = hang(round, orderOf(['tomato', 2]));
+    giveDough(round);
+    round.advance(10);
+    burning.bakedMs = 4 * STAGE_MS;
+    round.takeOut(burning.id);
+    fill(round, { tomato: 3 });
+    expect(round.needs.get(second)).toMatchObject([{ covered: true }]);
+    expect(round.needs.get(first)).toMatchObject([{ covered: false }]);
   });
 
   test('was schon auf der Pizza liegt, fehlt nicht mehr', () => {
@@ -220,8 +253,8 @@ describe('Was den Bestellungen noch fehlt', () => {
     const round = new Round(seeded());
     fill(round, { tomato: 1 });
     expect(round.short).toBe(false);
-    hang(round, order([['cheese', 2]]));
-    hang(round, order([['tomato', 2]]));
+    hang(round, orderOf(['cheese', 2]));
+    hang(round, orderOf(['tomato', 2]));
     expect(round.short).toBe(false);
     round.toppings = ['cheese', 'cheese'];
     round.dough.present = true;

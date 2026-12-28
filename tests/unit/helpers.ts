@@ -33,7 +33,7 @@ export function giveDough(round: Round): Round {
 
 /** Eine Zutat, die gerade gut sichtbar an ihrem höchsten Punkt steht. */
 export function flying(kind: FlyingKind, x = 100): Flying {
-  return { id: -x, kind, startX: x, speedX: 0, speedY: 0.417, spin: 0, duration: 2000, age: 1000 };
+  return { id: -x, kind, startX: x, speedX: 0, speedY: 0.45, spin: 0, duration: 2000, age: 1000 };
 }
 
 /** Dort steht sie. */
@@ -52,6 +52,18 @@ export function portions({ stock }: Round) {
     number
   >;
 }
+
+/** Der Vorrat, wenn sonst überall gleich viel liegt. */
+export const allBut = (count: number, others: Partial<Record<Ingredient, number>> = {}) => ({
+  ...Object.fromEntries(INGREDIENTS.map((kind) => [kind, count])),
+  ...others,
+});
+
+/** Eine Bestellung mit diesen Zutaten. */
+export const orderOf = (...items: [Ingredient, number][]): Order => ({
+  ...TWO_TOMATOES_ONE_CHEESE,
+  items: items.map(([kind, count]) => ({ kind, count })),
+});
 
 /** Füllt oder leert Schalen auf diese Zahl. */
 export function fill({ stock }: Round, wanted: Partial<Record<Ingredient, number>>): void {

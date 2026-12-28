@@ -1,7 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import { STAGE_MS } from '../../src/core/oven';
 import { MAX_TOPPINGS, Round } from '../../src/core/round';
-import { addToppings, bakeNext, fill, giveDough, hang, portions, rollOut, seeded } from './helpers';
+import {
+  addToppings,
+  allBut,
+  bakeNext,
+  fill,
+  giveDough,
+  hang,
+  orderOf,
+  portions,
+  rollOut,
+  seeded,
+} from './helpers';
 
 test('beginnt am Tresen ohne Teig, Zettel und Pizza im Ofen', () => {
   const round = new Round(Math.random);
@@ -18,21 +29,21 @@ describe('Belegen aus den Schalen', () => {
     const round = giveDough(new Round(seeded()));
     expect(round.addTopping('tomato')).toBe('placed');
     expect(round.toppings).toEqual(['tomato']);
-    expect(portions(round)).toEqual({ mushroom: 4, tomato: 3, cheese: 4, bacon: 4 });
+    expect(portions(round)).toEqual(allBut(4, { tomato: 3 }));
   });
 
   test.each([
-    ['ohne Teig', null, 'noDough'],
-    ['auf einem Ballen', 0, 'notRolled'],
-    ['auf halb ausgerolltem Teig', 2, 'notRolled'],
-    ['ohne Sauce', 3, 'noSauce'],
-  ] as const)('%s bleibt sie in der Schale', (_name, taps, reason) => {
+    ['ohne Teig', null],
+    ['auf einem Ballen', 0],
+    ['auf halb ausgerolltem Teig', 2],
+    ['ohne Sauce', 3],
+  ])('%s bleibt sie in der Schale', (_name, taps) => {
     const round = new Round(seeded());
     if (taps !== null) {
       round.dough.place();
       rollOut(round.dough, taps);
     }
-    expect(round.addTopping('tomato')).toBe(reason);
+    expect(round.addTopping('tomato')).toBe('noBase');
     expect(round.toppings).toEqual([]);
     expect(portions(round).tomato).toBe(4);
     expect(round.money).toBe(20);
@@ -69,6 +80,67 @@ describe('Belegen aus den Schalen', () => {
   });
 });
 
+describe('Auswahl für die Pizza', () => {
+  const [CHEESE_AND_SALAMI, PEPPER_AND_ONION] = [
+    orderOf(['cheese', 1], ['salami', 2]),
+    orderOf(['pepper', 1], ['onion', 1]),
+  ];
+
+  test('mit der Sauce steht alles Bestellte bereit, vorher nichts', () => {
+    const round = new Round(seeded());
+    hang(round, CHEESE_AND_SALAMI);
+    round.dough.place();
+    rollOut(round.dough);
+    round.advance(10);
+    expect(round.assigned).toBeNull();
+    expect(round.choice).toEqual([]);
+    round.dough.addSauce();
+    round.advance(10);
+    expect(round.assigned).toBe(round.current);
+    expect(round.choice).toHaveLength(4);
+    expect(round.choice).toEqual(expect.arrayContaining(['cheese', 'salami']));
+  });
+
+  test('ohne Bestellung wartet der Boden auf die nächste', () => {
+    const round = giveDough(new Round(seeded()));
+    round.advance(10);
+    expect(round.assigned).toBeNull();
+    const ticket = hang(round, PEPPER_AND_ONION);
+    round.advance(10);
+    expect(round.assigned).toBe(ticket);
+    expect(round.choice).toEqual(expect.arrayContaining(['pepper', 'onion']));
+  });
+
+  test('sie bleibt beim Schneiden, auf anderen Stationen und nach neuen Bestellungen gleich', () => {
+    const round = giveDough(new Round(seeded()));
+    hang(round, CHEESE_AND_SALAMI);
+    round.advance(10);
+    const { choice } = round;
+    round.startCutting();
+    hang(round, PEPPER_AND_ONION);
+    round.advance(10);
+    round.goTo('oven');
+    round.advance(10);
+    round.goTo('prep');
+    round.advance(10);
+    expect(round.choice).toBe(choice);
+  });
+
+  test('für die nächste Pizza richtet sie sich nach der nächsten Bestellung', () => {
+    const round = giveDough(new Round(seeded()));
+    hang(round, CHEESE_AND_SALAMI);
+    const second = hang(round, PEPPER_AND_ONION);
+    round.advance(10);
+    round.toppings = ['cheese'];
+    round.bake();
+    expect(round.assigned).toBeNull();
+    giveDough(round);
+    round.advance(10);
+    expect(round.assigned).toBe(second);
+    expect(round.choice).toEqual(expect.arrayContaining(['pepper', 'onion']));
+  });
+});
+
 describe('In den Ofen', () => {
   test('bringt die Pizza mit ihren Zutaten hinein', () => {
     const round = giveDough(new Round(seeded()));
@@ -89,6 +161,7 @@ describe('In den Ofen', () => {
   test('tut nichts ohne Teig oder ohne Zutaten', () => {
     const round = new Round(seeded());
     hang(round);
+    expect(round.bakeState).toBe('empty');
     expect(round.bake()).toBeNull();
     giveDough(round);
     expect(round.bakeState).toBe('empty');

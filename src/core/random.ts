@@ -16,3 +16,16 @@ export function deriveRandom(source: () => number): () => number {
 /** Eine feste Zufallsfolge: Dieselbe Zahl ergibt immer dieselben Werte. */
 export const seededRandom = (seed: number): (() => number) =>
   deriveRandom(() => (seed * 0.6180339887) % 1);
+
+/** Zieht so viele verschiedene Einträge in zufälliger Reihenfolge. */
+export function drawSome<Entry>(
+  entries: readonly Entry[],
+  count: number,
+  random: () => number,
+): Entry[] {
+  const pool = [...entries];
+  return Array.from(
+    { length: count },
+    () => pool.splice(Math.floor(random() * pool.length), 1)[0]!,
+  );
+}

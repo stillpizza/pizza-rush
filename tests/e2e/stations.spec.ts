@@ -8,6 +8,7 @@ import {
   goTo,
   makeDough,
   pack,
+  readState,
   skip,
   start,
   STATION,
@@ -55,7 +56,7 @@ test('ein Klick neben dem Spielfeld wechselt und greift nichts', async ({ page, 
   await expectState(page, 'station', 'oven');
   // Auf Höhe der Teigballenbox.
   await goTo(page, 'prep');
-  await tap(page, [500, 138], 2);
+  await tap(page, [-100, 424], 2);
   await page.waitForTimeout(200);
   await expectState(page, 'dough', '');
 });
@@ -65,16 +66,21 @@ test('auf den anderen Stationen backt die Pizza weiter, Vorrat und Teig warten',
 }) => {
   await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
   await accept(page);
+  await accept(page);
   await bake(page);
   await makeDough(page);
-  await addToppings(page, ['tomato']);
+  await addToppings(page);
+  const signs = await readState(page, 'signs');
+  const choice = await readState(page, 'choice');
   await goTo(page, 'counter');
   await skip(page, 6);
   await expectState(page, 'oven', '0:1:light');
   await goTo(page, 'oven');
   await goTo(page, 'prep');
   await expectState(page, 'flying', '');
-  await expectState(page, 'signs', '4 3 3 4');
+  await expectState(page, 'step', 'toppings', 100);
+  await expectState(page, 'choice', choice);
+  await expectState(page, 'signs', signs);
   await expectState(page, 'dough', '3');
   await expectState(page, 'sauce', 'true');
   await expectState(page, 'toppings', '1');

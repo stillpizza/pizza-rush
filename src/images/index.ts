@@ -10,12 +10,10 @@ export type ImageName =
   | Ingredient
   | 'mold'
   | `badge${'' | '-go' | '-late' | '-orders' | '-pickups'}`
-  | `bowl${'' | '-small' | '-garnish'}`
+  | `bowl${'' | '-garnish'}`
   | `button-${'yellow' | 'green' | 'red' | 'light' | 'off'}`
   | `card-${'order' | 'pickup' | 'empty'}`
   | `customer-${number}`
-  | `done${'' | '-go' | '-late'}`
-  | 'dough-0'
   | `entry-${'open' | 'done' | 'mistake'}`
   | `entry-wide-${'open' | 'done'}`
   | `face-${Mood}`
@@ -26,32 +24,38 @@ export type ImageName =
   | `need-${'open' | 'done'}`
   | `number-${number}`
   | `pack${'' | '-off'}`
-  | `sign${'' | '-cut' | '-full'}`
+  | `sign${'' | '-cut'}`
   | `station-${'on' | 'off' | 'late'}`
   | `switch-${'on' | 'off'}`
   | `ticket${'' | '-cut' | '-open' | '-short' | '-wide'}`
   | `wish-${WishStage}`
   | 'bar'
-  | 'bowls'
+  | 'bench'
   | 'carton'
   | 'counter'
+  | 'done-go'
+  | 'dough-0'
+  | 'dough-box'
   | 'finish'
   | 'fire'
   | 'gauge-late'
   | `glow${'' | '-late'}`
   | 'header'
   | 'ladle'
+  | 'ledge'
+  | 'mat'
   | 'nav'
   | 'needle'
   | 'oven'
   | 'panel'
+  | 'pot'
+  | 'seam'
   | 'smoke'
   | 'splash'
   | 'start'
   | 'street'
   | 'wall'
-  | 'wheel'
-  | 'worktop';
+  | 'wheel';
 
 // Als Dateien statt eingebettet: Phaser lädt keine SVG aus Daten-Adressen.
 const URLS = import.meta.glob<string>('./*.svg', {

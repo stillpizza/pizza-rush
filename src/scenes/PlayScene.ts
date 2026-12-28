@@ -1,4 +1,5 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
+import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { positionOf, type Point } from '../core/flight';
 import { INGREDIENTS } from '../core/ingredients';
 import { signalOf, stageOf, type Signal } from '../core/oven';
@@ -22,13 +23,15 @@ import { TicketDetails } from './TicketDetails';
 
 /** Wer beim Spielende noch tippt oder wischt, soll das Ergebnis nicht wegtippen. */
 const RESTART_LOCK_MS = 1000;
+/** So weit darf der zweite Tipp eines Doppeltipps neben dem ersten liegen. */
+const SAME_SPOT = 30;
 
 /** Was jede Station können muss. Nur die gewählte ist zu sehen. */
 interface StationView {
   readonly layer: GameObjects.Layer;
   /** Was ein Tipp an dieser Stelle bewirkt. */
   tapAt(point: Point, time: number): (() => void) | null;
-  update(): void;
+  update(ms: number): void;
 }
 
 export class PlayScene extends Scene {
@@ -44,6 +47,8 @@ export class PlayScene extends Scene {
   private details!: TicketDetails;
   private money!: MoneyView;
   private taps!: Taps;
+  /** Der letzte Tipp auf „Fertig“ beim Schneiden. Darunter liegen danach die Knöpfe der Stationen. */
+  private doneTap: { point: Point; time: number } | null = null;
   /** Seit wann das Endbild steht. */
   private overSince: number | null = null;
   /** Die Schalter auf dem Endbild. */
@@ -57,6 +62,7 @@ export class PlayScene extends Scene {
     useSharpCamera(this.cameras.main);
     this.round = new Round(Math.random, (cue, detail) => speaker.play(cue, detail));
     this.overSince = null;
+    this.doneTap = null;
     this.switched = () => false;
 
     this.taps = new Taps();
@@ -86,7 +92,7 @@ export class PlayScene extends Scene {
 
   override update(_time: number, delta: number): void {
     this.round.advance(delta);
-    for (const station of STATIONS) this.views[station].update();
+    for (const station of STATIONS) this.views[station].update(delta);
     this.cut.update();
     this.tickets.update();
     this.details.update();
@@ -162,7 +168,11 @@ export class PlayScene extends Scene {
       sauce: dough.present ? dough.sauced : '',
       toppings: round.toppings.length,
       stock: INGREDIENTS.map((kind) => `${kind}:${stock.count(kind)}`).join(' '),
-      signs: (round.cutting ? cut : prep).bowls.signs,
+      step: prep.bench.position % 1 ? 'moving' : prep.bench.step,
+      choice: round.choice.join(' '),
+      signs: prep.bowls.signs,
+      counts: cut.countTexts,
+      kinds: [this.tickets, this.details, this.counter].map(({ kinds }) => kinds).join(' | '),
       bake: `${prep.bakeButton.look}: ${prep.bakeButton.text}`,
       more: prep.moreButton.look,
       hint: round.cutting ? cut.text : notice.text,
@@ -195,10 +205,14 @@ export class PlayScene extends Scene {
     const opened = details.ticket;
     details.close();
     if (round.cutting && this.cut.isDoneButton(point)) {
-      this.goTo('prep');
-      return;
+      // Erst das Loslassen zählt: Ein Wisch darf auch auf dem Knopf beginnen.
+      taps.press(event, point, () => {
+        this.doneTap = { point, time: event.timeStamp };
+        this.goTo('prep');
+      });
     }
     if (station) {
+      if (this.repeatsDone(event, point)) return;
       this.goTo(station);
       return;
     }
@@ -211,7 +225,7 @@ export class PlayScene extends Scene {
     // Wer Details schließt, will nicht zugleich etwas in der Station dahinter auslösen.
     if (opened) return;
     if (round.cutting) {
-      // Ein Wisch darf auch oben auf einem Zettel oder unten auf einer Schale beginnen.
+      // Ein Wisch darf auch auf einem Zettel beginnen.
       this.cut.press(event, point);
       return;
     }
@@ -222,6 +236,16 @@ export class PlayScene extends Scene {
     else if (round.station === 'prep') this.prep.press(event, point);
     // Ein Schnitt darf auch auf „Einpacken“ beginnen.
     if (round.station === 'finish') this.finish.press(event, point);
+  }
+
+  /** Wer „Fertig“ doppelt antippt, will nicht gleich weiter zur Station, die danach dort liegt. */
+  private repeatsDone({ timeStamp }: PointerEvent, { x, y }: Point): boolean {
+    const { doneTap } = this;
+    return (
+      doneTap !== null &&
+      timeStamp - doneTap.time <= DOUBLE_TAP_MS &&
+      Math.hypot(x - doneTap.point.x, y - doneTap.point.y) <= SAME_SPOT
+    );
   }
 
   /** Am Fenster statt am Canvas: So reißt das Wischen neben dem Spielfeld nicht ab. */

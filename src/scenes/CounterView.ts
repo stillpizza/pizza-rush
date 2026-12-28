@@ -9,7 +9,7 @@ import { addImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
 import { dollars, t } from '../texts';
 import { Figure, type Spot } from './Figure';
-import { addNumber, addText, Button, onLayer, TEXT } from './look';
+import { addKind, addNumber, addText, Button, kindsIn, onLayer, TEXT } from './look';
 
 /** Links steht, wer bestellen will, der vorderste zuerst. */
 const QUEUE: readonly Spot[] = [
@@ -92,6 +92,11 @@ export class CounterView {
       ...queue.waiting.map((customer) => describe(customer)),
       ...expecting.map(({ customer, number }) => describe(customer, `#${number}`)),
     ].join(' ');
+  }
+
+  /** Welche Zutaten auf der Bestellung und der Rechnung zu sehen sind, für Browser-Tests. */
+  get kinds(): string {
+    return [this.orderCard, this.billCard].map(kindsIn).join(' ').trim();
   }
 
   update(): void {
@@ -177,7 +182,7 @@ export class CounterView {
       ...order.items.flatMap(({ kind, count }, i) => {
         const x = LEFT.center + (i - (order.items.length - 1) / 2) * 58;
         return [
-          addImage(scene, kind, x - 13, 447, 0.45),
+          addKind(scene, kind, { x: x - 13, y: 447, size: 32 }),
           addText(scene, x + 4, 448, `×${count}`, 16, TEXT.dark, 0),
         ];
       }),
@@ -278,8 +283,11 @@ export class CounterView {
     let right = 0;
     for (const { type, kind, count } of [...mistakes].reverse()) {
       const word = addText(scene, right, 0, t(`bill.${type}`), size * 0.9, TEXT.bad, 1);
-      const image = addImage(scene, kind, right - word.width - size * 0.6, 0);
-      image.setScale((image.scale * size * 1.05) / image.displayHeight);
+      const image = addKind(scene, kind, {
+        x: right - word.width - size * 0.6,
+        y: 0,
+        size: size * 1.05,
+      });
       parts.push(word, image);
       right += -word.width - size * 1.2;
       if (counted) {

@@ -14,6 +14,7 @@ import {
   makeDough,
   readState,
   readStock,
+  ROLL_AREA,
   skip,
   sliceNext,
   start,
@@ -21,6 +22,7 @@ import {
   STATION,
   strokeAtOnce,
   tap,
+  stockOf,
   ticketAt,
   times,
   TWO_TOMATOES_ONE_CHEESE as order,
@@ -28,9 +30,12 @@ import {
   type Point,
 } from './game';
 
+/** Der ganze Vorrat, zu Spielbeginn ist die Hälfte davon da. */
+const FULL = 8 * 8;
+
 /**
  * Setzt einmal an und schneidet, was gerade fliegt, bis genug getroffen ist. Der Finger hebt sich
- * erst am Ende. Ohne Zahl schneidet er einzeln weiter, bis alle Schalen voll sind.
+ * erst am Ende. Ohne Zahl schneidet er einzeln weiter, bis der ganze Vorrat voll ist.
  */
 async function strokeThrough(page: Page, count?: number): Promise<void> {
   const box = (await page.locator('canvas').boundingBox())!;
@@ -60,7 +65,7 @@ async function strokeThrough(page: Page, count?: number): Promise<void> {
           const all = flying();
           const items = all.filter(({ kind }) => kind !== 'mold');
           const { flying: left, stock } = document.documentElement.dataset;
-          const finished = count === undefined && !left && stock!.match(/8/g)?.length === 4;
+          const finished = count === undefined && !left && stock!.match(/8/g)?.length === 8;
           if (finished || (count !== undefined && items.length >= count)) {
             send('pointerdown', 2, 88);
             for (const { x, y } of items.slice(0, count)) {
@@ -94,17 +99,21 @@ test.describe('Kommen und Gehen', () => {
     await start(page);
     await startCutting(page);
     await expectState(page, 'flying', /^\d+:\w+:/);
-    await expectState(page, 'signs', '4/8 4/8 4/8 4/8');
+    await expectState(page, 'stock', stockOf(4));
     await page.waitForTimeout(700);
     await page.screenshot({ path: info.outputPath('schneiden.png') });
+    // Neben „Fertig“, wo sonst die Knöpfe der Stationen sind.
     await tap(page, STATION.counter);
-    await tap(page, STATION.prep);
+    await tap(page, STATION.finish);
     await page.waitForTimeout(100);
     await expectState(page, 'cutting', 'true');
   });
 
-  test('„Fertig“ führt schon beim Aufsetzen zum unveränderten Teig zurück', async ({ page }) => {
-    await start(page);
+  test('„Fertig“ führt zum unveränderten Teig zurück, aber erst beim Loslassen', async ({
+    page,
+  }) => {
+    await start(page, { order });
+    await accept(page);
     await goTo(page, 'prep');
     await makeDough(page);
     await addToppings(page, ['tomato']);
@@ -112,13 +121,37 @@ test.describe('Kommen und Gehen', () => {
     await sliceNext(page);
     await page.mouse.move(...(await at(page, DONE)));
     await page.mouse.down();
+    await page.waitForTimeout(100);
+    await expectState(page, 'cutting', 'true');
+    await page.mouse.up();
     await expectState(page, 'cutting', 'false');
     await expectState(page, 'station', 'prep');
-    await page.mouse.up();
     await expectState(page, 'flying', '');
     await expectState(page, 'dough', '3');
     await expectState(page, 'sauce', 'true');
     await expectState(page, 'toppings', '1');
+  });
+
+  test('ein Doppeltipp auf „Fertig“ führt nicht gleich weiter in den Ofen', async ({ page }) => {
+    await start(page);
+    await startCutting(page);
+    const right: Point = [DONE[0] + 40, DONE[1]];
+    await strokeAtOnce(page, [[right], [right]]);
+    await expectState(page, 'cutting', 'false');
+    await page.waitForTimeout(500);
+    await expectState(page, 'station', 'prep');
+    // Danach ist der Knopf an dieser Stelle wieder der Ofen.
+    await strokeAtOnce(page, [[right]]);
+    await expectState(page, 'station', 'oven');
+  });
+
+  test('ein Wisch darf auf „Fertig“ beginnen', async ({ page }) => {
+    await start(page, { order });
+    await startCutting(page);
+    await waitForFlying(page, 'tomato', { swipe: true, from: DONE });
+    await expect.poll(async () => (await readStock(page)).total).toBeGreaterThan(FULL / 2);
+    await page.waitForTimeout(100);
+    await expectState(page, 'cutting', 'true');
   });
 
   test('die Tasten 1 bis 3 führen direkt zur Station, die Leertaste backt nicht', async ({
@@ -128,7 +161,7 @@ test.describe('Kommen und Gehen', () => {
     await accept(page);
     await goTo(page, 'prep');
     await makeDough(page);
-    await addToppings(page, ['cheese']);
+    await addToppings(page);
     for (const [key, station] of [
       ['1', 'counter'],
       ['2', 'prep'],
@@ -147,7 +180,8 @@ test.describe('Kommen und Gehen', () => {
     page,
     hasTouch,
   }) => {
-    await start(page);
+    await start(page, { order });
+    await accept(page);
     await goTo(page, 'prep');
     await makeDough(page);
     await addToppings(page, times('tomato', 3));
@@ -158,7 +192,7 @@ test.describe('Kommen und Gehen', () => {
     await page.waitForTimeout(500);
     await expectState(page, 'cutting', 'false');
     // Am leeren Feld zu ziehen, zählt nicht als Tipp.
-    await drag(page, BOWL.tomato, [197, 286]);
+    await drag(page, BOWL.tomato, ROLL_AREA);
     await expectState(page, 'cutting', 'false');
     if (hasTouch) await page.touchscreen.tap(...(await at(page, BOWL.tomato)));
     else await tap(page, BOWL.tomato);
@@ -210,19 +244,18 @@ test.describe('Kommen und Gehen', () => {
 });
 
 test.describe('Slicen', () => {
-  test('ein Wisch füllt die passende Schale und kostet nichts', async ({ page }, info) => {
+  test('ein Wisch bringt eine Portion, der neue Vorrat steht am Treffer, und es kostet nichts', async ({
+    page,
+  }, info) => {
     await start(page, { order });
     await startCutting(page);
     await sliceNext(page, 'tomato');
-    await page.waitForTimeout(60);
+    await expectState(page, 'counts', '5/8');
     await page.screenshot({ path: info.outputPath('schnitt.png') });
-    await expectState(page, 'stock', 'mushroom:4 tomato:5 cheese:4 bacon:4');
-    // Die Zahl steigt, wenn die Hälften angekommen sind.
-    await expectState(page, 'signs', '4/8 5/8 4/8 4/8');
-    await expectState(page, 'sounds', /tomato land$/);
+    await expectState(page, 'stock', stockOf(4, { tomato: 5 }));
+    await expectState(page, 'sounds', 'tomato');
     await expectState(page, 'money', '20');
-    await tap(page, DONE);
-    await expectState(page, 'signs', '4 5 4 4');
+    await expectState(page, 'counts', '');
   });
 
   test('mehrere in einem Zug bringen mehr', async ({ page }, info) => {
@@ -232,26 +265,24 @@ test.describe('Slicen', () => {
     await expectState(page, 'hint', 'Doppelt! +1');
     await page.waitForTimeout(50);
     await page.screenshot({ path: info.outputPath('doppelt.png') });
-    expect((await readStock(page)).total).toBe(16 + 3);
+    expect((await readStock(page)).total).toBe(FULL / 2 + 3);
     await expectState(page, 'hint', '');
     await strokeThrough(page, 3);
     await expectState(page, 'hint', 'Dreifach! +1');
-    expect((await readStock(page)).total).toBe(16 + 3 + 5);
+    expect((await readStock(page)).total).toBe(FULL / 2 + 3 + 5);
   });
 
-  test('sind alle Schalen voll, fliegt nichts mehr', async ({ page }, info) => {
+  test('ist der ganze Vorrat voll, fliegt nichts mehr', async ({ page }, info) => {
     test.slow();
     await start(page, { order });
     await startCutting(page);
     await strokeThrough(page);
-    await expectState(page, 'signs', 'Voll Voll Voll Voll');
+    await expectState(page, 'counts', /Voll 8\/8/);
     await expectState(page, 'hint', /Alles voll!$/);
     await page.waitForTimeout(1500);
     await expectState(page, 'flying', '');
     await page.screenshot({ path: info.outputPath('alles-voll.png') });
-    expect((await readStock(page)).total).toBe(32);
-    await tap(page, DONE);
-    await expectState(page, 'signs', '8 8 8 8');
+    expect((await readStock(page)).total).toBe(FULL);
   });
 
   test('doppelt angetippt ist die Zutat des ersten Tipps getroffen, einmal genügt nicht', async ({
@@ -293,14 +324,14 @@ test.describe('Slicen', () => {
         },
         [pauses, slip, box, FIELD_SIZE] as const,
       );
-    expect(await tapFlying([0])).toEqual({ stillFlying: true, portions: 16 });
+    expect(await tapFlying([0])).toEqual({ stillFlying: true, portions: FULL / 2 });
     await page.waitForTimeout(500);
     // Auch nicht, wenn der Finger beim Tippen etwas verrutscht.
-    expect(await tapFlying([0], 8)).toEqual({ stillFlying: true, portions: 16 });
+    expect(await tapFlying([0], 8)).toEqual({ stillFlying: true, portions: FULL / 2 });
     await page.waitForTimeout(500);
-    expect(await tapFlying([0, 500])).toMatchObject({ portions: 16 });
+    expect(await tapFlying([0, 500])).toMatchObject({ portions: FULL / 2 });
     await page.waitForTimeout(500);
-    expect(await tapFlying([0, 150], 8)).toEqual({ stillFlying: false, portions: 17 });
+    expect(await tapFlying([0, 150], 8)).toEqual({ stillFlying: false, portions: FULL / 2 + 1 });
   });
 
   test('ein ruhender Finger trifft nichts', async ({ page }) => {
@@ -321,9 +352,9 @@ test.describe('Slicen', () => {
       if (near) passed++;
     }
     expect(passed).toBe(2);
-    expect((await readStock(page)).total).toBe(16);
+    expect((await readStock(page)).total).toBe(FULL / 2);
     await page.mouse.up();
-    expect((await readStock(page)).total).toBe(16);
+    expect((await readStock(page)).total).toBe(FULL / 2);
   });
 
   test('wischt weiter, wenn ein Loslassen verloren ging', async ({ page }) => {
@@ -344,12 +375,13 @@ test.describe('Slicen', () => {
       [clientX, clientY] as const,
     );
     await sliceNext(page);
-    await expect.poll(async () => (await readStock(page)).total).toBe(17);
+    await expect.poll(async () => (await readStock(page)).total).toBe(FULL / 2 + 1);
   });
 
-  test('Schimmel nimmt jeder Schale eine Portion', async ({ page, hasTouch }, info) => {
+  test('Schimmel nimmt von jeder Zutat eine Portion', async ({ page, hasTouch }, info) => {
     test.slow();
     await start(page, { order, mold: true });
+    await accept(page);
     await goTo(page, 'prep');
     await makeDough(page);
     await addToppings(page, times('cheese', 4));
@@ -358,7 +390,7 @@ test.describe('Slicen', () => {
     await expectState(page, 'hint', 'Schimmel! Überall −1');
     await page.waitForTimeout(80);
     await page.screenshot({ path: info.outputPath('schimmel.png') });
-    await expectState(page, 'stock', 'mushroom:3 tomato:3 cheese:0 bacon:3');
+    await expectState(page, 'stock', stockOf(3, { cheese: 0 }));
     await expectState(page, 'sounds', /mold$/);
     await expectState(page, 'flying', /^\d+:/);
     await expectState(page, 'cutting', 'true');
@@ -438,7 +470,7 @@ test.describe('Zettel beim Schneiden', () => {
     await startCutting(page);
     const first: Point = [40, 45];
     await waitForFlying(page, 'tomato', { swipe: true, from: first });
-    await expect.poll(async () => (await readStock(page)).total).toBeGreaterThan(16);
+    await expect.poll(async () => (await readStock(page)).total).toBeGreaterThan(FULL / 2);
     await page.waitForTimeout(100);
     await expectState(page, 'details', '');
     await tap(page, first);

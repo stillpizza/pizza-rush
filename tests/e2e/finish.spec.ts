@@ -165,7 +165,7 @@ test('zuerst herausgeholt, zuerst eingepackt, der Spieler bleibt an der Station'
   await start(page);
   for (let i = 0; i < 2; i++) await accept(page);
   await bake(page);
-  await bake(page, ['tomato', 'bacon']);
+  await bake(page, 2);
   await takeOut(page, 1, '(light|classic|crisp)');
   await takeOut(page, 0, '(light|classic|crisp)');
   await expectState(page, 'badges', /finish:2/);

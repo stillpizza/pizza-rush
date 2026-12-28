@@ -5,7 +5,7 @@ import { Dough } from './dough';
 import { isHit, positionOf, Thrower, type Flying, type Point } from './flight';
 import { INGREDIENTS, type Garnish, type Ingredient } from './ingredients';
 import { billFor, DOUGH_COST, GARNISH_COST, START_MONEY, TOPPING_COST, type Bill } from './money';
-import { reviewPizza, slipEntries, type FinishedPizza, type Review } from './order';
+import { createChoice, reviewPizza, slipEntries, type FinishedPizza, type Review } from './order';
 import { Oven, STAGES, stageOf, type BakingPizza } from './oven';
 import { deriveRandom } from './random';
 import type { Station } from './stations';
@@ -25,7 +25,7 @@ export interface Slice {
 }
 
 /** Ob eine Zutat auf der Pizza liegt oder warum sie in der Schale bleibt. */
-export type ToppingResult = 'placed' | 'noDough' | 'notRolled' | 'noSauce' | 'full' | 'empty';
+export type ToppingResult = 'placed' | 'noBase' | 'full' | 'empty';
 
 /** Was einer Bestellung noch auf der Pizza fehlt. */
 export interface Need {
@@ -63,6 +63,10 @@ export class Round {
   flying: Flying[] = [];
   /** Zutaten auf der Pizza im Ausrollbereich. */
   toppings: readonly Ingredient[] = [];
+  /** Zu dieser Bestellung gehört die Pizza dort, sobald Sauce darauf ist. Vorher ist das noch offen. */
+  assigned: Ticket | null = null;
+  /** Was für sie in den Schalen zur Wahl steht. Danach bleibt es bis zur nächsten Pizza dabei. */
+  choice: readonly Ingredient[] = [];
   /** Pizzen zum Abholen, die älteste zuerst. */
   ready: readonly ReadyPizza[] = [];
   /** Konto in Dollar. Zutaten dürfen es ins Minus bringen. */
@@ -71,6 +75,7 @@ export class Round {
   sold = 0;
   private ended = false;
   private readonly thrower: Thrower;
+  private readonly choiceRandom: () => number;
 
   /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
   constructor(
@@ -84,6 +89,7 @@ export class Round {
       this.rail.tickets.map(({ customer }) => customer),
     );
     this.thrower = new Thrower(deriveRandom(random));
+    this.choiceRandom = deriveRandom(random);
   }
 
   /** Reicht das Geld für keinen Boden und ist nichts mehr in Arbeit, ist das Spiel vorbei. */
@@ -97,23 +103,26 @@ export class Round {
     );
   }
 
-  /** Zettel, für die noch eine Pizza gemacht werden muss, der älteste zuerst. */
+  /** Zettel, für die noch eine Pizza gemacht werden muss, in der Reihenfolge, in der sie dran sind. */
   get open(): readonly Ticket[] {
-    return this.rail.tickets.filter((ticket) => this.stationOf(ticket) === 'prep');
+    const { assigned } = this;
+    const open = this.rail.tickets.filter((ticket) => this.stationOf(ticket) === 'prep');
+    return assigned ? [assigned, ...open.filter((ticket) => ticket !== assigned)] : open;
   }
 
-  /** Zu diesem Zettel gehört die Pizza auf der Arbeitsfläche. */
+  /** Zu diesem Zettel gehört die Pizza auf der Arbeitsfläche oder die nächste, die dort entsteht. */
   get current(): Ticket | null {
     return this.open[0] ?? null;
   }
 
   get bakeState(): BakeState {
+    if (!this.dough.ready) return 'empty';
     if (!this.current) return 'noOrder';
     if (this.oven.full) return 'full';
-    return this.dough.ready && this.toppings.length > 0 ? 'ready' : 'empty';
+    return this.toppings.length > 0 ? 'ready' : 'empty';
   }
 
-  /** Was den offenen Bestellungen noch fehlt. Der Vorrat zählt zuerst für die älteste. */
+  /** Was den offenen Bestellungen noch fehlt. Der Vorrat zählt zuerst für die, die gerade dran ist. */
   get needs(): ReadonlyMap<Ticket, readonly Need[]> {
     const left = new Map(INGREDIENTS.map((kind) => [kind, this.stock.count(kind)]));
     const { current, toppings } = this;
@@ -162,10 +171,27 @@ export class Round {
     this.queue.advance(ms);
     for (const { customer } of this.rail.tickets) customer.waitedMs += ms;
     this.oven.advance(ms);
+    this.assign();
     if (!this.cutting) return;
     for (const item of this.flying) item.age += ms;
     this.flying = this.flying.filter((item) => item.age < item.duration);
-    this.flying.push(...this.thrower.advance(ms, this.stock.open));
+    this.flying.push(...this.thrower.advance(ms, this.stock.open, this.missing));
+  }
+
+  /** Was den offenen Bestellungen fehlt, weil der Vorrat dafür nicht reicht. */
+  private get missing(): Ingredient[] {
+    const needs = [...this.needs.values()].flat();
+    return this.stock.open.filter((kind) =>
+      needs.some((need) => need.kind === kind && !need.covered),
+    );
+  }
+
+  /** Ein Boden mit Sauce bekommt die nächste offene Bestellung und behält sie bis zum Ofen. */
+  private assign(): void {
+    const { current } = this;
+    if (this.assigned || !current || !this.dough.ready) return;
+    this.assigned = current;
+    this.choice = createChoice(current.customer.order, this.choiceRandom);
   }
 
   /** Wechselt die Station und hört dabei auf zu schneiden. */
@@ -241,9 +267,7 @@ export class Round {
   /** Legt eine Portion aus der Schale auf die Pizza und bezahlt sie. */
   addTopping(kind: Ingredient): ToppingResult {
     const { dough, toppings } = this;
-    if (!dough.present) return 'noDough';
-    if (dough.stage !== 'full') return 'notRolled';
-    if (!dough.sauced) return 'noSauce';
+    if (!dough.ready) return 'noBase';
     if (toppings.length >= MAX_TOPPINGS) return 'full';
     if (!this.stock.take(kind)) return 'empty';
     this.toppings = [...toppings, kind];
@@ -260,6 +284,7 @@ export class Round {
     if (!pizza) return null;
     this.dough.take();
     this.toppings = [];
+    this.assigned = null;
     this.onCue('oven');
     return pizza;
   }

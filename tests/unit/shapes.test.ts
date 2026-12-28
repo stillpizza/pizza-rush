@@ -64,6 +64,18 @@ describe('Extras sind am Umriss zu unterscheiden', () => {
   });
 });
 
+describe('Jede Zutat hat ihre eigene Form', () => {
+  const reach = (kind: PieceKind, shape: number) => {
+    const spots = leaf(kind, shape);
+    return Math.max(...spots.map(([x, y]) => Math.hypot(x, y)));
+  };
+
+  test.each([0, 1, 2])('Salami ist rund und so groß wie eine Tomatenscheibe (%i)', (shape) => {
+    expect(measure(leaf('salami', shape)).slender).toBeCloseTo(1, 1);
+    expect(Math.abs(reach('salami', shape) - reach('tomato', shape))).toBeLessThan(1.5);
+  });
+});
+
 describe('Schalen', () => {
   test('eine Portion sind wenige Scheiben, eine volle Schale viele', () => {
     const count = (portions: number) => loadOf('tomato', portions).pieces!.length;

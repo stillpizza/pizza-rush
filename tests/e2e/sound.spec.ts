@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   accept,
   bake,
+  doubleTap,
   DOUGH_BOX,
   goTo,
   pack,
@@ -18,7 +19,7 @@ import {
 import { openGame } from './open';
 import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
 
-const SOUND_COUNT = '27';
+const SOUND_COUNT = '30';
 
 const expectState = (page: Page, name: string, value: string | RegExp) =>
   expect(page.locator('html')).toHaveAttribute(`data-${name}`, value);
@@ -38,8 +39,7 @@ const tapMusicSwitch = (page: Page, hasTouch: boolean) => tap(page, 291, 598, ha
 async function placeDough(page: Page, hasTouch: boolean): Promise<void> {
   await page.keyboard.press('2');
   await expectState(page, 'station', 'prep');
-  await tap(page, ...DOUGH_BOX, hasTouch);
-  await tap(page, ...DOUGH_BOX, hasTouch);
+  await doubleTap(page, DOUGH_BOX, hasTouch);
   await expectState(page, 'dough', '0');
 }
 

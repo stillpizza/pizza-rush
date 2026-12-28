@@ -1,12 +1,12 @@
 # Spielidee
 
-Stand: 27.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klären wir Feature für Feature.
+Stand: 28.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klären wir Feature für Feature.
 
 ## Spielkern
 
 - Der Spieler führt einen Food Truck in New York: Bestellungen annehmen, Pizzen zubereiten, backen, fertig machen und abkassieren. Mehrere Bestellungen laufen gleichzeitig, und er entscheidet, was als Nächstes dran ist.
-- Zutaten schneidet er auf Vorrat: Sie fliegen in Bögen durchs Bild, er wischt hindurch, und ihre Hälften fallen in ihre Schale. Aus den Schalen belegt er die Pizzen.
-- Ab und zu fliegt Schimmel mit. Wer ihn trifft, verliert aus jeder Schale eine Portion.
+- Es gibt acht Zutaten: Pilz, Tomate, Käse, Speck, Salami, Paprika, Zwiebel und Brokkoli. Er schneidet sie auf Vorrat: Sie fliegen in Bögen durchs Bild, und er wischt hindurch. Geschnitten liegen sie beim Belegen in Schalen bereit.
+- Ab und zu fliegt Schimmel mit. Wer ihn trifft, verliert von jeder Zutat eine Portion.
 
 Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegten Boden auf. Das Slicen hat im Vergleich mehr Spaß gemacht. Danach landeten die Hälften direkt auf der Pizza. Als eigener Schritt ohne Teig und Knöpfe im Weg wischt es sich freier.
 
@@ -25,18 +25,21 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 
 ## Zubereiten
 
-- In der Mitte liegt der Bereich zum Ausrollen, links darüber steht ein Topf Tomatensauce mit Kelle, rechts darüber eine Teigballenbox. Darunter stehen vier Schalen mit geschnittenen Zutaten.
+- Zubereiten hat zwei Schritte, erst Teig und Sauce, dann das Belegen. Oben liegt immer die Pizza, darunter nur, was der Schritt braucht: erst eine Teigballenbox und ein Topf Tomatensauce mit Kelle, danach vier Schalen mit geschnittenen Zutaten.
+- Von einem Schritt zum nächsten fährt die Theke von selbst, einen Knopf dafür gibt es nicht. Ist keine Bestellung offen, wartet sie beim Teig.
 - Der Spieler zieht einen Teigballen aus der Box in diesen Bereich und tippt ihn dreimal an. Mit jedem Antippen wird der Teig weiter ausgerollt.
 - Dann zieht er die gefüllte Kelle zum Teig. Sobald sie ihn erreicht, ist die Sauce fertig verteilt.
-- Erst mit Sauce kann der Spieler den Boden belegen. Er zieht Zutaten aus den Schalen darauf oder tippt eine Schale doppelt an. Eine Portion sind mehrere Stücke, sie verteilen sich von selbst. Was schon liegt, bleibt liegen.
+- In den vier Schalen liegt alles, was bestellt ist, und dazu Falsches, jedes Mal an gemischten Plätzen. So bleiben acht Zutaten übersichtlich, und Fehler sind trotzdem möglich.
+- Der Spieler zieht Zutaten aus den Schalen darauf oder tippt eine Schale doppelt an. Eine Portion sind mehrere Stücke, sie verteilen sich von selbst. Was schon liegt, bleibt liegen.
 - Mehr als 8 Portionen passen nicht darauf. Was nicht mehr passt, bleibt in der Schale.
-- Die Pizza gehört immer zur ältesten Bestellung, für die noch keine im Ofen ist. Nur deren Zettel zeigt die Zutaten und zählt mit.
+- Die Pizza gehört zur ältesten Bestellung, für die noch keine im Ofen ist, und bleibt bei ihr, sobald Sauce darauf ist. Nur deren Zettel zeigt die Zutaten und zählt mit.
 - „In den Ofen“ bringt sie zur nächsten Station.
 
 ## Zutaten schneiden
 
 - „Mehr Zutaten“ oder ein Tipp auf eine leere Schale öffnet eine eigene Seite, „Fertig“ führt zurück. Hier ist fast das ganze Bild zum Wischen frei.
-- Jede Schale fasst 8 Portionen, ein Spiel beginnt mit 4. Ein Treffer bringt eine Portion, ab der zweiten Zutat im selben Zug zwei. Es fliegt nur, was noch in eine Schale passt.
+- Von jeder Zutat passen 8 Portionen in den Vorrat, ein Spiel beginnt mit 4. Ein Treffer bringt eine Portion, ab der zweiten Zutat im selben Zug zwei. Der neue Stand steht kurz am Treffer.
+- Es fliegt nur, was noch in den Vorrat passt, und was den offenen Bestellungen fehlt, öfter.
 - Die Zettel oben zeigen, was den offenen Bestellungen noch fehlt, grün, sobald der Vorrat reicht.
 - Schneiden kostet nichts außer Zeit: Kunden warten, und Pizzen backen weiter. Ist eine genau richtig, leuchtet eine Flamme an „Fertig“. Backt sie zu lange, wird der Knopf rot.
 
@@ -57,7 +60,7 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 
 ## Bestellung
 
-- Der Kunde nennt Zutaten, Mengen, die gewünschte Backstufe und die Zahl der Stücke. Etwa 7 von 10 wünschen dazu ein Extra.
+- Der Kunde nennt zwei oder drei Zutaten, meistens mit Käse, ihre Mengen, die gewünschte Backstufe und die Zahl der Stücke. Etwa 7 von 10 wünschen dazu ein Extra.
 - Fehlende, falsche und überzählige Zutaten, ein fehlendes oder falsches Extra und fehlende Schnitte sind Fehler. Die Pizza wird trotzdem verkauft, aber jeder Fehler senkt den Preis. Die Rechnung nennt ihn.
 - Verbrennt die Pizza, bleibt die Bestellung offen.
 
@@ -88,4 +91,4 @@ Kunden (NPCs) geben Bestellungen auf. Eine gute Pizza hat
 
 ## Offen
 
-- Wie wird es schwerer: Tempo, mehr Zutaten, mehr Schimmel, mehr Bestellungen?
+- Wie wird es schwerer: Tempo, mehr Zutaten je Pizza, mehr Schimmel, mehr Bestellungen?

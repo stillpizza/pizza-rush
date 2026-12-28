@@ -50,6 +50,9 @@ function spotsOf(index: number): [direction: number, distance: number][] {
   ];
 }
 
+/** Zeigen mit dem Stiel grob nach innen. Alles andere liegt beliebig. */
+const STEMMED: ReadonlySet<Ingredient> = new Set<Ingredient>(['mushroom', 'broccoli']);
+
 function portionOf(kind: Exclude<Ingredient, 'cheese'>, index: number): Piece[] {
   const random = seededRandom(index * 31 + 17);
   const spread = (width: number) => (random() - 0.5) * width;
@@ -76,9 +79,9 @@ function portionOf(kind: Exclude<Ingredient, 'cheese'>, index: number): Piece[] 
   return spotsOf(index).map(([direction, distance]) => ({
     kind,
     ...at(direction + spread(9), distance + spread(7)),
-    // Pilze zeigen mit dem Stiel grob nach innen, Tomaten liegen beliebig.
-    turn:
-      kind === 'mushroom' ? ((direction + 90) * Math.PI) / 180 + spread(1.6) : random() * FULL_TURN,
+    turn: STEMMED.has(kind)
+      ? ((direction + 90) * Math.PI) / 180 + spread(1.6)
+      : random() * FULL_TURN,
     size: 1.2 + random() * 0.12,
     shape: shape(),
   }));

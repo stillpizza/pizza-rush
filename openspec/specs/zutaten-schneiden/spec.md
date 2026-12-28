@@ -7,7 +7,7 @@ Beschreibt, wie der Spieler Zutaten auf Vorrat schneidet: wie er auf diese Seite
 ## Requirements
 
 ### Requirement: Eigene Seite zum Schneiden
-Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zubereiten aus erreicht: über „Mehr Zutaten“ oder einen Tipp auf eine leere Schale. Dort SHALL er nur Bestellzettel, fliegende Zutaten, Schalen und den Knopf „Fertig“ sehen. „Fertig“ SHALL zum Zubereiten zurückführen.
+Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zubereiten aus erreicht: über „Mehr Zutaten“ oder einen Tipp auf eine leere Schale. Dort SHALL er nur Bestellzettel, fliegende Zutaten und den Knopf „Fertig“ sehen. „Fertig“ SHALL zum Zubereiten zurückführen.
 
 #### Scenario: Mehr Zutaten
 - **WHEN** der Spieler beim Zubereiten „Mehr Zutaten“ antippt
@@ -22,7 +22,7 @@ Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zube
 - **THEN** bleibt er beim Zubereiten
 
 #### Scenario: Fertig
-- **WHEN** ein Teig mit Sauce und einer Zutat bereitliegt, der Spieler schneidet und dann „Fertig“ berührt
+- **WHEN** ein Teig mit Sauce und einer Zutat bereitliegt, der Spieler schneidet und dann „Fertig“ antippt
 - **THEN** ist sofort das Zubereiten zu sehen, und der Teig liegt unverändert da
 
 #### Scenario: Tasten
@@ -41,27 +41,35 @@ Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zube
 - **WHEN** der Spieler schneidet und der Alarm für eine Pizza im Ofen beginnt
 - **THEN** ist der Knopf „Fertig“ pulsierend rot und zeigt ein Ausrufezeichen, bis die Pizza verbrannt ist oder der Spieler das Schneiden verlässt
 
+#### Scenario: Wisch beginnt auf Fertig
+- **WHEN** der Spieler auf „Fertig“ ansetzt und von dort durch eine Tomate wischt
+- **THEN** ist die Tomate getroffen, und er schneidet weiter
+
 ### Requirement: Vorrat in Schalen
-Zu jeder Zutat SHALL es eine Schale geben, die 0 bis 8 Portionen fasst. Beim Zubereiten und beim Schneiden SHALL sie denselben Vorrat zeigen, als Zahl und als Bild. Jedes Spiel SHALL mit 4 Portionen je Zutat beginnen.
+Von Tomate, Käse, Pilz, Speck, Salami, Paprika, Zwiebel und Brokkoli SHALL es je einen Vorrat von 0 bis 8 Portionen geben. Beim Belegen SHALL die Schale ihn als Zahl und als Bild zeigen, beim Schneiden SHALL er kurz an der getroffenen Zutat stehen. Jedes Spiel SHALL mit 4 Portionen je Zutat beginnen.
 
 #### Scenario: Spielbeginn
-- **WHEN** ein Spiel beginnt und der Spieler zum Zubereiten wechselt
-- **THEN** stehen dort vier Schalen mit je 4 Pilzen, Tomaten, Käsestücken und Speckstreifen
+- **WHEN** ein Spiel beginnt und der Spieler die erste Pizza belegt
+- **THEN** enthält jede der vier Schalen anfangs 4 Portionen
 
 #### Scenario: Volle Schale
-- **WHEN** 8 Tomaten in der Schale liegen und der Spieler durch eine weitere wischt, die noch fliegt
-- **THEN** steht an der Schale „Voll“, und es bleiben 8
+- **WHEN** 8 Tomaten vorrätig sind und der Spieler durch eine weitere wischt, die noch fliegt
+- **THEN** steht an ihr kurz „Voll 8/8“, und es bleiben 8
 
 #### Scenario: Alles voll
-- **WHEN** alle vier Schalen voll sind
+- **WHEN** von allen acht Zutaten 8 Portionen vorrätig sind
 - **THEN** steht „Alles voll!“ im Bild, und nichts Neues fliegt hoch
 
 #### Scenario: Vorrat bleibt
 - **WHEN** 6 Pilze in der Schale liegen und eine Pizza ohne Pilze in den Ofen und zum Kunden kommt
 - **THEN** liegen dort weiterhin 6 Pilze
 
+#### Scenario: Neuer Stand am Treffer
+- **WHEN** 4 Tomaten vorrätig sind und der Spieler durch eine Tomate wischt
+- **THEN** steht an ihr kurz „5/8“
+
 ### Requirement: Zutaten fliegen in Bögen
-Beim Schneiden SHALL das Spiel alle 1 bis 1,3 Sekunden zwei oder drei zufällige Zutaten von unten hochwerfen, und zwar nur solche, deren Schale noch nicht voll ist. Sie SHALL in einem Bogen über die freie Fläche fliegen und nach 2 bis 3 Sekunden wieder unten verschwinden.
+Beim Schneiden SHALL das Spiel alle 1 bis 1,3 Sekunden zwei oder drei zufällige Zutaten von unten hochwerfen, und zwar nur solche, deren Vorrat noch nicht voll ist. Fehlt für die offenen Bestellungen etwas, SHALL mindestens etwa jede zweite davon sein. Sie SHALL in einem Bogen über die freie Fläche fliegen und nach 2 bis 3 Sekunden wieder unten verschwinden.
 
 #### Scenario: Gleiches Tempo auf jedem Gerät
 - **WHEN** das Spiel auf einem Gerät mit 60 Hz und auf einem mit 120 Hz läuft
@@ -73,26 +81,30 @@ Beim Schneiden SHALL das Spiel alle 1 bis 1,3 Sekunden zwei oder drei zufällige
 
 #### Scenario: Im Bild
 - **WHEN** 100 Zutaten geflogen sind
-- **THEN** hat jede ihren höchsten Punkt unter den Bestellzetteln und über den Schalen erreicht, und keine hat den linken oder rechten Rand verlassen
+- **THEN** hat jede ihren höchsten Punkt unter den Bestellzetteln und über dem Knopf „Fertig“ erreicht, und keine hat den linken oder rechten Rand verlassen
 
 #### Scenario: Ganze Fläche
 - **WHEN** 100 Zutaten geflogen sind
 - **THEN** flogen in jedem Drittel der Breite welche, manche nur bis in die untere Hälfte der freien Fläche und manche bis ins obere Viertel
 
 #### Scenario: Nur was noch passt
-- **WHEN** nur noch die Schale mit den Tomaten nicht voll ist
+- **WHEN** von allen Zutaten außer Tomaten 8 Portionen vorrätig sind
 - **THEN** fliegen außer Schimmel nur noch Tomaten hoch
 
 #### Scenario: Unterbrechung
 - **WHEN** der Spieler für 10 Sekunden in eine andere App wechselt und zurückkommt
 - **THEN** fliegen die Zutaten dort weiter, wo sie waren
 
+#### Scenario: Fehlendes fliegt öfter
+- **WHEN** für die offenen Bestellungen nur Salami fehlt, noch keine Zutat voll ist und 200 Zutaten geflogen sind
+- **THEN** waren mindestens 90 davon Salami, und auch andere Zutaten kamen vor
+
 ### Requirement: Zutat slicen
-Wischt der Spieler mit Finger oder gedrückter Maustaste durch eine fliegende Zutat oder tippt sie innerhalb von 0,4 Sekunden zweimal an, SHALL sie in zwei Hälften zerfallen und eine Portion in ihre Schale bringen. Ab der zweiten Zutat in einem Zug SHALL jede zwei Portionen bringen.
+Wischt der Spieler mit Finger oder gedrückter Maustaste durch eine fliegende Zutat oder tippt sie innerhalb von 0,4 Sekunden zweimal an, SHALL sie in zwei Hälften zerfallen, die unten aus dem Bild fallen, und eine Portion in den Vorrat bringen. Ab der zweiten Zutat in einem Zug SHALL jede zwei Portionen bringen.
 
 #### Scenario: Treffer
-- **WHEN** 2 Tomaten in der Schale liegen und der Spieler durch eine Tomate wischt
-- **THEN** zerfällt sie in zwei Hälften, und in der Schale liegen 3
+- **WHEN** 2 Tomaten vorrätig sind und der Spieler durch eine Tomate wischt
+- **THEN** zerfällt sie in zwei Hälften, und 3 sind vorrätig
 
 #### Scenario: Zwei in einem Zug
 - **WHEN** der Spieler in einem Zug erst durch einen Pilz und dann durch eine Tomate wischt
@@ -119,11 +131,11 @@ Wischt der Spieler mit Finger oder gedrückter Maustaste durch eine fliegende Zu
 - **THEN** fliegt sie weiter
 
 ### Requirement: Schimmel vermeiden
-Zwischen den Zutaten SHALL gelegentlich Schimmel fliegen, frühestens nach 13 und spätestens nach 20 Zutaten. Trifft der Spieler ihn, SHALL jede Schale eine Portion verlieren.
+Zwischen den Zutaten SHALL gelegentlich Schimmel fliegen, frühestens nach 13 und spätestens nach 20 Zutaten. Trifft der Spieler ihn, SHALL der Vorrat jeder der acht Zutaten um eine Portion sinken.
 
 #### Scenario: Schimmel getroffen
-- **WHEN** 3 Pilze, 4 Tomaten, kein Käse und 8 Speckstreifen in den Schalen liegen und der Spieler durch Schimmel wischt oder ihn doppelt antippt
-- **THEN** steht kurz „Schimmel! Überall −1“ im Bild, es bleiben 2 Pilze, 3 Tomaten, kein Käse und 7 Speckstreifen, und die Zutaten fliegen weiter
+- **WHEN** 3 Pilze, 4 Tomaten, kein Käse, 8 Speckstreifen und je 4 Portionen der übrigen Zutaten vorrätig sind und der Spieler durch Schimmel wischt oder ihn doppelt antippt
+- **THEN** steht kurz „Schimmel! Überall −1“ im Bild, es bleiben 2 Pilze, 3 Tomaten, kein Käse, 7 Speckstreifen und je 3 Portionen der übrigen, und die Zutaten fliegen weiter
 
 #### Scenario: Nicht getroffen
 - **WHEN** der Schimmel vorbeifliegt

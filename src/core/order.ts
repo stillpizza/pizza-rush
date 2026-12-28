@@ -1,5 +1,6 @@
 import { GARNISHES, INGREDIENTS, type Garnish, type Ingredient } from './ingredients';
 import type { Stage } from './oven';
+import { drawSome } from './random';
 
 /** Nur diese Backstufen lassen sich verkaufen und deshalb auch wünschen. */
 export const WISH_STAGES = ['light', 'classic', 'crisp'] as const satisfies readonly Stage[];
@@ -12,6 +13,8 @@ export type Pieces = (typeof PIECES)[number];
 const MIN_KINDS = 2;
 const MAX_KINDS = 3;
 const MAX_COUNT = 2;
+/** So viele Kunden wünschen Käse. */
+const CHEESE_SHARE = 0.8;
 /** So viele Kunden wünschen ein Extra. */
 const GARNISH_SHARE = 0.7;
 
@@ -25,18 +28,26 @@ export interface Order {
 /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
 export function createOrder(random: () => number): Order {
   const pick = (count: number) => Math.floor(random() * count);
-  const pool = [...INGREDIENTS];
-  const kinds = MIN_KINDS + pick(MAX_KINDS - MIN_KINDS + 1);
-  const items = Array.from({ length: kinds }, () => ({
-    kind: pool.splice(pick(pool.length), 1)[0]!,
-    count: 1 + pick(MAX_COUNT),
-  }));
+  const others = INGREDIENTS.filter((kind) => kind !== 'cheese');
+  const kinds: Ingredient[] = drawSome(others, MIN_KINDS + pick(MAX_KINDS - MIN_KINDS + 1), random);
+  if (random() < CHEESE_SHARE) kinds[pick(kinds.length)] = 'cheese';
   return {
-    items,
+    items: kinds.map((kind) => ({ kind, count: 1 + pick(MAX_COUNT) })),
     stage: WISH_STAGES[pick(WISH_STAGES.length)]!,
     pieces: PIECES[pick(PIECES.length)]!,
     garnish: random() < GARNISH_SHARE ? GARNISHES[pick(GARNISHES.length)]! : null,
   };
+}
+
+/** So viele Schalen stehen beim Belegen bereit. */
+export const CHOICES = 4;
+
+/** Was beim Belegen zur Wahl steht: alles Bestellte und dazu Falsches, an gemischten Plätzen. */
+export function createChoice({ items }: Order, random: () => number): Ingredient[] {
+  const wanted = items.map(({ kind }) => kind);
+  const others = INGREDIENTS.filter((kind) => !wanted.includes(kind));
+  const wrong = drawSome(others, CHOICES - wanted.length, random);
+  return drawSome([...wanted, ...wrong], CHOICES, random);
 }
 
 /** Eine Zeile auf dem Bestellzettel. Nicht Bestelltes hat want 0. */
