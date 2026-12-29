@@ -85,7 +85,7 @@ Ist das Spiel nicht zu sehen, SHALL es stumm sein.
 - **AND** die Musik läuft an der Stelle weiter, an der sie verstummt ist
 
 ### Requirement: Hintergrundmusik
-Auf dem Startbildschirm und während eines Spiels SHALL Musik laufen, leiser als die Geräusche. Sie SHALL sich ohne hörbare Lücke wiederholen.
+Auf dem Startbildschirm, auf der Karte und während eines Spiels SHALL Musik laufen, leiser als die Geräusche. Sie SHALL sich ohne hörbare Lücke wiederholen.
 
 #### Scenario: Spiel geöffnet
 - **WHEN** die Musik an ist und der Spieler das Spiel mit einer Berührung öffnet
@@ -110,6 +110,14 @@ Auf dem Startbildschirm und während eines Spiels SHALL Musik laufen, leiser als
 #### Scenario: Musik noch nicht geladen
 - **WHEN** der Spieler ein Spiel beginnt, bevor die Musik geladen ist
 - **THEN** beginnt das Spiel sofort, und die Musik setzt ein, sobald sie da ist
+
+#### Scenario: Über die Karte
+- **WHEN** auf dem Startbildschirm Musik läuft, der Spieler „Story“ antippt und einen Tag beginnt
+- **THEN** läuft sie auf der Karte, während der Fahrt und am Tresen ohne Unterbrechung weiter
+
+#### Scenario: Vom Tagesabschluss zur Karte
+- **WHEN** die Musik an ist und der Spieler im Tagesabschluss „Zur Karte“ antippt
+- **THEN** läuft auf der Karte die Musik vom Anfang des Stücks
 
 ### Requirement: Musik abschalten
 Der Startbildschirm, das Pause-Menü und das Endbild SHALL einen Schalter für die Musik zeigen, unabhängig von dem für die Geräusche. Anfangs ist sie an.

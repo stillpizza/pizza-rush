@@ -5,4 +5,4 @@
 - [x] 1.3 Karte nach Variante A mit Food Truck, Sternen und Rückweg, „Story“ führt dorthin, mit Browser-Tests in Handy- und Desktopgröße
 - [x] 1.4 Tageskarte und Fahrt zum Arbeitstag, mit Browser-Tests
 - [x] 1.5 Tagesabschluss und „Spiel beenden“ führen zur Karte, bestehende Browser-Tests umstellen
-- [ ] 1.6 `docs/spielidee.md`, `docs/stil.md` und `docs/quellen.md` nachführen, durchspielen, `npm run check` und alle Browser-Tests grün
+- [x] 1.6 `docs/spielidee.md`, `docs/stil.md` und `docs/quellen.md` nachführen, durchspielen, `npm run check` und alle Browser-Tests grün

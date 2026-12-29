@@ -7,11 +7,15 @@ Beschreibt, wie der Spieler die Pizza aus dem Vorrat belegt, wie viel darauf pas
 ## Requirements
 
 ### Requirement: Spiel starten
-Der Startbildschirm SHALL die Knöpfe „Story“ und „Endloses Spiel“ und die Versionsnummer zeigen. „Story“ oder die Leertaste SHALL einen Arbeitstag beginnen, „Endloses Spiel“ ein Spiel ohne festes Ende.
+Der Startbildschirm SHALL die Knöpfe „Story“ und „Endloses Spiel“ und die Versionsnummer zeigen. „Story“ oder die Leertaste SHALL die Karte öffnen, „Endloses Spiel“ ein Spiel ohne festes Ende beginnen.
 
 #### Scenario: Start per Tippen oder Taste
-- **WHEN** der Spieler auf dem Startbildschirm „Story“ oder „Endloses Spiel“ antippt oder die Leertaste drückt
-- **THEN** ist der Tresen mit dem ersten Kunden zu sehen, oben hängt noch kein Bestellzettel, und unten stehen die vier Stationen
+- **WHEN** der Spieler auf dem Startbildschirm „Story“ antippt oder die Leertaste drückt
+- **THEN** ist die Karte von Woche 1 zu sehen
+
+#### Scenario: Doppelt getippt
+- **WHEN** der Spieler „Story“ schnell zweimal antippt
+- **THEN** ist die Karte zu sehen, und keine Tageskarte ist offen
 
 #### Scenario: Daneben getippt
 - **WHEN** der Spieler auf dem Startbildschirm neben die Knöpfe und Schalter tippt
@@ -19,7 +23,7 @@ Der Startbildschirm SHALL die Knöpfe „Story“ und „Endloses Spiel“ und d
 
 #### Scenario: Endloses Spiel
 - **WHEN** der Spieler „Endloses Spiel“ antippt und 8 Pizzen verkauft
-- **THEN** kommen weiter Kunden, und es erscheint kein Tagesabschluss
+- **THEN** beginnt es am Tresen mit dem ersten Kunden und ohne Bestellzettel, es kommen weiter Kunden, und es erscheint kein Tagesabschluss
 
 #### Scenario: Versionsnummer
 - **WHEN** der Startbildschirm zu sehen ist
@@ -34,7 +38,7 @@ Darf der Browser noch keinen Ton abspielen und ist die Musik an, SHALL das Spiel
 
 #### Scenario: Musik ausgeschaltet
 - **WHEN** der Spieler die Musik früher ausgeschaltet hat und die Seite öffnet
-- **THEN** erscheint gleich der Startbildschirm, und schon der erste Tipp auf „Story“ beginnt den Arbeitstag
+- **THEN** erscheint gleich der Startbildschirm, und schon der erste Tipp auf „Story“ öffnet die Karte
 
 #### Scenario: Ton schon erlaubt
 - **WHEN** der Browser beim Öffnen sofort Ton erlaubt
