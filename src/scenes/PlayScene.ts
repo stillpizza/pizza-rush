@@ -11,7 +11,7 @@ import { toField, useSharpCamera } from '../screen';
 import { speaker } from '../sound';
 import { CounterView } from './CounterView';
 import { CutView } from './CutView';
-import { FinishView } from './FinishView';
+import { FinishView, type SwitchTap } from './FinishView';
 import { showGameOver } from './gameOver';
 import { MoneyView } from './MoneyView';
 import { OvenView } from './OvenView';
@@ -50,8 +50,8 @@ export class PlayScene extends Scene {
   private details!: TicketDetails;
   private money!: MoneyView;
   private taps!: Taps;
-  /** Der letzte Tipp auf „Fertig“ beim Schneiden. Darunter liegen danach die Knöpfe der Stationen. */
-  private doneTap: { point: Point; time: number } | null = null;
+  /** Der letzte Tipp auf „Fertig“ beim Schneiden oder auf „Abkassieren“. Dort liegt danach ein Knopf. */
+  private switchTap: SwitchTap | null = null;
   /** Seit wann das Endbild steht. */
   private overSince: number | null = null;
   /** Die Schalter auf dem Endbild. */
@@ -65,7 +65,7 @@ export class PlayScene extends Scene {
     useSharpCamera(this.cameras.main);
     this.round = new Round(Math.random, (cue, detail) => speaker.play(cue, detail));
     this.overSince = null;
-    this.doneTap = null;
+    this.switchTap = null;
     this.switched = () => false;
 
     this.taps = new Taps();
@@ -76,7 +76,7 @@ export class PlayScene extends Scene {
     });
     this.cut = new CutView(this, this.round);
     this.oven = new OvenView(this, this.round);
-    this.finish = new FinishView(this, this.round);
+    this.finish = new FinishView(this, this.round, (tap) => this.switchTo('counter', tap));
     this.views = {
       counter: this.counter,
       prep: this.prep,
@@ -117,6 +117,14 @@ export class PlayScene extends Scene {
   private goTo(station: Station): void {
     this.round.goTo(station);
     this.changeView();
+  }
+
+  /** Über einen Knopf in der Station statt über die Knöpfe unten. */
+  private switchTo(station: Station, tap: SwitchTap | null): void {
+    this.switchTap = tap;
+    // Mit der Leertaste geht das auch, während Details offen sind.
+    this.details.close();
+    this.goTo(station);
   }
 
   private startCutting(): void {
@@ -195,7 +203,7 @@ export class PlayScene extends Scene {
       extras: board.current?.extras.join(' ') ?? '',
       strewn: finish.shares,
       look: round.station === 'counter' ? '' : this[round.station].look,
-      pack: finish.packable ? 'on' : 'off',
+      pack: finish.button,
       marks: finish.marksVisible,
       money: round.money,
       change: this.money.change,
@@ -205,6 +213,7 @@ export class PlayScene extends Scene {
   }
 
   private press(event: PointerEvent, point: Point): void {
+    if (this.repeatsSwitch(event, point)) return;
     const { details, round, taps } = this;
     const station = this.nav.stationAt(point);
     const ticket = this.tickets.ticketAt(point);
@@ -212,13 +221,10 @@ export class PlayScene extends Scene {
     details.close();
     if (round.cutting && this.cut.isDoneButton(point)) {
       // Erst das Loslassen zählt: Ein Wisch darf auch auf dem Knopf beginnen.
-      taps.press(event, point, () => {
-        this.doneTap = { point, time: event.timeStamp };
-        this.goTo('prep');
-      });
+      const tap = { point, time: event.timeStamp };
+      taps.press(event, point, () => this.switchTo('prep', tap));
     }
     if (station) {
-      if (this.repeatsDone(event, point)) return;
       this.goTo(station);
       return;
     }
@@ -244,13 +250,13 @@ export class PlayScene extends Scene {
     if (round.station === 'finish') this.finish.press(event, point);
   }
 
-  /** Wer „Fertig“ doppelt antippt, will nicht gleich weiter zur Station, die danach dort liegt. */
-  private repeatsDone({ timeStamp }: PointerEvent, { x, y }: Point): boolean {
-    const { doneTap } = this;
+  /** Wer einen Knopf doppelt antippt, meint nicht den, der nach dem Wechsel dort liegt. */
+  private repeatsSwitch({ timeStamp }: PointerEvent, { x, y }: Point): boolean {
+    const { switchTap } = this;
     return (
-      doneTap !== null &&
-      timeStamp - doneTap.time <= DOUBLE_TAP_MS &&
-      Math.hypot(x - doneTap.point.x, y - doneTap.point.y) <= SAME_SPOT
+      switchTap !== null &&
+      timeStamp - switchTap.time <= DOUBLE_TAP_MS &&
+      Math.hypot(x - switchTap.point.x, y - switchTap.point.y) <= SAME_SPOT
     );
   }
 
@@ -308,7 +314,7 @@ export class PlayScene extends Scene {
     const { station: current, cutting } = this.round;
     if (code !== 'Space' || cutting) return;
     if (current === 'prep') this.prep.bake();
-    if (current === 'finish') this.finish.pack();
+    if (current === 'finish') this.finish.pressButton();
   }
 
   private restart(): void {

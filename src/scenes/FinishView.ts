@@ -42,6 +42,15 @@ const PACK = { x: 311, y: 495, width: 154, height: 94 };
 /** Mitte des Rads im Bild des Pizzarollers, von der Bildmitte aus gemessen. */
 const WHEEL = 8.25;
 
+/** Ein Tipp, nach dem eine andere Station zu sehen ist. */
+export interface SwitchTap {
+  readonly point: Point;
+  readonly time: number;
+}
+
+/** Was unten rechts steht: einpacken, nichts zu tun oder ab zum Tresen. */
+type PackButton = 'on' | 'off' | 'collect';
+
 /** Ein Finger, der schneidet oder auf die Pizza tippt. */
 interface Grip {
   readonly press: Press;
@@ -97,6 +106,8 @@ export class FinishView {
   private marked: string | null = null;
   /** Wann zuletzt ein Tipp eine Pizza eingepackt hat. */
   private packedAt = -Infinity;
+  /** So lange ist die letzte Pizza schon eingepackt. */
+  private sincePackMs = Infinity;
   private readonly nothing: GameObjects.Text;
   private readonly packButton: GameObjects.Image;
   private readonly packLabel: GameObjects.Text;
@@ -104,6 +115,8 @@ export class FinishView {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
+    /** Wechselt zum Tresen. Ohne Tipp war es die Leertaste. */
+    private readonly toCounter: (tap: SwitchTap | null) => void,
   ) {
     this.layer = scene.add.layer();
     this.own = onLayer(this.layer);
@@ -123,9 +136,12 @@ export class FinishView {
     this.strewer = new Strewer(scene, round, own, this.shelf, this.notice, PIZZA, picture);
   }
 
-  /** Lässt sich gerade etwas einpacken? */
-  get packable(): boolean {
-    return this.round.board.current !== null;
+  /** Was der Knopf unten rechts gerade bewirkt. */
+  get button(): PackButton {
+    const { board, ready } = this.round;
+    if (board.current) return 'on';
+    // Wer „Einpacken“ doppelt antippt, will nicht gleich zum Tresen.
+    return ready.length > 0 && this.sincePackMs > DOUBLE_TAP_MS ? 'collect' : 'off';
   }
 
   /** Sind gerade Markierungen und Roller zu sehen? Für Browser-Tests. */
@@ -152,10 +168,11 @@ export class FinishView {
     const { width, height } = PACK;
     const hit = Math.abs(x - PACK.x) <= width / 2 && Math.abs(y - PACK.y) <= height / 2;
     if (!hit) return null;
+    if (this.button === 'collect') return () => this.toCounter({ point: { x, y }, time });
     return () => {
       // Wer aus Gewohnheit doppelt tippt, packt nicht gleich die nächste Pizza mit ein.
       if (time - this.packedAt <= DOUBLE_TAP_MS) return;
-      if (this.packable) this.packedAt = time;
+      if (this.button === 'on') this.packedAt = time;
       this.pack();
     };
   }
@@ -204,10 +221,17 @@ export class FinishView {
     this.strewer.releaseAll();
   }
 
+  /** Drückt den Knopf unten rechts mit der Leertaste. */
+  pressButton(): void {
+    if (this.button === 'collect') this.toCounter(null);
+    else this.pack();
+  }
+
   /** Bringt die Pizza im Karton zum Tresen, egal was noch fehlt. */
-  pack(): void {
+  private pack(): void {
     const { scene, pizza } = this;
     if (!this.round.pack()) return;
+    this.sincePackMs = 0;
     // Was ein anderer Finger noch hält, war für diese Pizza gedacht und nicht für die nächste.
     this.releaseAll();
     this.strewer.reset();
@@ -239,13 +263,25 @@ export class FinishView {
     this.shelf.update(current, (kind) => this.strewer.isAway(kind));
     this.strewer.update(ms);
     this.nothing.setVisible(!current);
-    const image: ImageName = current ? 'pack' : 'pack-off';
-    if (this.packButton.texture.key !== image) {
-      this.packButton.setTexture(image);
-      this.packLabel.setColor(current ? TEXT.dark : TEXT.muted);
-    }
+    this.sincePackMs += ms;
+    this.updateButton();
     this.updateMarks(current);
     this.trails.update();
+  }
+
+  private updateButton(): void {
+    const { button, packButton, packLabel } = this;
+    // Solange die Pizza noch hineinfliegt, bleibt er gelb.
+    if (button === 'off' && this.sincePackMs <= DOUBLE_TAP_MS) return;
+    const image = ({ on: 'pack', off: 'pack-off', collect: 'pack-collect' } as const)[button];
+    if (packButton.texture.key === image) return;
+    packButton.setTexture(image satisfies ImageName);
+    const collect = button === 'collect';
+    packLabel
+      .setText(t(collect ? 'finish.collect' : 'finish.pack'))
+      .setFontSize(collect ? 20 : 18)
+      .setColor({ on: TEXT.dark, off: TEXT.muted, collect: TEXT.light }[button])
+      .setY(PACK.y + (collect ? -2 : 28));
   }
 
   private cutAlong(chord: Chord): void {
