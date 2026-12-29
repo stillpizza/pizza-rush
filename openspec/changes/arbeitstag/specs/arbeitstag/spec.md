@@ -7,7 +7,7 @@ Beschreibt, wie ein Arbeitstag in der Story abläuft, wann er endet, wie viele S
 ## ADDED Requirements
 
 ### Requirement: Arbeitstag spielen
-„Story“ SHALL einen Arbeitstag beginnen. Er SHALL mit 20 $ und einem Kunden am Tresen beginnen, und es SHALL genau 8 Kunden kommen, im selben Tempo wie im endlosen Spiel. Ist die Schlange voll, SHALL der nächste kommen, sobald Platz ist. Wie viele noch kommen, SHALL nirgends stehen.
+„Story“ SHALL einen Arbeitstag beginnen. Er SHALL mit 20 $ und einem Kunden am Tresen beginnen, und es SHALL genau 8 Kunden geben, im selben Tempo wie im endlosen Spiel. Wie viele noch kommen, SHALL nirgends stehen.
 
 #### Scenario: Tag beginnt
 - **WHEN** der Spieler auf dem Startbildschirm „Story“ antippt
@@ -17,16 +17,27 @@ Beschreibt, wie ein Arbeitstag in der Story abläuft, wann er endet, wie viele S
 - **WHEN** der achte Kunde bestellt hat und 60 Sekunden vergehen
 - **THEN** kommt niemand mehr, und im Feld „Bestellen“ steht „Gerade niemand da“
 
-#### Scenario: Schlange war voll
-- **WHEN** vier Kunden links stehen, 60 Sekunden vergehen und der Spieler danach nach und nach alle Bestellungen annimmt
-- **THEN** sind am Ende trotzdem genau 8 Kunden gekommen
+### Requirement: Kunden verpassen
+Stehen links schon vier Kunden, wenn an einem Arbeitstag der nächste kommt, SHALL dieser gleich weitergehen und verpasst sein. Er SHALL zu den 8 Kunden des Tages zählen und nicht wiederkommen.
+
+#### Scenario: Schlange voll
+- **WHEN** der Spieler 3 Minuten lang keine Bestellung annimmt
+- **THEN** stehen links vier Kunden, die anderen vier sind verpasst, und es kommt niemand mehr
+
+#### Scenario: Platz in der Schlange
+- **WHEN** links vier Kunden stehen und der Spieler eine Bestellung annimmt, bevor der nächste kommt
+- **THEN** stellt sich der nächste an und ist nicht verpasst
 
 ### Requirement: Arbeitstag endet
-Der Arbeitstag SHALL enden, wenn alle 8 Kunden bezahlt haben. Er SHALL auch enden, wenn der Spieler pleite ist, nach derselben Regel wie im endlosen Spiel. Spätestens 2 Sekunden danach SHALL der Tagesabschluss zu sehen sein.
+Der Arbeitstag SHALL enden, wenn jeder der 8 Kunden bezahlt hat oder verpasst ist. Er SHALL auch enden, wenn der Spieler pleite ist, nach derselben Regel wie im endlosen Spiel. Spätestens 2 Sekunden danach SHALL der Tagesabschluss zu sehen sein.
 
 #### Scenario: Letzter Kunde bezahlt
 - **WHEN** 7 Kunden bezahlt haben und der Spieler die achte Pizza abkassiert
 - **THEN** ist der Betrag kurz am Tresen zu sehen, danach erscheint der Tagesabschluss
+
+#### Scenario: Mit verpassten Kunden
+- **WHEN** 2 Kunden verpasst sind und der Spieler den sechsten der übrigen abkassiert
+- **THEN** erscheint der Tagesabschluss
 
 #### Scenario: Letzte Pizza verbrannt
 - **WHEN** 7 Kunden bezahlt haben und der Spieler die Pizza des achten verbrannt wegwirft
@@ -51,16 +62,20 @@ Der Gewinn SHALL das Konto am Ende des Tages abzüglich der 20 $ vom Anfang sein
 - **WHEN** Tage mit 15, 16, 27, 28, 39 und 40 $ Gewinn enden
 - **THEN** gibt es dafür 0, 1, 1, 2, 2 und 3 Sterne
 
+#### Scenario: Verpasste Kunden kosten Sterne
+- **WHEN** alle verkauften Pizzen perfekt sind und einmal 1 Kunde und einmal 2 Kunden verpasst wurden
+- **THEN** beträgt der Gewinn 42 $ mit drei Sternen und 36 $ mit zwei Sternen
+
 #### Scenario: Zwei kleine Fehler
 - **WHEN** 6 Pizzen perfekt sind und bei zweien nur die Backstufe nicht stimmt
 - **THEN** beträgt der Gewinn 40 $, und es gibt drei Sterne
 
 ### Requirement: Tagesabschluss zeigt die Summen
-Der Tagesabschluss SHALL drei Sterne zeigen, die erreichten golden, und darüber „Nicht geschafft“, „Geschafft!“ oder mit drei Sternen „Voller Erfolg!“. Darunter SHALL stehen: bezahlte Bestellungen, wie viele davon perfekt und mit Fehlern, verbrannte Pizzen, Einnahmen mit dem Anteil Trinkgeld, Ausgaben und Gewinn. Fehlt noch ein Stern, SHALL dort stehen, wie viel Gewinn der nächste braucht. Einzelne Bestellungen SHALL er nicht auflisten.
+Der Tagesabschluss SHALL drei Sterne zeigen, die erreichten golden, und darüber „Nicht geschafft“, „Geschafft!“ oder mit drei Sternen „Voller Erfolg!“. Darunter SHALL stehen: Bestellungen, davon perfekt, mit Fehlern und verpasst, verbrannte Pizzen, Einnahmen mit dem Anteil Trinkgeld, Ausgaben und Gewinn. Fehlt noch ein Stern, SHALL dort stehen, wie viel Gewinn der nächste braucht. Einzelne Bestellungen SHALL er nicht auflisten.
 
 #### Scenario: Zwei Sterne
-- **WHEN** 5 Pizzen perfekt und 3 mit Fehlern verkauft sind, eine verbrannt ist und der Spieler 81 $ eingenommen, davon 18 $ Trinkgeld, und 50 $ ausgegeben hat
-- **THEN** stehen genau diese Zahlen da, dazu „31 $“ Gewinn, zwei goldene Sterne, „Geschafft!“ und „Noch 9 $ bis zum dritten Stern“
+- **WHEN** 5 Pizzen perfekt und 2 mit Fehlern verkauft sind, 1 Kunde verpasst und 1 Pizza verbrannt ist und der Spieler 74 $ eingenommen, davon 17 $ Trinkgeld, und 45 $ ausgegeben hat
+- **THEN** stehen genau diese Zahlen da, dazu 8 Bestellungen, „29 $“ Gewinn, zwei goldene Sterne, „Geschafft!“ und „Noch 11 $ bis zum dritten Stern“
 
 #### Scenario: Drei Sterne
 - **WHEN** der Tag mit 44 $ Gewinn endet
