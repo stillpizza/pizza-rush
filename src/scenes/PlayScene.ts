@@ -295,13 +295,13 @@ export class PlayScene extends Scene {
     window.addEventListener('pointermove', move, { signal });
     window.addEventListener('pointerup', release, { signal });
     window.addEventListener('pointercancel', release, { signal });
-    window.addEventListener('keydown', (event) => !event.repeat && this.key(event.code), {
+    window.addEventListener('keydown', (event) => !event.repeat && this.key(event), {
       signal,
     });
     this.events.once(Scenes.Events.SHUTDOWN, () => listeners.abort());
   }
 
-  private key(code: string): void {
+  private key({ code, timeStamp }: KeyboardEvent): void {
     if (this.round.over) {
       if (code === 'Space') this.restart();
       return;
@@ -314,7 +314,7 @@ export class PlayScene extends Scene {
     const { station: current, cutting } = this.round;
     if (code !== 'Space' || cutting) return;
     if (current === 'prep') this.prep.bake();
-    if (current === 'finish') this.finish.pressButton();
+    if (current === 'finish') this.finish.pressButton(timeStamp);
   }
 
   private restart(): void {

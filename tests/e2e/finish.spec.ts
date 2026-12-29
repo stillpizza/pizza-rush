@@ -319,6 +319,8 @@ test('zuerst herausgeholt, zuerst eingepackt, der Spieler bleibt an der Station'
   await expectState(page, 'tickets', /^1:\w+ 2:\w+$/);
   await expectState(page, 'pack', 'collect');
   await expectState(page, 'station', 'finish');
+  // Gleich nach dem Einpacken bewirkt der Knopf noch nichts.
+  await page.waitForTimeout(350);
   // Offene Details verdecken danach nicht die Rechnung.
   await tap(page, ticketAt(0));
   await expectState(page, 'details', /^1 /);
@@ -338,13 +340,16 @@ test('nach der letzten Pizza führt „Abkassieren“ zum Tresen, kassiert wird 
   const money = Number(await readState(page, 'money'));
   // Der zweite Tipp eines Doppeltipps wechselt noch nicht.
   await strokeAtOnce(page, [[PACK], [PACK]]);
+  // Er steht sofort da, nicht erst nach der Zeit für einen Doppeltipp.
+  await nextFrame(page);
+  expect(await readState(page, 'pack')).toBe('collect');
   await expectState(page, 'badges', /pickups:1/);
-  await expectState(page, 'pack', 'collect');
   await expectState(page, 'station', 'finish');
   await page.screenshot({ path: info.outputPath('abkassieren.png') });
   await goTo(page, 'oven');
   await goTo(page, 'finish');
   await expectState(page, 'pack', 'collect');
+  await page.waitForTimeout(350);
 
   await strokeAtOnce(page, [[BOTH_BUTTONS], [BOTH_BUTTONS]]);
   await expectState(page, 'station', 'counter');

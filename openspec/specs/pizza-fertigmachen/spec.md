@@ -120,11 +120,11 @@ Sobald eine Pizza bereitliegt, SHALL der Knopf „Einpacken“ gelb sein, auch w
 - **THEN** ist die Pizza eingepackt
 
 ### Requirement: Direkt zum Abkassieren
-Liegt an der Station Fertig keine Pizza mehr und steht am Tresen mindestens eine zum Abholen bereit, SHALL an der Stelle von „Einpacken“ der grüne Knopf „Abkassieren“ stehen, nach dem Einpacken frühestens nach 0,4 Sekunden. Tippt der Spieler ihn an oder drückt er die Leertaste, SHALL der Tresen zu sehen sein. Kassiert SHALL erst dort werden.
+Liegt an der Station Fertig keine Pizza mehr und steht am Tresen mindestens eine zum Abholen bereit, SHALL an der Stelle von „Einpacken“ der grüne Knopf „Abkassieren“ stehen, nach dem Einpacken sofort. In den ersten 0,3 Sekunden danach SHALL er noch nichts bewirken. Tippt der Spieler ihn an oder drückt er die Leertaste, SHALL der Tresen zu sehen sein. Kassiert SHALL erst dort werden.
 
 #### Scenario: Letzte Pizza eingepackt
 - **WHEN** nur Pizza 2 bereitliegt und der Spieler sie einpackt
-- **THEN** steht kurz darauf „Abkassieren“ an der Stelle von „Einpacken“, und der Spieler ist weiter an der Station Fertig
+- **THEN** steht sofort „Abkassieren“ an der Stelle von „Einpacken“, und der Spieler ist weiter an der Station Fertig
 
 #### Scenario: Zum Tresen
 - **WHEN** der Spieler „Abkassieren“ antippt
@@ -143,7 +143,7 @@ Liegt an der Station Fertig keine Pizza mehr und steht am Tresen mindestens eine
 - **THEN** ist der Tresen zu sehen
 
 #### Scenario: Einpacken doppelt angetippt
-- **WHEN** nur eine Pizza bereitliegt und der Spieler „Einpacken“ innerhalb von 0,4 Sekunden zweimal antippt
+- **WHEN** nur eine Pizza bereitliegt und der Spieler „Einpacken“ innerhalb von 0,3 Sekunden zweimal antippt
 - **THEN** ist die Pizza eingepackt, und der Spieler ist weiter an der Station Fertig
 
 #### Scenario: Abkassieren doppelt angetippt
