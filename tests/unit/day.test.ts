@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { Cue } from '../../src/core/cues';
-import { DAY_CUSTOMERS, profitOf, starsFor } from '../../src/core/day';
+import { profitOf, starsFor } from '../../src/core/day';
 import type { Stage } from '../../src/core/oven';
 import { Round } from '../../src/core/round';
 import { addToppings, bakeNext, rollOut, run, seeded } from './helpers';
 
-const newDay = (onCue?: (cue: Cue) => void) => new Round(seeded(), onCue, DAY_CUSTOMERS);
+const CUSTOMERS = 8;
+const newDay = (onCue?: (cue: Cue) => void) => new Round(seeded(), onCue, CUSTOMERS);
 
 /** Bezahlt und belegt die Pizza für die nächste Bestellung und backt sie bis zu dieser Stufe. */
 function bake(round: Round, stageOff = 0) {
@@ -48,7 +49,7 @@ describe('Sterne nach Gewinn', () => {
     [40, 3],
     [48, 3],
   ])('%i $ Gewinn: %i Sterne', (profit, stars) => {
-    expect(starsFor(profit)).toBe(stars);
+    expect(starsFor(profit, CUSTOMERS)).toBe(stars);
   });
 });
 
@@ -75,7 +76,7 @@ describe('Arbeitstag', () => {
     for (let i = 0; i < 8; i++) serve(round, i < 2 ? 1 : 0);
     expect(round.summary).toMatchObject({ perfect: 6, flawed: 2, tips: 20 });
     expect(profitOf(round.summary)).toBe(40);
-    expect(starsFor(40)).toBe(3);
+    expect(starsFor(40, CUSTOMERS)).toBe(3);
   });
 
   test('nach dem achten Kunden kommt niemand mehr', () => {
@@ -154,7 +155,7 @@ describe('Kunden verpassen', () => {
     while (!round.over) serve(round);
     expect(round.summary).toMatchObject({ perfect: 8 - missed, missed });
     expect(profitOf(round.summary)).toBe(profit);
-    expect(starsFor(profit)).toBe(stars);
+    expect(starsFor(profit, CUSTOMERS)).toBe(stars);
   });
 
   test('im endlosen Spiel kommen weiter Kunden, und nach acht Pizzen ist nicht Schluss', () => {

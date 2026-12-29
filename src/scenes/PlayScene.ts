@@ -1,15 +1,17 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
-import { DAY_CUSTOMERS } from '../core/day';
+import { profitOf, starsFor } from '../core/day';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { positionOf, type Point } from '../core/flight';
 import { INGREDIENTS } from '../core/ingredients';
 import { signalOf, stageOf, type Signal } from '../core/oven';
 import { Round } from '../core/round';
 import { STATIONS, type Station } from '../core/stations';
+import type { Day } from '../core/story';
 import { paintAhead } from '../images';
 import { music } from '../music';
 import { toField, useSharpCamera } from '../screen';
 import { speaker } from '../sound';
+import { recordDay } from '../story';
 import { CounterView } from './CounterView';
 import { CutView } from './CutView';
 import { DayEnd } from './DayEnd';
@@ -24,11 +26,9 @@ import { Taps } from './Taps';
 import { HEADER_BOTTOM, TicketBar } from './TicketBar';
 import { TicketDetails } from './TicketDetails';
 
-/** Ein Arbeitstag oder ein Spiel, das erst mit der Pleite endet. */
-export type Mode = 'story' | 'endless';
-
 export interface PlayData {
-  readonly mode: Mode;
+  /** Der Arbeitstag. Ohne ihn endet das Spiel erst mit der Pleite. */
+  readonly day: Day | null;
   /** Der Tipp, der das Spiel begonnen hat. Dort liegt danach etwas anderes. */
   readonly tap?: SwitchTap;
 }
@@ -51,7 +51,7 @@ interface StationView {
 }
 
 export class PlayScene extends Scene {
-  private mode: Mode = 'endless';
+  private day: Day | null = null;
   private round!: Round;
   private counter!: CounterView;
   private prep!: PrepView;
@@ -78,14 +78,10 @@ export class PlayScene extends Scene {
     super('play');
   }
 
-  create({ mode, tap }: PlayData): void {
+  create({ day, tap }: PlayData): void {
     useSharpCamera(this.cameras.main);
-    this.mode = mode;
-    this.round = new Round(
-      Math.random,
-      (cue, detail) => speaker.play(cue, detail),
-      mode === 'story' ? DAY_CUSTOMERS : undefined,
-    );
+    this.day = day;
+    this.round = new Round(Math.random, (cue, detail) => speaker.play(cue, detail), day?.customers);
     this.doneSince = null;
     this.overSince = null;
     this.dayEnd = null;
@@ -109,11 +105,15 @@ export class PlayScene extends Scene {
     this.details = new TicketDetails(this, this.round);
     this.tickets = new TicketBar(this, this.round);
     this.nav = new StationNav(this, this.round);
-    this.pause = new PauseMenu(this, {
-      resume: (tap) => this.resumeGame(tap),
-      restart: (tap) => this.playAgain(tap),
-      quit: () => this.quit(),
-    });
+    this.pause = new PauseMenu(
+      this,
+      {
+        resume: (tap) => this.resumeGame(tap),
+        restart: (tap) => this.playAgain(tap),
+        quit: () => this.quit(),
+      },
+      day !== null,
+    );
     this.goTo('counter');
     this.listen();
     music.start();
@@ -147,8 +147,12 @@ export class PlayScene extends Scene {
     this.overSince = now;
     this.releaseAll();
     this.details.close();
-    if (this.mode === 'story') {
-      this.dayEnd = new DayEnd(this, this.round.summary, {
+    const { day } = this;
+    if (day) {
+      const { summary } = this.round;
+      const stars = starsFor(profitOf(summary), day.customers);
+      recordDay(day, stars);
+      this.dayEnd = new DayEnd(this, day, summary, stars, {
         again: (tap) => this.playAgain(tap),
         leave: () => this.quit(),
       });
@@ -203,12 +207,12 @@ export class PlayScene extends Scene {
   /** Beginnt den Tag oder das Spiel von vorn. Ein laufendes ist verworfen. */
   private playAgain(tap: SwitchTap | null): void {
     this.pause.close();
-    this.scene.start('play', { mode: this.mode, tap: tap ?? undefined } satisfies PlayData);
+    this.scene.start('play', { day: this.day, tap: tap ?? undefined } satisfies PlayData);
   }
 
   private quit(): void {
     this.pause.close();
-    this.scene.start('start');
+    this.scene.start(this.day ? 'map' : 'start');
   }
 
   private releaseAll(): void {
@@ -278,7 +282,7 @@ export class PlayScene extends Scene {
       money: round.money,
       tablet: round.station === 'counter' && !round.cutting ? this.counter.money.text : '',
       change: this.counter.money.change,
-      mode: this.mode,
+      mode: this.day?.id ?? 'endless',
       over: this.overSince === null ? '' : `sold:${round.sold}`,
       day: this.dayEnd?.text ?? '',
     });
@@ -389,7 +393,7 @@ export class PlayScene extends Scene {
 
   private key({ code, timeStamp }: KeyboardEvent): void {
     if (this.round.over) {
-      if (code === 'Space' && this.mode === 'endless') this.restart();
+      if (code === 'Space' && !this.day) this.restart();
       return;
     }
     if (this.pause.page) {
@@ -414,7 +418,7 @@ export class PlayScene extends Scene {
   }
 
   private pressAtEnd(event: PointerEvent, point: Point): void {
-    if (this.mode === 'endless') {
+    if (!this.day) {
       if (!this.switched(point)) this.restart();
       return;
     }

@@ -3,6 +3,7 @@ import { audioOutput } from './audioOutput';
 import { music } from './music';
 import { HEIGHT, PIXELS, WIDTH } from './screen';
 import { speaker } from './sound';
+import { MapScene } from './scenes/MapScene';
 import { PlayScene } from './scenes/PlayScene';
 import { StartScene } from './scenes/StartScene';
 
@@ -28,5 +29,5 @@ new Game({
     width: Math.round(WIDTH * PIXELS),
     height: Math.round(HEIGHT * PIXELS),
   },
-  scene: [StartScene, PlayScene],
+  scene: [StartScene, MapScene, PlayScene],
 });

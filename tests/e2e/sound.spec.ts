@@ -65,7 +65,7 @@ test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async (
 
   await openGame(page, () => page.reload());
   await expectState(page, 'sound', 'off');
-  await page.keyboard.press('Space');
+  await tap(page, ...MODE.endless, hasTouch);
   await expectState(page, 'scene', 'play');
   await placeDough(page, hasTouch);
   await expect(page.locator('html')).not.toHaveAttribute('data-sounds');
@@ -73,15 +73,15 @@ test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async (
   await openGame(page, () => page.reload());
   await tapSwitch(page, hasTouch);
   await expectState(page, 'sound', 'on');
-  await page.keyboard.press('Space');
+  await tap(page, ...MODE.endless, hasTouch);
   await expectState(page, 'scene', 'play');
   await placeDough(page, hasTouch);
   await expectState(page, 'sounds', 'place');
 });
 
-test('ein langer Wisch ist zu hören, ein kurzer nicht', async ({ page }) => {
+test('ein langer Wisch ist zu hören, ein kurzer nicht', async ({ page, hasTouch }) => {
   await openGame(page);
-  await page.keyboard.press('Space');
+  await tap(page, ...MODE.endless, hasTouch);
   await expectState(page, 'scene', 'play');
   await startCutting(page);
   // Direkt unter der Kopfzeile fliegt nichts. In einem Schritt, denn mit Pausen wären es mehrere Wische.
@@ -261,7 +261,7 @@ test('Musik und Geräusche lassen sich getrennt ausschalten', async ({ page, has
   // Nur die Musik aus: Handgriffe klingen, auch nach dem Neuladen bleibt die Musik still.
   await openGame(page, () => page.reload());
   await expectState(page, 'music', 'off');
-  await page.keyboard.press('Space');
+  await tap(page, ...MODE.endless, hasTouch);
   await expectState(page, 'scene', 'play');
   await expectState(page, 'track', 'silent');
   await placeDough(page, hasTouch);
@@ -274,7 +274,7 @@ test('Musik und Geräusche lassen sich getrennt ausschalten', async ({ page, has
   await tapSwitch(page, hasTouch);
   await expectState(page, 'music', 'on');
   await expectState(page, 'sound', 'off');
-  await page.keyboard.press('Space');
+  await tap(page, ...MODE.endless, hasTouch);
   await expectState(page, 'track', 'playing');
   if (await hasAudio(page)) await expect.poll(() => readTracks(page)).toHaveLength(1);
 });

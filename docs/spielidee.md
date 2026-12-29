@@ -13,11 +13,13 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 ## Story und endloses Spiel
 
 - Auf dem Startbildschirm wählt der Spieler „Story“ oder „Endloses Spiel“. Das endlose Spiel hört erst mit der Pleite auf.
-- In der Story spielt er Arbeitstage. Jeder beginnt mit 20 $, und es kommen 8 Kunden. Er endet, wenn alle bezahlt haben oder verpasst sind, oder mit der Pleite. Wie viele noch kommen, steht nirgends.
+- „Story“ öffnet eine Straßenkarte von Brooklyn mit den sieben Tagen aus Woche 1, von 1.1 am Montag bis 1.7 am Sonntag. Ein Tipp auf einen Tag zeigt Ort, Kundenzahl und die Ziele für die Sterne, dann fährt der Food Truck hin.
+- Schon ein Stern öffnet den nächsten Tag. Geschaffte Tage lassen sich wiederholen, es zählt immer das beste Ergebnis. Der Fortschritt bleibt auf dem Gerät gespeichert.
+- Jeder Arbeitstag beginnt mit 20 $. Es kommen 5, 6, 6, 7, 8, 8 und am Sonntag 10 Kunden. Er endet, wenn alle bezahlt haben oder verpasst sind, oder mit der Pleite. Wie viele noch kommen, steht nirgends.
 - Ist die Schlange voll, geht der nächste Kunde gleich weiter. Er ist verpasst und zählt wie eine nicht erfüllte Bestellung.
-- Sterne gibt es nur nach dem Gewinn des Tages: ab 16 $ einen, ab 28 $ zwei, ab 40 $ drei. Darunter ist der Tag nicht geschafft. Fehler und Wartezeiten senken den Gewinn schon, ein zweites Maß braucht es nicht.
+- Sterne gibt es nur nach dem Gewinn des Tages: 2 $ je Kunde bringen einen, 3,50 $ zwei und 5 $ drei, bei 8 Kunden also 16, 28 und 40 $. Darunter ist der Tag nicht geschafft. Fehler und Wartezeiten senken den Gewinn schon, ein zweites Maß braucht es nicht.
 - Der Tagesabschluss zeigt nur Summen: Bestellungen, verbrannte Pizzen, Einnahmen, Ausgaben und Gewinn. Einzelne Belege kommen später als „Details“ dazu.
-- Geplant ist eine Karte der Stadt. Der Food Truck fährt von Ecke zu Ecke, jede ist ein Arbeitstag, und sieben Tage sind eine Woche: 1.1 bis 1.7, dann Woche 2. Schon ein Stern öffnet den nächsten Tag.
+- Geplant ist, dass Woche 1 Zutaten und Extras nach und nach einführt. Danach kommt Woche 2 in Manhattan und wird schwerer.
 
 ## Stationen
 

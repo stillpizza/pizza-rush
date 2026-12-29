@@ -4,12 +4,29 @@ import { Thrower, type FlyingKind } from '../../src/core/flight';
 import { INGREDIENTS, type Garnish, type Ingredient } from '../../src/core/ingredients';
 import { createChoice, createExtras, type Order } from '../../src/core/order';
 import { deriveRandom } from '../../src/core/random';
+import type { DayId } from '../../src/core/story';
 import { openGame } from './open';
 
 export type Point = readonly [number, number];
 
 /** Die Knöpfe auf dem Startbildschirm. */
 export const MODE = { story: [104, 555], endless: [290, 555] } as const;
+/** Die Tage auf der Karte. */
+export const DAY: Record<DayId, Point> = {
+  '1.1': [96, 548],
+  '1.2': [286, 548],
+  '1.3': [286, 436],
+  '1.4': [96, 436],
+  '1.5': [96, 324],
+  '1.6': [286, 324],
+  '1.7': [262, 212],
+};
+/** Die Knöpfe auf der Tageskarte und der Pfeil oben links auf der Karte. */
+export const GO = [260, 575] as const;
+export const BACK = [106, 575] as const;
+export const ARROW = [27, 34] as const;
+/** So lange zählt nach einem Wechsel kein Tipp, sonst träfe ein Doppeltipp das Falsche. */
+export const SETTLE_MS = 450;
 /** Alle Orte in Punkten des Spielfelds. */
 export const FIELD_SIZE = [393, 659] as const;
 export const STATION = {
@@ -112,8 +129,8 @@ interface Setup {
   choice?: readonly Ingredient[];
   /** Welche drei Extras zu ihr bereitstehen, ebenso. */
   extras?: readonly Garnish[];
-  /** Ein Arbeitstag statt des endlosen Spiels. */
-  mode?: keyof typeof MODE;
+  /** Ein Arbeitstag statt des endlosen Spiels. Die Tage davor sind mit einem Stern geschafft. */
+  day?: DayId;
   /** Schimmel schon nach 13 statt nach 20 Zutaten. */
   mold?: boolean;
 }
@@ -121,13 +138,7 @@ interface Setup {
 /** Startet das Spiel am Tresen. Ohne Bestellung mit echtem Zufall. */
 export async function start(
   page: Page,
-  {
-    order,
-    choice = FIRST_CHOICE,
-    extras = FIRST_EXTRAS,
-    mode = 'endless',
-    mold = false,
-  }: Setup = {},
+  { order, choice = FIRST_CHOICE, extras = FIRST_EXTRAS, day, mold = false }: Setup = {},
 ): Promise<void> {
   const seeds = order && [
     findSeed(
@@ -185,8 +196,44 @@ export async function start(
       },
     });
   }, seeds);
+  if (day) await saveStory(page, Object.fromEntries(before(day).map((id) => [id, 1])), day);
   await openGame(page);
-  await tap(page, MODE[mode]);
+  if (day) {
+    await openMap(page);
+    await driveTo(page, day);
+  } else await tap(page, MODE.endless);
+  await expectState(page, 'scene', 'play');
+}
+
+const before = (day: DayId) => (Object.keys(DAY) as DayId[]).filter((id) => id < day);
+
+/** Legt vor dem ersten Laden einen Fortschritt an. Was das Spiel danach speichert, bleibt. */
+export const saveStory = (
+  page: Page,
+  stars: Partial<Record<DayId, number>>,
+  current: DayId = '1.1',
+) =>
+  page.addInitScript((saved) => {
+    if (localStorage.getItem('story') === null) localStorage.setItem('story', saved);
+  }, JSON.stringify({ stars, current }));
+
+export async function openMap(page: Page): Promise<void> {
+  await tap(page, MODE.story);
+  await expectState(page, 'scene', 'map');
+  await page.waitForTimeout(SETTLE_MS);
+}
+
+/** Öffnet auf der Karte die Tageskarte. */
+export async function openDay(page: Page, day: DayId): Promise<void> {
+  await tap(page, DAY[day]);
+  await expectState(page, 'card', new RegExp(`^Tag ${day} `));
+  await page.waitForTimeout(SETTLE_MS);
+}
+
+/** Beginnt einen Tag, bis der Tresen zu sehen ist. */
+export async function driveTo(page: Page, day: DayId): Promise<void> {
+  await openDay(page, day);
+  await tap(page, GO);
   await expectState(page, 'scene', 'play');
 }
 

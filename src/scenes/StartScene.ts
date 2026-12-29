@@ -2,13 +2,14 @@ import { Scene, Scenes, type GameObjects } from 'phaser';
 import { audioOutput } from '../audioOutput';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import type { Point } from '../core/flight';
-import { addImage, loadImages, paintAhead } from '../images';
+import { addImage, loadImages } from '../images';
 import { music } from '../music';
 import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
 import { t } from '../texts';
+import type { SwitchTap } from './FinishView';
 import { addText, Button, loadFonts, TEXT, TITLE_FONT } from './look';
-import { DOUGH, painter, SAUCED } from './PizzaPicture';
-import type { Mode, PlayData } from './PlayScene';
+import { prepareGame } from './PizzaPicture';
+import type { PlayData } from './PlayScene';
 import { createSoundSwitches } from './soundSwitches';
 
 /** Erlaubt der Browser den Ton doch sofort, soll der Hinweis zum Öffnen nicht erst aufblitzen. */
@@ -20,7 +21,8 @@ const PAINTING_MS = 10;
 const MODES = [
   { mode: 'story', x: 104 },
   { mode: 'endless', x: 290 },
-] as const satisfies readonly { mode: Mode; x: number }[];
+] as const;
+type Mode = (typeof MODES)[number]['mode'];
 const MODE_Y = 555;
 /** Mit ihrem Rand so breit wie die Knöpfe darüber. */
 const SWITCHES = { y: 613, width: 168, gap: 18, size: 18 };
@@ -44,7 +46,7 @@ export class StartScene extends Scene {
   }
 
   create(): void {
-    // Aus dem Spiel geht es auch hierher zurück. Ein Doppeltipp auf „Beenden“ beginnt kein neues.
+    // Aus dem Spiel und von der Karte geht es auch hierher zurück. Ein Doppeltipp beginnt kein neues.
     const readyAt = this.opened ? performance.now() + DOUBLE_TAP_MS : 0;
     this.opened = false;
     this.modes = [];
@@ -70,7 +72,7 @@ export class StartScene extends Scene {
         const point = toField(this.scale, event);
         if (this.switched(point)) return;
         const hit = this.modes.find(({ button }) => button.contains(point.x, point.y));
-        if (hit) this.play({ mode: hit.mode, tap: { point, time: event.timeStamp } });
+        if (hit) this.choose(hit.mode, { point, time: event.timeStamp });
       },
       { signal },
     );
@@ -78,7 +80,7 @@ export class StartScene extends Scene {
       'keydown',
       (event) => {
         if (event.code !== 'Space' || event.repeat) return;
-        if (this.opened) this.play({ mode: 'story' });
+        if (this.opened) this.choose('story');
         else this.open();
       },
       { signal },
@@ -97,14 +99,12 @@ export class StartScene extends Scene {
   override update(): void {
     if (!this.opened && !audioOutput.blocked) this.open();
     // Gemalte Bilder braucht erst das Spiel, sie entstehen hier nebenher.
-    if (!paintAhead(this, PAINTING_MS)) return;
-    // Was jede Pizza braucht, ist so schon gemalt, bevor es losgeht.
-    for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'now');
-    painter.advance();
+    prepareGame(this, PAINTING_MS);
   }
 
-  private play(data: PlayData): void {
-    this.scene.start('play', data);
+  private choose(mode: Mode, tap?: SwitchTap): void {
+    if (mode === 'story') this.scene.start('map');
+    else this.scene.start('play', { day: null, tap } satisfies PlayData);
   }
 
   private open(): void {

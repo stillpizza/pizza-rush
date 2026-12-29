@@ -12,6 +12,7 @@ import {
   makeDough,
   MODE,
   nextFrame,
+  openMap,
   pack,
   PAUSE,
   readState,
@@ -83,41 +84,57 @@ async function serve(page: Page): Promise<void> {
   await tap(page, COLLECT);
 }
 
-test('ein perfekter Tag endet nach acht Kunden mit drei Sternen', async ({
+test('ein perfekter Tag endet nach fünf Kunden mit drei Sternen', async ({
   page,
   isMobile,
 }, info) => {
   test.skip(isMobile, 'Dauert lange und hängt nicht vom Gerät ab.');
   test.setTimeout(240_000);
-  await start(page, { order, mode: 'story' });
-  await expectState(page, 'mode', 'story');
+  await start(page, { order, day: '1.1' });
+  await expectState(page, 'mode', '1.1');
   await expectState(page, 'money', '20');
   await expectState(page, 'waiting', '1');
   await expectState(page, 'tickets', '');
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 5; i++) {
     await expectState(page, 'day', '');
     await serve(page);
   }
   // Erst ist der letzte Betrag zu sehen und die Musik klingt aus, dann kommt der Tagesabschluss.
   await expectState(page, 'change', /^\+\d+\s\$$/);
   expect(await readState(page, 'day')).toBe('');
-  await expectState(page, 'day', /^3 Voller Erfolg! \| Bestellungen: 8 \| Perfekt: 8 \|/, 3000);
+  await expectState(
+    page,
+    'day',
+    /^Tag 1\.1 · Montag \| 3 Voller Erfolg! \| Bestellungen: 5 \| Perfekt: 5 \|/,
+    3000,
+  );
   const day = await readState(page, 'day');
   expect(day).toMatch(/Mit Fehlern: 0 \| Verpasst: 0 \| Verbrannte Pizzen: 0/);
-  expect(day).toMatch(/Davon Trinkgeld: 24\s\$/);
-  expect(day).toMatch(/Gewinn: 48\s\$$/);
-  await expectState(page, 'money', '68');
+  expect(day).toMatch(/Davon Trinkgeld: 15\s\$/);
+  expect(day).toMatch(/Gewinn: 30\s\$$/);
+  await expectState(page, 'money', '50');
   await expectState(page, 'track', 'silent');
   await expectState(page, 'sounds', /^(?!.*over.*over).* over$/);
   await page.waitForTimeout(300);
   await page.screenshot({ path: info.outputPath('drei-sterne.png') });
+
+  // Auf der Karte stehen die Sterne, der nächste Tag ist offen, und die Musik beginnt von vorn.
+  await page.waitForTimeout(LOCK_MS);
+  await tap(page, LEAVE);
+  await expectState(page, 'scene', 'map');
+  await expectState(page, 'days', /^1\.1:3 1\.2:next 1\.3:closed /);
+  await expectState(page, 'truck', '1.1');
+  await expectState(page, 'track', 'playing');
+  await openGame(page, () => page.reload());
+  await openMap(page);
+  await expectState(page, 'days', /^1\.1:3 1\.2:next 1\.3:closed /);
 });
 
-test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Startseite', async ({
+test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Karte', async ({
   page,
 }, info) => {
   test.slow();
-  await start(page, { order, mode: 'story' });
+  await start(page, { order, day: '1.5' });
   await skip(page, 180);
   await expectState(page, 'waiting', '4');
   for (let i = 0; i < 4; i++) {
@@ -128,7 +145,7 @@ test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Startsei
   await expectState(
     page,
     'day',
-    /^0 Nicht geschafft \| Noch \d+\s\$ bis zum ersten Stern \| Bestellungen: 8 \| Perfekt: 0 \| Mit Fehlern: 4 \| Verpasst: 4 \|/,
+    /^Tag 1\.5 · Freitag \| 0 Nicht geschafft \| Noch \d+\s\$ bis zum ersten Stern \| Bestellungen: 8 \| Perfekt: 0 \| Mit Fehlern: 4 \| Verpasst: 4 \|/,
   );
   // Zu früh, dann daneben getippt.
   await tap(page, AGAIN);
@@ -139,14 +156,14 @@ test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Startsei
   await setHidden(page, true);
   await setHidden(page, false);
   await nextFrame(page);
-  await expectState(page, 'day', /^0 /);
+  await expectState(page, 'day', / 0 Nicht geschafft /);
   await expectState(page, 'paused', '');
   await page.screenshot({ path: info.outputPath('verpasst.png') });
 
   // Der zweite Tipp eines Doppeltipps trifft im neuen Tag keinen Knopf.
   await tap(page, AGAIN, 2);
   await expectState(page, 'day', '');
-  await expectState(page, 'mode', 'story');
+  await expectState(page, 'mode', '1.5');
   await expectState(page, 'station', 'counter');
   await expectState(page, 'money', '20');
   await expectState(page, 'waiting', '1');
@@ -154,9 +171,9 @@ test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Startsei
   await expectState(page, 'track', 'playing');
 });
 
-test('pleite endet der Tag ohne Stern, und es geht zur Startseite', async ({ page }, info) => {
+test('pleite endet der Tag ohne Stern, und es geht zur Karte', async ({ page }, info) => {
   test.slow();
-  await start(page, { order, mode: 'story' });
+  await start(page, { order, day: '1.1' });
   await accept(page);
   await accept(page);
   await bake(page, [...times('tomato', 3), ...times('cheese', 3), 'bacon', 'bacon']);
@@ -170,19 +187,18 @@ test('pleite endet der Tag ohne Stern, und es geht zur Startseite', async ({ pag
   await expectState(
     page,
     'day',
-    /^0 Nicht geschafft \| Noch 35\s\$ bis zum ersten Stern \| Bestellungen: 0 .* Verbrannte Pizzen: 2 \| Eingenommen: 0\s\$ .* Ausgegeben: −19\s\$ \| Gewinn: −19\s\$$/,
+    /^Tag 1\.1 · Montag \| 0 Nicht geschafft \| Noch 29\s\$ bis zum ersten Stern \| Bestellungen: 0 .* Verbrannte Pizzen: 2 \| Eingenommen: 0\s\$ .* Ausgegeben: −19\s\$ \| Gewinn: −19\s\$$/,
   );
   await page.waitForTimeout(LOCK_MS);
   await page.screenshot({ path: info.outputPath('pleite.png') });
   await tap(page, LEAVE);
-  await expectState(page, 'scene', 'start');
+  await expectState(page, 'scene', 'map');
+  await expectState(page, 'days', /^1\.1:next 1\.2:closed /);
 });
 
-test('die Leertaste beginnt einen Arbeitstag, neu starten einen neuen', async ({ page }) => {
-  await openGame(page);
-  await page.keyboard.press('Space');
-  await expectState(page, 'scene', 'play');
-  await expectState(page, 'mode', 'story');
+test('neu starten beginnt denselben Tag von vorn', async ({ page }) => {
+  await start(page, { day: '1.2' });
+  await expectState(page, 'mode', '1.2');
   await accept(page);
   await goTo(page, 'prep');
   await makeDough(page);
@@ -193,7 +209,7 @@ test('die Leertaste beginnt einen Arbeitstag, neu starten einen neuen', async ({
   await page.waitForTimeout(450);
   await tap(page, YES);
   await expectState(page, 'paused', '');
-  await expectState(page, 'mode', 'story');
+  await expectState(page, 'mode', '1.2');
   await expectState(page, 'station', 'counter');
   await expectState(page, 'money', '20');
   await expectState(page, 'tickets', '');

@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import type { Piece } from '../core/spread';
-import { addImage, type ImageName } from '../images';
+import { addImage, paintAhead, type ImageName } from '../images';
 import { release, scaleOf, SHADOW, view, type Angle, type Picture } from '../pizza/canvas';
 import { sideColor, type Recipe } from '../pizza/paint';
 import { keyOf, Painter, type Urgency } from '../pizza/painter';
@@ -13,6 +13,13 @@ export const painter = new Painter(PIXELS);
 /** Diese beiden braucht jede Pizza, deshalb liegen sie immer bereit. */
 export const DOUGH: Recipe = { stage: 'raw', sauced: false, toppings: [] };
 export const SAUCED: Recipe = { stage: 'raw', sauced: true, toppings: [] };
+
+/** Malt vor dem Spiel nebenher, was es braucht, so lange die Zeit je Bild reicht. */
+export function prepareGame(scene: Scene, ms: number): void {
+  if (!paintAhead(scene, ms)) return;
+  for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'now');
+  painter.advance();
+}
 
 /** Bis neue Stücke auf ihrem Platz liegen. Jedes startet etwas nach dem vorigen. */
 const FALL_MS = 170;
