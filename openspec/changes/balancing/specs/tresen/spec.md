@@ -1,27 +1,27 @@
 ## MODIFIED Requirements
 
 ### Requirement: Kunden stellen sich an
-Zu Spielbeginn SHALL ein Kunde am Tresen stehen und nach 10 Sekunden der nächste kommen. Danach SHALL im Mittel alle 30 Sekunden einer kommen, mit jeder verkauften Pizza 0,5 Sekunden schneller, bis es nach 22 Pizzen 19 Sekunden sind. Jeder Abstand SHALL zufällig bis zu 3 Sekunden kürzer oder länger sein. Neue Kunden SHALL sich links anstellen, höchstens vier zugleich.
+Zu Spielbeginn SHALL ein Kunde am Tresen stehen und nach 10 Sekunden der nächste kommen. Danach SHALL im Mittel alle 22 Sekunden einer kommen, mit jeder verkauften Pizza 0,15 Sekunden schneller, bis es nach 20 Pizzen 19 Sekunden sind. Jeder Abstand SHALL zufällig bis zu 4 Sekunden kürzer oder länger sein. Neue Kunden SHALL sich links anstellen, höchstens vier zugleich.
 
 #### Scenario: Die ersten Kunden
 - **WHEN** seit Spielbeginn 11 Sekunden vergangen sind und der Spieler nichts angenommen hat
 - **THEN** stehen links zwei Kunden
 
-#### Scenario: Ruhiger Anfang
+#### Scenario: Anfangstempo
 - **WHEN** noch keine Pizza verkauft ist und gerade der zweite Kunde gekommen ist
-- **THEN** kommt der dritte 27 bis 33 Sekunden später
+- **THEN** kommt der dritte 18 bis 26 Sekunden später
 
 #### Scenario: Das Tempo steigt
-- **WHEN** 12 Pizzen verkauft sind
-- **THEN** liegen zwischen zwei neuen Kunden 21 bis 27 Sekunden
+- **WHEN** 10 Pizzen verkauft sind
+- **THEN** liegen zwischen zwei neuen Kunden 16,5 bis 24,5 Sekunden
 
 #### Scenario: Höchstes Tempo
-- **WHEN** 22 oder 40 Pizzen verkauft sind
-- **THEN** liegen zwischen zwei neuen Kunden 16 bis 22 Sekunden
+- **WHEN** 20 oder 40 Pizzen verkauft sind
+- **THEN** liegen zwischen zwei neuen Kunden 15 bis 23 Sekunden
 
 #### Scenario: Neues Spiel
-- **WHEN** nach einem Spiel mit 22 verkauften Pizzen ein neues beginnt
-- **THEN** kommen die Kunden wieder so ruhig wie am Anfang
+- **WHEN** nach einem Spiel mit 20 verkauften Pizzen ein neues beginnt
+- **THEN** kommen die Kunden wieder im Anfangstempo
 
 #### Scenario: Volle Schlange
 - **WHEN** links vier Kunden stehen und der nächste kommen würde
@@ -32,7 +32,7 @@ Zu Spielbeginn SHALL ein Kunde am Tresen stehen und nach 10 Sekunden der nächst
 - **THEN** steht er immer noch da
 
 ### Requirement: Abkassieren
-Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und überzählige Zutaten, das Ergebnis bei Backen, Schnitt und Extra und den ganzen Betrag zeigen. Hat der Kunde zu lange gewartet, SHALL auch das dort stehen. Das Trinkgeld SHALL nur dort stehen, wenn er welches zahlt. Erst wenn der Spieler auf den Knopf mit dem Betrag tippt, SHALL der Kunde zahlen.
+Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und überzählige Zutaten, das Ergebnis bei Backen, Schnitt und Extra, das Trinkgeld und den ganzen Betrag zeigen. Hat der Kunde zu lange gewartet, SHALL auch das dort stehen. Zahlt er kein Trinkgeld, SHALL das deutlich zu erkennen sein. Erst wenn der Spieler auf den Knopf mit dem Betrag tippt, SHALL der Kunde zahlen.
 
 #### Scenario: Alles richtig
 - **WHEN** kein Extra bestellt ist, alles genau passt und der Kunde 10 $ und 3 $ Trinkgeld zahlt
@@ -76,4 +76,4 @@ Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und ü
 
 #### Scenario: Kein Trinkgeld
 - **WHEN** die Pizza drei Fehler hat
-- **THEN** fehlt die Zeile „Trinkgeld“
+- **THEN** steht beim Trinkgeld „0 $“ in Rot

@@ -2,7 +2,10 @@ import { createOrder, type Order } from './order';
 
 export const MAX_WAITING = 4;
 export const FIRST_GAP_MS = 10_000;
-export const GAP_MS = { min: 18_000, max: 26_000 };
+/** So viel Zeit liegt im Mittel zwischen zwei Kunden. Mit jeder verkauften Pizza wird es weniger. */
+const GAP_MS = { start: 22_000, end: 19_000, perSale: 150 };
+/** So viel kürzer oder länger kann ein Abstand zufällig sein. */
+const GAP_SPREAD_MS = 4000;
 /** Nach dieser Zeit ist die Zufriedenheit leer. */
 export const PATIENCE_MS = 180_000;
 /** Verschiedene Figuren. Eine mehr, als bestellen und auf ihre Pizza warten können. */
@@ -29,6 +32,9 @@ export function moodOf(customer: Customer): Mood {
   return patience > 0.5 ? 'happy' : patience > 0.25 ? 'impatient' : 'angry';
 }
 
+/** Nur wer noch zufrieden ist, zahlt den vollen Preis. */
+export const waitedTooLong = (customer: Customer): boolean => moodOf(customer) !== 'happy';
+
 /** Die Schlange am Tresen. Vorne steht, wer am längsten wartet. */
 export class Queue {
   readonly waiting: Customer[] = [];
@@ -38,10 +44,12 @@ export class Queue {
   /**
    * @param random liefert Werte von 0 bis unter 1 wie Math.random
    * @param others wer außerhalb der Schlange noch am Tresen steht
+   * @param sold wie viele Pizzen schon verkauft sind
    */
   constructor(
     private readonly random: () => number,
     private readonly others: () => readonly Customer[] = () => [],
+    private readonly sold: () => number = () => 0,
   ) {
     this.arrive();
   }
@@ -50,7 +58,8 @@ export class Queue {
     for (const customer of this.waiting) customer.waitedMs += ms;
     this.untilNext -= ms;
     if (this.untilNext > 0) return;
-    this.untilNext += GAP_MS.min + this.random() * (GAP_MS.max - GAP_MS.min);
+    const gap = Math.max(GAP_MS.end, GAP_MS.start - this.sold() * GAP_MS.perSale);
+    this.untilNext += gap + (this.random() * 2 - 1) * GAP_SPREAD_MS;
     // Bei voller Schlange geht der Kunde vorbei.
     if (this.waiting.length < MAX_WAITING) this.arrive();
   }

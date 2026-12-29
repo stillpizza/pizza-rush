@@ -1,6 +1,6 @@
 import { Board, piecesOf } from './board';
 import { SILENT, type OnCue } from './cues';
-import { moodOf, Queue } from './customers';
+import { Queue, waitedTooLong } from './customers';
 import { Dough } from './dough';
 import { isHit, positionOf, Thrower, type Flying, type Point } from './flight';
 import { INGREDIENTS, type Garnish, type Ingredient } from './ingredients';
@@ -94,8 +94,10 @@ export class Round {
     this.dough = new Dough(onCue);
     this.oven = new Oven(onCue);
     this.board = new Board(onCue);
-    this.queue = new Queue(deriveRandom(random), () =>
-      this.rail.tickets.map(({ customer }) => customer),
+    this.queue = new Queue(
+      deriveRandom(random),
+      () => this.rail.tickets.map(({ customer }) => customer),
+      () => this.sold,
     );
     this.thrower = new Thrower(deriveRandom(random));
     this.choiceRandom = deriveRandom(random);
@@ -353,9 +355,9 @@ export class Round {
     return ready;
   }
 
-  /** Was der Kunde für diese Pizza jetzt zahlen würde. Je länger er wartet, desto weniger Trinkgeld. */
+  /** Was der Kunde für diese Pizza jetzt zahlen würde. Zu langes Warten ist ein Fehler. */
   billOf({ ticket: { customer }, review }: ReadyPizza): Bill {
-    return billFor(customer.order, review, moodOf(customer));
+    return billFor(customer.order, review, waitedTooLong(customer));
   }
 
   /** Kassiert die Pizza, die am längsten bereitsteht. */

@@ -262,7 +262,7 @@ test('angefangen eingepackt fehlt das Bestellte, Falsches ist kein Fehler', asyn
   await expectState(
     page,
     'bill',
-    '1 | passt | passt | passt | 1 garlic-oil fehlt | +3 $ | 15 $ kassieren',
+    '1 | passt | passt | passt | 1 garlic-oil fehlt | +1 $ | 12 $ kassieren',
   );
 });
 
@@ -407,7 +407,7 @@ test('einpacken geht auch, wenn noch etwas fehlt', async ({ page }) => {
   await expectState(
     page,
     'bill',
-    '1 | passt | passt | 4 statt 6 Stück | 1 basil fehlt | +3 $ | 11 $ kassieren',
+    '1 | passt | passt | 4 statt 6 Stück | 1 basil fehlt | +1 $ | 7 $ kassieren',
   );
   expect(await readState(page, 'board')).toBe('');
 });

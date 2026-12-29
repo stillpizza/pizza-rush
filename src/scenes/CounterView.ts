@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import type { Customer } from '../core/customers';
+import { waitedTooLong, type Customer } from '../core/customers';
 import type { Point } from '../core/flight';
 import type { Garnish, Ingredient } from '../core/ingredients';
 import { garnishEntries, type Mistake } from '../core/order';
@@ -32,7 +32,7 @@ const RIGHT = { x: 201, center: 294 };
 type Kind = Ingredient | Garnish;
 
 /** Platz der Rechnung zwischen Kopf und Knopf. Mehr Zeilen rücken enger zusammen. */
-const LINES = { top: 429, bottom: 493, height: 15.5, size: 13.5 };
+const LINES = { top: 422.5, bottom: 494.5, height: 15.5, size: 13.5 };
 
 /** Der Tresen: Kunden auf der Straße, links annehmen, rechts abkassieren. */
 export class CounterView {
@@ -202,7 +202,8 @@ export class CounterView {
     const { scene, billCard, collect, round } = this;
     const pizza = round.ready[0];
     const { tip, total } = pizza ? round.billOf(pizza) : { tip: 0, total: 0 };
-    const bill = pizza ? `${pizza.ticket.number} ${tip} ${total}` : 'nothing';
+    const late = !!pizza && waitedTooLong(pizza.ticket.customer);
+    const bill = pizza ? `${pizza.ticket.number} ${tip} ${total} ${late}` : 'nothing';
     if (bill === this.shownBill) return;
     this.shownBill = bill;
     billCard.removeAll(true);
@@ -236,6 +237,7 @@ export class CounterView {
       baking,
       cut,
       ...(garnished ? [list(garnishMistakes) || right] : []),
+      ...(late ? [t('bill.late')] : []),
       tipText,
       collect.text,
     ]
@@ -244,7 +246,7 @@ export class CounterView {
 
     // Bei vielen Fehlern braucht der Belag zwei Zeilen.
     const toppingRows = Math.max(1, Math.ceil(mistakes.length / 2));
-    const rows = toppingRows + 3 + (garnished ? 1 : 0);
+    const rows = toppingRows + 3 + (garnished ? 1 : 0) + (late ? 1 : 0);
     const space = LINES.bottom - LINES.top;
     const height = Math.min(LINES.height, space / rows);
     const size = Math.min(LINES.size, height * 0.98);
@@ -275,7 +277,9 @@ export class CounterView {
     line(t('bill.cut'), cut, judge(piecesHit));
     if (garnishMistakes.length) wrong(t('bill.garnish'), garnishMistakes, false);
     else if (garnished) line(t('bill.garnish'), right, TEXT.good);
-    line(t('bill.tip'), tipText, tip ? TEXT.good : TEXT.muted);
+    if (late) line(t('bill.wait'), t('bill.late'), TEXT.bad);
+    // Auch ohne Trinkgeld: Der Spieler soll sehen, was ihm entgangen ist.
+    line(t('bill.tip'), tipText, judge(tip > 0));
   }
 
   /** Etwa „1 (Bild) fehlt“ nebeneinander. Rechts endet die Reihe bei 0. */

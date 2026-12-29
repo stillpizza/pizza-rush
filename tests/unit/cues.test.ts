@@ -145,9 +145,9 @@ describe('Ofen', () => {
 describe('Ergebnisse', () => {
   test.each([
     ['raw', []],
-    ['light', ['out', 'pack', 'sold']],
+    ['light', ['out', 'pack', 'tip']],
     ['classic', ['out', 'pack', 'tip']],
-    ['crisp', ['out', 'pack', 'sold']],
+    ['crisp', ['out', 'pack', 'tip']],
     ['burnt', ['failed']],
   ] as const)('Herausholen und Kassieren bei „%s“', (stage, cues) => {
     const { round, since } = listen();
@@ -161,9 +161,9 @@ describe('Ergebnisse', () => {
     expect(since()).toEqual(cues);
   });
 
-  test('ein verärgerter Kunde gibt kein Trinkgeld, also klimpert nichts', () => {
+  test('bei drei Fehlern gibt es kein Trinkgeld, also klimpert nichts', () => {
     const { round, since } = listen();
-    const { ticket } = finish(round);
+    const { ticket } = finish(round, { stage: 'light', cuts: 0 });
     ticket.customer.waitedMs = PATIENCE_MS;
     since();
     round.collect();
