@@ -8,12 +8,13 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 - **Kein Dauergeräusch.** Brutzeln klang nach Fritteuse und störte auf Dauer. Auch Holz- und Elektroofen gefielen nicht.
 - **Extras klingen nur, solange etwas herauskommt:** Öl fließt leise, Streuer rasseln, Blätter rascheln. Eine Flasche klirrt, wenn sie wieder steht.
 - **Gleich laut:** Handgriffe ähnlich laut, die Ofenglocke am lautesten, das Wischen kaum hörbar.
-- **Hintergrundmusik:** fröhlich, modern-italienisch, 125 Schläge pro Minute, von einer Musik-KI. Deutlich leiser als die Geräusche, auf dem Startbildschirm und während des Spiels, nicht auf dem Endbild. Selbst berechnete Tarantella, Funk und Jazz gefielen nicht.
+- **Hintergrundmusik:** fröhlich, modern-italienisch, 125 Schläge pro Minute, von einer Musik-KI. Deutlich leiser als die Geräusche, auf dem Startbildschirm, auf der Karte und während des Spiels, nicht auf dem Endbild. Selbst berechnete Tarantella, Funk und Jazz gefielen nicht.
 
 ## Optik
 
 - **Stil: plastisch.** Weiches Licht von links oben, runde Formen, Glanz, Verläufe und weiche Schatten. Keine Umrisslinien, keine flachen Farbflächen. „Comic“ und „Retro-Plakat“ standen zur Wahl.
 - **Ort: Food Truck in New York.** Urban mit etwas Punk. Am Tresen die Straße, drinnen Edelstahl und dunkles Blech, dazu gelb-schwarzes Taxi-Karo. Die warme Backstube von vorher ist abgelöst.
+- **Karte:** eine Straße von oben, an der die Tage liegen, mit Häusern, Bäumen und Fluss am Rand. Die ganze Woche ist ohne Wischen zu sehen. Gelb pulsiert, was dran ist, Schwarz ist geschafft, Grau noch zu. Linienplan und Straßenzug standen zur Wahl.
 - **Farben:** Fast-Schwarz `#141519` als Grund, helles Papier für Zettel und Felder. Taxi-Gelb für alles, was gewählt ist oder man antippt. Grün heißt Geld oder „jetzt richtig“, Rot heißt „In den Ofen“ oder Fehler, pulsierendes Rot „sofort handeln“, Pink bleibt Akzent im Hintergrund.
 - **Schrift:** Fredoka, für Titel und große Meldungen in der fetteren Stärke.
 - **Die Pizza ist das Herzstück.** Sie soll in jedem Schritt Appetit machen, am meisten, wenn sie fertig ist: große, ordentlich verteilte Stücke unter zerlaufenem Käse. „Gestreut“ mit vielen kleinen Stücken stand zur Wahl. Nur was klein ist, also Mais und Oliven, liegt einzeln über die ganze Pizza verstreut, nie in Häufchen.

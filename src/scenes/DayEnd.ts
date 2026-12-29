@@ -1,6 +1,7 @@
 import type { Scene } from 'phaser';
-import { profitOf, STAR_PROFITS, starsFor, type DaySummary } from '../core/day';
+import { goalsFor, profitOf, type DaySummary } from '../core/day';
 import type { Point } from '../core/flight';
+import { MAX_STARS, type Day } from '../core/story';
 import { addImage } from '../images';
 import { HEIGHT, WIDTH } from '../screen';
 import { dollars, t, type TextKey } from '../texts';
@@ -26,15 +27,15 @@ export class DayEnd {
 
   constructor(
     private readonly scene: Scene,
+    day: Day,
     summary: DaySummary,
+    stars: number,
     on: { again: (tap: SwitchTap) => void; leave: () => void },
   ) {
     const { perfect, flawed, missed, burnt, income, tips, spent } = summary;
     const profit = profitOf(summary);
-    const stars = starsFor(profit);
-    const title =
-      stars === 0 ? 'day.failed' : stars === STAR_PROFITS.length ? 'day.perfect' : 'day.passed';
-    const goal = STAR_PROFITS[stars];
+    const title = stars === 0 ? 'day.failed' : stars === MAX_STARS ? 'day.perfect' : 'day.passed';
+    const goal = goalsFor(day.customers)[stars];
     const missing =
       goal === undefined
         ? ''
@@ -42,7 +43,7 @@ export class DayEnd {
 
     scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.72).setDepth(DEPTH);
     addImage(scene, 'panel-tall', CENTER, 331).setDepth(DEPTH);
-    this.line(72, t('day.title'), 16, TEXT.muted);
+    this.line(72, t(`day.${day.id}`), 16, TEXT.muted);
     this.line(102, t(title), 34, TEXT.dark).setFontFamily(TITLE_FONT.fontFamily);
     STARS.forEach(({ x, y, scale }, index) =>
       addImage(scene, index < stars ? 'star' : 'star-off', x, y, scale).setDepth(DEPTH),
@@ -50,6 +51,7 @@ export class DayEnd {
     this.line(218, missing, 15, TEXT.muted);
 
     this.text = [
+      t(`day.${day.id}`),
       `${stars} ${t(title)}`,
       missing,
       this.row(258, 'day.orders', String(perfect + flawed + missed)),

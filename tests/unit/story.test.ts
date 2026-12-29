@@ -1,0 +1,80 @@
+import { describe, expect, test } from 'vitest';
+import { goalsFor } from '../../src/core/day';
+import { DAYS, Progress } from '../../src/core/story';
+
+const saved = (stars: unknown, current: unknown = '1.1') => JSON.stringify({ stars, current });
+const openDays = (progress: Progress) =>
+  DAYS.filter((day) => progress.isOpen(day)).map(({ id }) => id);
+
+test('von Montag bis Sonntag wachsen Kundenzahl und Ziele', () => {
+  expect(DAYS.map(({ customers }) => customers)).toEqual([5, 6, 6, 7, 8, 8, 10]);
+  expect(DAYS.map(({ customers }) => goalsFor(customers))).toEqual([
+    [10, 18, 25],
+    [12, 21, 30],
+    [12, 21, 30],
+    [14, 25, 35],
+    [16, 28, 40],
+    [16, 28, 40],
+    [20, 35, 50],
+  ]);
+});
+
+describe('Fortschritt', () => {
+  test('am Anfang ist nur der Montag offen', () => {
+    const progress = new Progress();
+    expect(openDays(progress)).toEqual(['1.1']);
+    expect(progress.next).toBe(DAYS[0]);
+    expect(progress.current).toBe(DAYS[0]);
+    expect(progress.total).toBe(0);
+  });
+
+  test('schon ein Stern öffnet den nächsten Tag, keiner nicht', () => {
+    const progress = new Progress();
+    progress.record(DAYS[0], 0);
+    expect(openDays(progress)).toEqual(['1.1']);
+    progress.record(DAYS[0], 1);
+    expect(openDays(progress)).toEqual(['1.1', '1.2']);
+    expect(progress.next).toBe(DAYS[1]);
+  });
+
+  test('nur ein besseres Ergebnis zählt', () => {
+    const progress = new Progress();
+    progress.record(DAYS[0], 3);
+    progress.record(DAYS[0], 1);
+    expect(progress.starsOf(DAYS[0])).toBe(3);
+  });
+
+  test('nach der ganzen Woche ist kein Tag mehr dran, aber alle sind offen', () => {
+    const progress = new Progress();
+    for (const day of DAYS) progress.record(day, 3);
+    expect(progress.next).toBeNull();
+    expect(openDays(progress)).toHaveLength(7);
+    expect(progress.total).toBe(21);
+  });
+
+  test('gespeichert und gelesen ist alles wie vorher', () => {
+    const progress = new Progress();
+    progress.record(DAYS[0], 2);
+    progress.record(DAYS[1], 1);
+    progress.current = DAYS[1];
+    const read = new Progress(progress.serialize());
+    expect(DAYS.map((day) => read.starsOf(day))).toEqual([2, 1, 0, 0, 0, 0, 0]);
+    expect(read.current).toBe(DAYS[1]);
+  });
+
+  test.each(['', 'kaputt', 'null', '[]', '3', '{"stars":null}', saved('x', 7)])(
+    'unlesbar ist wie beim ersten Mal: %s',
+    (text) => {
+      const progress = new Progress(text);
+      expect(openDays(progress)).toEqual(['1.1']);
+      expect(progress.current).toBe(DAYS[0]);
+    },
+  );
+
+  test('einzelne falsche Werte zählen nicht, der Rest bleibt', () => {
+    const progress = new Progress(saved({ '1.1': 2, '1.2': 9, '1.3': '3', '9.9': 3 }, '1.5'));
+    expect(progress.total).toBe(2);
+    // Der Food Truck steht nie an einem Tag, der noch zu ist.
+    expect(progress.current).toBe(DAYS[0]);
+  });
+});

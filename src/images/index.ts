@@ -34,6 +34,7 @@ export type ImageName =
   | 'bench'
   | 'carton'
   | 'counter'
+  | `day-${'done' | 'next' | 'off' | 'glow' | 'stars'}`
   | 'done-go'
   | 'dough-0'
   | 'dough-box'
@@ -44,6 +45,7 @@ export type ImageName =
   | 'header'
   | 'ladle'
   | 'ledge'
+  | 'map'
   | 'mat'
   | 'nav'
   | 'needle'
@@ -60,6 +62,7 @@ export type ImageName =
   | 'start'
   | 'street'
   | 'tablet'
+  | 'truck'
   | 'wall'
   | 'wheel';
 

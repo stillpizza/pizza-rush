@@ -1,11 +1,9 @@
-/** So viele Kunden kommen an einem Arbeitstag, auch wenn sie bei voller Schlange gleich weitergehen. */
-export const DAY_CUSTOMERS = 8;
-
 /**
  * Gewinn für einen, zwei und drei Sterne. Eine perfekte Pizza bringt 6 $, eine mit einem Fehler etwa
- * 2 $: Einen Stern gibt es für einen Fehler je Pizza, drei auch noch mit zwei solchen Pizzen.
+ * 2 $: Einen Stern gibt es für einen Fehler je Pizza, für drei bleibt Luft für ein bis zwei Fehler.
  */
-export const STAR_PROFITS = [16, 28, 40] as const;
+export const goalsFor = (customers: number): readonly number[] =>
+  [2, 3.5, 5].map((share) => Math.round(share * customers));
 
 /** Was an einem Tag zusammenkommt, alle Beträge in Dollar. */
 export interface DaySummary {
@@ -22,5 +20,6 @@ export interface DaySummary {
 
 export const profitOf = ({ income, spent }: DaySummary): number => income - spent;
 
-export const starsFor = (profit: number): number =>
-  STAR_PROFITS.filter((goal) => profit >= goal).length;
+/** @param customers so viele Kunden hat der Tag */
+export const starsFor = (profit: number, customers: number): number =>
+  goalsFor(customers).filter((goal) => profit >= goal).length;

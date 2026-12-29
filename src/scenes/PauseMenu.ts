@@ -33,6 +33,8 @@ export class PauseMenu {
   constructor(
     private readonly scene: Scene,
     private readonly on: { resume: Act; restart: Act; quit: () => void },
+    /** An einem Arbeitstag geht es danach woanders weiter als im endlosen Spiel. */
+    private readonly inStory: boolean,
   ) {
     this.button = addImage(scene, 'pause', BUTTON.x, BUTTON.y).setDepth(12);
     this.layer = scene.add.layer().setDepth(40);
@@ -78,7 +80,7 @@ export class PauseMenu {
   }
 
   private show(page: Page): void {
-    const { scene, layer } = this;
+    const { scene, layer, inStory } = this;
     this.clear();
     this.page = page;
     const own = onLayer(layer);
@@ -107,7 +109,7 @@ export class PauseMenu {
       this.add('green', 'pause.resume', CENTER, 428, FULL_WIDTH, this.on.resume);
     } else {
       own(
-        addText(scene, CENTER, 284, t(`pause.${page}.text`), 18, TEXT.dark)
+        addText(scene, CENTER, 284, t(`pause.${page}.${inStory ? 'day' : 'text'}`), 18, TEXT.dark)
           .setAlign('center')
           .setWordWrapWidth(270),
       );
