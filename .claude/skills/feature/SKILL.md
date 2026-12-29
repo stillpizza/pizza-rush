@@ -8,6 +8,7 @@ description: Führt ein Feature für Pizza Rush von der Idee bis live - Issue, O
 Ziel: Der PO entscheidet genau einmal, beim Vorschlag. Alles andere läuft durch.
 
 ## 1. Idee klären
+- Gibt es mehrere sinnvolle Wege und hat der PO seinen noch nicht beschrieben? Zuerst eine offene Frage: „Wie stellst du es dir vor?“ Keine Liste eigener Lösungen. Aus der Antwort entsteht ein spielbarer Prototyp (`/varianten`) oder gleich der Vorschlag.
 - Nur fragen, was Umfang oder sichtbares Verhalten ändert. Kleinigkeiten als Annahme festhalten.
 - Issue suchen oder anlegen (`gh issue create`): Wunsch und Nutzen in wenigen Sätzen.
 - Zu groß für einen Pull Request? In mehrere Issues teilen und mit dem kleinsten spielbaren Teil beginnen.
@@ -33,3 +34,8 @@ Ziel: Der PO entscheidet genau einmal, beim Vorschlag. Alles andere läuft durch
 - Pull Request mit `Closes #<Issue>`, Annahmen und Testauftrag fürs iPhone. Dann `gh pr merge --auto --squash`.
 - Bei roten Checks Ursache beheben, nie Checks abschwächen.
 - Nach dem Merge dem PO den Live-Link mit `?v=<kurzer Commit>` nennen und was er auf dem iPhone prüfen soll. Sein Feedback wird zu neuen Issues.
+
+## 6. Übergabe
+- Hat der PO die Version bestätigt, beginnt der nächste größere Schritt in einer neuen Session. Korrekturen an der gerade gelieferten Version bleiben hier.
+- Vorher festhalten, was die neue Session braucht und was weder Code noch Specs verraten: Entscheidungen und Ablehnungen des PO im Issue, Dauerhaftes in der Memory.
+- Die neue Session dem PO als Karte vorschlagen, mit Issue, Ziel, offenen Entscheidungen und dem Hinweis auf `/feature`. Er startet sie.
