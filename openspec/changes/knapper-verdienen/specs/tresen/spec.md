@@ -4,8 +4,8 @@
 Das Feld „Abholen“ SHALL die Nummer der Bestellung, bei Belag, Backen und Schnitt nur „passt“ oder „passt nicht“, das Trinkgeld und den ganzen Betrag zeigen. Extras SHALL zum Belag zählen. Hat der Kunde zu lange gewartet, SHALL auch das dort stehen. Zahlt er kein Trinkgeld, SHALL das deutlich zu erkennen sein. Erst wenn der Spieler auf den Knopf mit dem Betrag tippt, SHALL der Kunde zahlen.
 
 #### Scenario: Alles richtig
-- **WHEN** alles genau passt und der Kunde 6 $ und 3 $ Trinkgeld zahlt
-- **THEN** steht bei Belag, Backen und Schnitt „passt“, beim Trinkgeld „+3 $“ und auf dem Knopf „9 $ kassieren“
+- **WHEN** alles genau passt und der Kunde 8 $ und 3 $ Trinkgeld zahlt
+- **THEN** steht bei Belag, Backen und Schnitt „passt“, beim Trinkgeld „+3 $“ und auf dem Knopf „11 $ kassieren“
 
 #### Scenario: Mit Fehlern
 - **WHEN** 2 Tomaten und 1 Käse bestellt sind und auf der Pizza 1 Tomate, 2 Käse und 1 Speck liegen
@@ -29,7 +29,7 @@ Das Feld „Abholen“ SHALL die Nummer der Bestellung, bei Belag, Backen und Sc
 
 #### Scenario: Zu lange gewartet
 - **WHEN** auf einer Pizza mit 2 Tomaten und 1 Käse alles passt und ihr Kunde nach 100 Sekunden nicht mehr zufrieden ist
-- **THEN** steht bei der Wartezeit „zu lang“, beim Trinkgeld „+1 $“ und auf dem Knopf „3 $ kassieren“
+- **THEN** steht bei der Wartezeit „zu lang“, beim Trinkgeld „+1 $“ und auf dem Knopf „7 $ kassieren“
 
 #### Scenario: Rechtzeitig
 - **WHEN** der Kunde beim Abkassieren noch zufrieden ist
@@ -40,8 +40,8 @@ Das Feld „Abholen“ SHALL die Nummer der Bestellung, bei Belag, Backen und Sc
 - **THEN** steht beim Trinkgeld „0 $“ in Rot
 
 #### Scenario: Kassiert
-- **WHEN** der Spieler „9 $ kassieren“ antippt
-- **THEN** steigt das Konto um 9 $, der Kunde geht mit dem Karton, und sein Bestellzettel verschwindet
+- **WHEN** der Spieler „11 $ kassieren“ antippt
+- **THEN** steigt das Konto um 11 $, der Kunde geht mit dem Karton, und sein Bestellzettel verschwindet
 
 #### Scenario: Mehrere Pizzen
 - **WHEN** zwei Pizzen bereitstehen und der Spieler die erste abkassiert
