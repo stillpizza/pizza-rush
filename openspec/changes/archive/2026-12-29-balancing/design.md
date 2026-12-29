@@ -22,7 +22,7 @@ Simulierte Spieler haben mit den echten Spielregeln je 24 Spiele zu 15 Minuten g
 
 - **Höchstens alle 19 Sekunden ein Kunde.** Dauerhaft in diesem Tempo bedient ein geübter Spieler alle zufrieden, mit Patzern 95 %, bei 4 bis 5 % Leerlauf. Bei 17 Sekunden sind es mit Patzern nur noch 61 %, bei 22 hat er 14 % Leerlauf.
 - **Tempo nach verkauften Pizzen statt nach Zeit.** So wird es für Anfänger später schneller.
-- **Warten zählt als ein Fehler, egal wie lange.** Zwei Fehler für verärgerte Kunden brächten Anfänger in fast zwei von drei Spielen in die Pleite.
+- **Warten zählt als ein Fehler, egal wie lange.** Zwei Fehler für verärgerte Kunden brächten Anfänger in vier von fünf Spielen in die Pleite.
 - **Die Zeile „Trinkgeld“ steht immer da, ohne Trinkgeld rot.** So sieht der Spieler, was ihm entgangen ist (Wunsch des PO).
 
 ## Risks / Trade-offs
