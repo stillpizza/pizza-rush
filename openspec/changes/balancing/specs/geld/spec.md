@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Verkauf bringt Geld
-Eine abkassierte Pizza SHALL 4 $ plus 2 $ für jede bestellte Portion und jedes bestellte Extra einbringen, abzüglich 3 $ für jede fehlende, falsche oder überzählige Portion, jedes fehlende oder falsche Extra und einmal 3 $, wenn sie nicht in die bestellten Stücke geschnitten ist, aber nie weniger als 0 $. Jeder dieser Abzüge zählt als ein Fehler. Ist die gewünschte Backstufe getroffen und sind es höchstens zwei Fehler, SHALL ein zufriedener Kunde zusätzlich 3 $, ein ungeduldiger 1 $ und ein verärgerter kein Trinkgeld geben.
+Eine abkassierte Pizza SHALL 4 $ plus 2 $ für jede bestellte Portion und jedes bestellte Extra einbringen, abzüglich 3 $ je Fehler, aber nie weniger als 0 $. Ein Fehler ist jede fehlende, falsche oder überzählige Portion, jedes fehlende oder falsche Extra und einmal eine falsche Stückzahl. Ist die Backstufe getroffen und sind es höchstens zwei Fehler, SHALL ein zufriedener Kunde 3 $ Trinkgeld geben, ein ungeduldiger 1 $ und ein verärgerter keins.
 
 #### Scenario: Perfekt
 - **WHEN** 2 Tomaten und 1 Käse bestellt sind und der Spieler sie genau so in der gewünschten Backstufe bei einem zufriedenen Kunden abkassiert
