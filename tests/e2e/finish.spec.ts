@@ -316,8 +316,12 @@ test('zuerst herausgeholt, zuerst eingepackt, der Spieler bleibt an der Station'
   await expectState(page, 'tickets', /^1:\w+ 2:\w+$/);
   await expectState(page, 'pack', 'collect');
   await expectState(page, 'station', 'finish');
+  // Offene Details verdecken danach nicht die Rechnung.
+  await tap(page, ticketAt(0));
+  await expectState(page, 'details', /^1 /);
   await page.keyboard.press('Space');
   await expectState(page, 'station', 'counter');
+  await expectState(page, 'details', '');
   await expectState(page, 'badges', /pickups:2/);
 });
 

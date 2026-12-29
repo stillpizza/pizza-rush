@@ -122,6 +122,8 @@ export class PlayScene extends Scene {
   /** Über einen Knopf in der Station statt über die Knöpfe unten. */
   private switchTo(station: Station, tap: SwitchTap | null): void {
     this.switchTap = tap;
+    // Mit der Leertaste geht das auch, während Details offen sind.
+    this.details.close();
     this.goTo(station);
   }
 
