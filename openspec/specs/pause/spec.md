@@ -53,7 +53,11 @@ Auf jeder Station SHALL ganz oben links ein Pause-Knopf stehen, beim Schneiden n
 
 #### Scenario: Beenden
 - **WHEN** der Spieler „Spiel beenden“ und „Ja, Spiel beenden“ antippt
-- **THEN** ist der Startbildschirm zu sehen, und der nächste Tipp beginnt ein neues Spiel
+- **THEN** ist der Startbildschirm mit „Story“ und „Endloses Spiel“ zu sehen
+
+#### Scenario: Am Arbeitstag
+- **WHEN** der Spieler an einem Arbeitstag 3 Pizzen verkauft hat und „Neu starten“ und „Ja, neu starten“ antippt
+- **THEN** beginnt der Arbeitstag von vorn, mit 20 $ und wieder 8 Kunden, ohne Tagesabschluss
 
 #### Scenario: Doch nicht
 - **WHEN** die Rückfrage zu sehen ist und der Spieler „Nein, zurück“ antippt oder Esc drückt

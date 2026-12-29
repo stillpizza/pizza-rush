@@ -122,6 +122,7 @@ export class Round {
     this.extrasRandom = deriveRandom(random);
   }
 
+  /** Ist der Spieler pleite oder der Arbeitstag geschafft, ist Schluss. */
   get over(): boolean {
     return this.broke || this.done;
   }

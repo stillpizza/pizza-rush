@@ -98,7 +98,7 @@ test('ein perfekter Tag endet nach acht Kunden mit drei Sternen', async ({
     await expectState(page, 'day', '');
     await serve(page);
   }
-  // Erst ist der letzte Betrag zu sehen, dann der Tagesabschluss.
+  // Erst ist der letzte Betrag zu sehen und die Musik klingt aus, dann kommt der Tagesabschluss.
   await expectState(page, 'change', /^\+\d+\s\$$/);
   expect(await readState(page, 'day')).toBe('');
   await expectState(page, 'day', /^3 Voller Erfolg! \| Bestellungen: 8 \| Perfekt: 8 \|/, 3000);

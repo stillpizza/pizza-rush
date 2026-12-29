@@ -138,6 +138,8 @@ export class PlayScene extends Scene {
 
   private end(): void {
     const { now } = this.time;
+    // Gleich, damit der Schlussklang nicht über der Musik liegt.
+    music.stop();
     if (this.round.done) {
       this.doneSince ??= now;
       if (now - this.doneSince < LAST_BILL_MS) return;
@@ -145,7 +147,6 @@ export class PlayScene extends Scene {
     this.overSince = now;
     this.releaseAll();
     this.details.close();
-    music.stop();
     if (this.mode === 'story') {
       this.dayEnd = new DayEnd(this, this.round.summary, {
         again: (tap) => this.playAgain(tap),
