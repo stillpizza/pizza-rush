@@ -25,7 +25,7 @@ export type ImageName =
   | `mood-${Mood}`
   | `need-${'open' | 'done'}`
   | `number-${number}`
-  | `pack${'' | '-off'}`
+  | `pack${'' | '-off' | '-collect'}`
   | `sign${'' | '-cut'}`
   | `station-${'on' | 'off' | 'late'}`
   | `switch-${'on' | 'off'}`

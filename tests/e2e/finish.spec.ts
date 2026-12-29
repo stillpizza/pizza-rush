@@ -307,11 +307,55 @@ test('zuerst herausgeholt, zuerst eingepackt, der Spieler bleibt an der Station'
   await expectState(page, 'board', /^1:\w+:0:$/);
   await expectState(page, 'badges', /pickups:1 .*finish:1/);
   await expectState(page, 'station', 'finish');
+  // Es wartet noch eine, also geht es hier weiter und nicht am Tresen.
+  await page.waitForTimeout(500);
+  await expectState(page, 'pack', 'on');
   await page.keyboard.press('Space');
   await expectState(page, 'board', '');
-  await expectState(page, 'pack', 'off');
   await expectState(page, 'badges', /pickups:2/);
   await expectState(page, 'tickets', /^1:\w+ 2:\w+$/);
+  await expectState(page, 'pack', 'collect');
+  await expectState(page, 'station', 'finish');
+  await page.keyboard.press('Space');
+  await expectState(page, 'station', 'counter');
+  await expectState(page, 'badges', /pickups:2/);
+});
+
+/** Gehört an der Station Fertig zu „Abkassieren“ und am Tresen zum Knopf, der kassiert. */
+const BOTH_BUTTONS: Point = [311, 515];
+
+test('nach der letzten Pizza führt „Abkassieren“ zum Tresen, kassiert wird erst dort', async ({
+  page,
+}, info) => {
+  await ready(page);
+  const money = Number(await readState(page, 'money'));
+  // Der zweite Tipp eines Doppeltipps wechselt noch nicht.
+  await strokeAtOnce(page, [[PACK], [PACK]]);
+  await expectState(page, 'badges', /pickups:1/);
+  await expectState(page, 'pack', 'collect');
+  await expectState(page, 'station', 'finish');
+  await page.screenshot({ path: info.outputPath('abkassieren.png') });
+  await goTo(page, 'oven');
+  await goTo(page, 'finish');
+  await expectState(page, 'pack', 'collect');
+
+  await strokeAtOnce(page, [[BOTH_BUTTONS], [BOTH_BUTTONS]]);
+  await expectState(page, 'station', 'counter');
+  await page.waitForTimeout(500);
+  await expectState(page, 'bill', /^1 \| .* kassieren$/);
+  await expectState(page, 'badges', /pickups:1/);
+  await expectState(page, 'money', String(money));
+  await tap(page, BOTH_BUTTONS);
+  await expectState(page, 'bill', 'nothing');
+  expect(Number(await readState(page, 'money'))).toBeGreaterThan(money);
+
+  // Am Tresen wartet nichts mehr.
+  await goTo(page, 'finish');
+  await expectState(page, 'pack', 'off');
+  await tap(page, PACK);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  await expectState(page, 'station', 'finish');
 });
 
 test('ein Doppeltipp auf „Einpacken“ packt nur eine Pizza ein, Gehaltenes trifft nicht die nächste', async ({

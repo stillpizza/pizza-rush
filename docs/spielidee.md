@@ -59,6 +59,7 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 - Alle Extras gehen mit demselben Handgriff: nehmen und über die Pizza ziehen. Sie landen dort, wo der Finger entlangfährt, und wer still hält, streut weiter. Ein Balken am Schild zeigt, wie viel der Portion schon drauf ist. Absetzen und weitermachen geht jederzeit. Nach einem Doppeltipp verteilt sich der Rest von selbst.
 - Erst eine ganze Portion zählt und kostet. Was angefangen ist, bleibt auf der Pizza zu sehen, zählt aber nicht.
 - „Einpacken“ geht jederzeit, auch wenn noch etwas fehlt. Dann steht der Karton am Tresen.
+- Liegt keine Pizza mehr da, steht an derselben Stelle „Abkassieren“, solange am Tresen ein Karton wartet. Der Knopf führt zum Tresen, kassiert wird erst dort. Von selbst wechselt das Spiel nie.
 
 ## Bestellung
 
