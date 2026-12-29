@@ -1,4 +1,4 @@
-import type { Scene } from 'phaser';
+import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import { addWideImage } from '../images';
 import { music } from '../music';
@@ -6,9 +6,7 @@ import { speaker } from '../sound';
 import { t } from '../texts';
 import { addText, TEXT } from './look';
 
-const WIDTH = 176;
 const HEIGHT = 52;
-const GAP = 12;
 /** Rand und Schatten um den Schalter herum. */
 const MARGIN = { width: 8, height: 10, corner: 20 };
 
@@ -19,13 +17,21 @@ const SWITCHES = [
 
 type Hit = (point: Point) => boolean;
 
+interface Look {
+  width: number;
+  gap: number;
+  size: number;
+  layer?: GameObjects.Layer;
+}
+const USUAL: Look = { width: 176, gap: 12, size: 18 };
+
 /**
  * Schalter für Geräusche und Musik nebeneinander, `x` und `y` sind die Mitte zwischen beiden.
  * Liefert eine Prüfung, die bei einem Treffer umschaltet.
  */
-export function createSoundSwitches(scene: Scene, x: number, y: number): Hit {
+export function createSoundSwitches(scene: Scene, x: number, y: number, look = USUAL): Hit {
   const hits = SWITCHES.map((item, index) =>
-    createSwitch(scene, x + (index - 0.5) * (WIDTH + GAP), y, item),
+    createSwitch(scene, x + (index - 0.5) * (look.width + look.gap), y, item, look),
   );
   return (point) => hits.some((hit) => hit(point));
 }
@@ -35,15 +41,17 @@ function createSwitch(
   x: number,
   y: number,
   { name, target }: (typeof SWITCHES)[number],
+  { width, size, layer }: Look,
 ): Hit {
   const paper = addWideImage(scene, 'switch-on', {
     x,
     y: y + 1,
-    width: WIDTH + MARGIN.width,
+    width: width + MARGIN.width,
     height: HEIGHT + MARGIN.height,
     corner: MARGIN.corner,
   }).setDepth(41);
-  const label = addText(scene, x, y, '', 18, TEXT.dark).setDepth(41);
+  const label = addText(scene, x, y, '', size, TEXT.dark).setDepth(41);
+  layer?.add([paper, label]);
   const show = () => {
     const { enabled } = target;
     paper.setTexture(enabled ? 'switch-on' : 'switch-off');
@@ -52,7 +60,7 @@ function createSwitch(
   };
   show();
   return (point) => {
-    if (Math.abs(point.x - x) > WIDTH / 2 || Math.abs(point.y - y) > HEIGHT / 2) return false;
+    if (Math.abs(point.x - x) > width / 2 || Math.abs(point.y - y) > HEIGHT / 2) return false;
     target.toggle();
     show();
     return true;

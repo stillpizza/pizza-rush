@@ -1,5 +1,6 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
 import { audioOutput } from '../audioOutput';
+import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import { addImage, loadImages, paintAhead } from '../images';
 import { music } from '../music';
@@ -26,11 +27,17 @@ export class StartScene extends Scene {
   }
 
   preload(): void {
+    // Nach dem Beenden eines Spiels ist alles noch da.
+    if (this.textures.exists('start')) return;
     loadImages(this);
     loadFonts(this);
   }
 
   create(): void {
+    // Aus dem Spiel geht es auch hierher zurück. Ein Doppeltipp auf „Beenden“ beginnt kein neues.
+    const readyAt = this.opened ? performance.now() + DOUBLE_TAP_MS : 0;
+    this.opened = false;
+    this.switched = () => false;
     useSharpCamera(this.cameras.main);
     addImage(this, 'start', WIDTH / 2, HEIGHT / 2);
     // Leuchtschrift: innen hell, der Rand in der Farbe der Röhre.
@@ -48,6 +55,7 @@ export class StartScene extends Scene {
     window.addEventListener(
       'pointerdown',
       (event) => {
+        if (event.timeStamp < readyAt) return;
         if (!this.switched(toField(this.scale, event))) start();
       },
       { signal },

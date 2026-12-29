@@ -23,7 +23,7 @@ Beim Zubereiten SHALL oben der Ausrollbereich liegen und im ersten Schritt links
 
 #### Scenario: Zu wenig Geld
 - **WHEN** das Konto unter 2 $ liegt und der Spieler einen Teigballen in den leeren Ausrollbereich zieht
-- **THEN** kehrt der Ballen in die Box zurück, und das Konto ist kurz rot hervorgehoben
+- **THEN** kehrt der Ballen in die Box zurück, und kurz erscheint „Zu wenig Geld“
 
 #### Scenario: Doppelt angetippt
 - **WHEN** der Ausrollbereich leer ist, das Konto mindestens 2 $ zeigt und der Spieler die Teigballenbox doppelt antippt
@@ -31,7 +31,7 @@ Beim Zubereiten SHALL oben der Ausrollbereich liegen und im ersten Schritt links
 
 #### Scenario: Doppeltipp geht nicht
 - **WHEN** im Ausrollbereich schon ein Teig liegt oder das Konto unter 2 $ liegt und der Spieler die Box doppelt antippt
-- **THEN** passiert dasselbe wie beim Ziehen: Es kommt kein neuer Ballen, und bei zu wenig Geld ist das Konto kurz rot
+- **THEN** passiert dasselbe wie beim Ziehen: Es kommt kein neuer Ballen, und bei zu wenig Geld erscheint der Hinweis
 
 ### Requirement: Teig mit drei Tipps ausrollen
 Jedes Antippen SHALL den Teig im Ausrollbereich sichtbar weiter ausrollen. Nach 2 Tipps SHALL er halb und nach 3 Tipps vollständig ausgerollt sein.

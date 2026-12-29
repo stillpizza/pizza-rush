@@ -13,9 +13,9 @@ import { CounterView } from './CounterView';
 import { CutView } from './CutView';
 import { FinishView, type SwitchTap } from './FinishView';
 import { showGameOver } from './gameOver';
-import { MoneyView } from './MoneyView';
 import { OvenView } from './OvenView';
 import { DOUGH, painter, SAUCED } from './PizzaPicture';
+import { PauseMenu } from './PauseMenu';
 import { PrepView } from './PrepView';
 import { NAV_TOP, StationNav } from './StationNav';
 import { Taps } from './Taps';
@@ -48,9 +48,9 @@ export class PlayScene extends Scene {
   private nav!: StationNav;
   private tickets!: TicketBar;
   private details!: TicketDetails;
-  private money!: MoneyView;
+  private pause!: PauseMenu;
   private taps!: Taps;
-  /** Der letzte Tipp auf „Fertig“ beim Schneiden oder auf „Abkassieren“. Dort liegt danach ein Knopf. */
+  /** Der letzte Tipp auf „Fertig“ beim Schneiden, „Abkassieren“ oder „Weiter“. Dort liegt danach etwas anderes. */
   private switchTap: SwitchTap | null = null;
   /** Seit wann das Endbild steht. */
   private overSince: number | null = null;
@@ -71,7 +71,6 @@ export class PlayScene extends Scene {
     this.taps = new Taps();
     this.counter = new CounterView(this, this.round);
     this.prep = new PrepView(this, this.round, {
-      broke: () => this.money.alarm(),
       cut: () => this.startCutting(),
     });
     this.cut = new CutView(this, this.round);
@@ -86,7 +85,11 @@ export class PlayScene extends Scene {
     this.details = new TicketDetails(this, this.round);
     this.tickets = new TicketBar(this, this.round);
     this.nav = new StationNav(this, this.round);
-    this.money = new MoneyView(this, this.round);
+    this.pause = new PauseMenu(this, {
+      resume: (tap) => this.resumeGame(tap),
+      restart: () => this.leaveGame('play'),
+      quit: () => this.leaveGame('start'),
+    });
     this.goTo('counter');
     this.listen();
     music.start();
@@ -100,7 +103,7 @@ export class PlayScene extends Scene {
     this.tickets.update();
     this.details.update();
     this.nav.update();
-    this.money.update();
+    this.pause.update(this.round.cutting);
     // Bleibt so immer bereit, auch wenn gerade keine Pizza darauf wartet.
     for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'ahead');
     painter.advance();
@@ -139,6 +142,28 @@ export class PlayScene extends Scene {
     this.cut.leave();
     this.cut.layer.setVisible(cutting);
     for (const name of STATIONS) this.views[name].layer.setVisible(name === station && !cutting);
+  }
+
+  /** Die ganze Szene hält an, auch Meldungen und Bewegungen. Gezeichnet wird sie weiter. */
+  private pauseGame(): void {
+    if (this.pause.page || this.round.over) return;
+    this.releaseAll();
+    this.pause.open();
+    this.scene.pause();
+  }
+
+  private resumeGame(tap: SwitchTap | null): void {
+    this.switchTap = tap;
+    // Ein zweiter Finger auf einem anderen Knopf des Menüs zählt nicht mehr.
+    this.taps.releaseAll();
+    this.pause.close();
+    this.scene.resume();
+  }
+
+  /** Verwirft das laufende Spiel ohne Ergebnis. */
+  private leaveGame(next: 'play' | 'start'): void {
+    this.pause.close();
+    this.scene.start(next);
   }
 
   private releaseAll(): void {
@@ -206,19 +231,29 @@ export class PlayScene extends Scene {
       pack: finish.button,
       marks: finish.marksVisible,
       money: round.money,
-      change: this.money.change,
-      alarm: this.money.alarmed,
+      tablet: round.station === 'counter' && !round.cutting ? this.counter.money.text : '',
+      change: this.counter.money.change,
       over: this.overSince === null ? '' : `sold:${round.sold}`,
     });
   }
 
   private press(event: PointerEvent, point: Point): void {
+    if (this.pause.page) {
+      const tap = { point, time: event.timeStamp };
+      const act = this.pause.tapAt(point, event.timeStamp);
+      if (act) this.taps.press(event, point, () => act(tap));
+      return;
+    }
     if (this.repeatsSwitch(event, point)) return;
     const { details, round, taps } = this;
     const station = this.nav.stationAt(point);
     const ticket = this.tickets.ticketAt(point);
     const opened = details.ticket;
     details.close();
+    if (this.pause.isButton(point)) {
+      taps.press(event, point, () => this.pauseGame());
+      return;
+    }
     if (round.cutting && this.cut.isDoneButton(point)) {
       // Erst das Loslassen zählt: Ein Wisch darf auch auf dem Knopf beginnen.
       const tap = { point, time: event.timeStamp };
@@ -298,12 +333,26 @@ export class PlayScene extends Scene {
     window.addEventListener('keydown', (event) => !event.repeat && this.key(event), {
       signal,
     });
+    // Nach einem Anruf oder Blick in eine andere App soll nichts ohne den Spieler weiterlaufen.
+    document.addEventListener('visibilitychange', () => document.hidden && this.pauseGame(), {
+      signal,
+    });
     this.events.once(Scenes.Events.SHUTDOWN, () => listeners.abort());
   }
 
   private key({ code, timeStamp }: KeyboardEvent): void {
     if (this.round.over) {
       if (code === 'Space') this.restart();
+      return;
+    }
+    if (this.pause.page) {
+      if (code !== 'Escape') return;
+      this.taps.releaseAll();
+      this.pause.back();
+      return;
+    }
+    if (code === 'Escape' && !this.round.cutting) {
+      this.pauseGame();
       return;
     }
     const station = STATIONS[Number(/^(?:Digit|Numpad)([1-4])$/.exec(code)?.[1]) - 1];

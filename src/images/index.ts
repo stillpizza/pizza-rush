@@ -21,7 +21,6 @@ export type ImageName =
   | `face-${Mood}`
   | `gauge-${WishStage}${'' | '-lit'}`
   | `icon-${'counter' | 'oven'}`
-  | `money${'' | '-alarm'}`
   | `mood-${Mood}`
   | `need-${'open' | 'done'}`
   | `number-${number}`
@@ -50,6 +49,7 @@ export type ImageName =
   | 'needle'
   | 'oven'
   | 'panel'
+  | 'pause'
   | 'plate'
   | 'pot'
   | 'seam'
@@ -58,6 +58,7 @@ export type ImageName =
   | 'stand'
   | 'start'
   | 'street'
+  | 'tablet'
   | 'wall'
   | 'wheel';
 

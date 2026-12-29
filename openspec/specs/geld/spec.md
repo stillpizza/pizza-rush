@@ -7,15 +7,23 @@ Beschreibt, was Pizzen kosten und einbringen, wie sich das Konto des Spielers ä
 ## Requirements
 
 ### Requirement: Konto anzeigen
-Der Spieler SHALL ein Konto in ganzen Dollar haben, das mit 20 $ beginnt und auf jeder Station oben links im Bild steht. Beim Schneiden SHALL es ausgeblendet sein.
+Der Spieler SHALL ein Konto in ganzen Dollar haben, das mit 20 $ beginnt. Es SHALL am Tresen auf einem Tablet zwischen den bestellenden und den abholenden Kunden stehen und nur dort zu sehen sein.
 
 #### Scenario: Spielbeginn
 - **WHEN** das Spiel beginnt
 - **THEN** zeigt das Konto 20 $
 
 #### Scenario: Änderung
-- **WHEN** sich das Konto ändert
-- **THEN** zeigt es sofort den neuen Stand, und darunter ist kurz der Betrag zu sehen, zum Beispiel „−1 $“ oder „+13 $“
+- **WHEN** das Konto 15 $ zeigt und der Spieler 11 $ kassiert
+- **THEN** zeigt es sofort 26 $, und darüber ist kurz „+11 $“ zu sehen
+
+#### Scenario: Andere Stationen
+- **WHEN** das Konto 20 $ zeigt, der Spieler beim Zubereiten einen Boden für 2 $ ablegt und zum Tresen zurückkehrt
+- **THEN** war das Konto beim Zubereiten nicht zu sehen, und am Tresen zeigt es 18 $
+
+#### Scenario: Voller Tresen
+- **WHEN** acht Kunden am Tresen stehen und ein Karton bereitsteht
+- **THEN** verdeckt das Tablet weder ein Gesicht noch eine Bestellnummer noch den Karton
 
 ### Requirement: Boden und Zutaten kosten Geld
 Ein Boden SHALL 2 $ kosten, sobald sein Teigballen im Ausrollbereich liegt, jede Zutat 1 $, sobald sie auf der Pizza landet, und jedes Extra 1 $, sobald seine ganze Portion darauf ist.

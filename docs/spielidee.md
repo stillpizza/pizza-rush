@@ -72,11 +72,18 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 
 Sorgfalt soll sich lohnen, und wer schludert, soll pleitegehen.
 
-- Das Konto beginnt mit 20 $. Ein Boden kostet 2 $, jede Zutat und jedes Extra auf der Pizza 1 $.
+- Das Konto steht auf einem Tablet am Tresen, zwischen den Kunden links und rechts, und ist nur dort zu sehen. Fehlt beim Zubereiten Geld für einen Boden, erscheint „Zu wenig Geld“.
+- Es beginnt mit 20 $. Ein Boden kostet 2 $, jede Zutat und jedes Extra auf der Pizza 1 $.
 - Eine verkaufte Pizza bringt 5 $ plus 1 $ je bestellter Portion und 1 $ je bestelltem Extra. Jeder Fehler senkt den Preis um 2 $, aber nie unter 0 $. Fehlende Schnitte zählen zusammen als ein Fehler.
 - Für eine perfekte Pizza ohne Fehler gibt es 3 $ Trinkgeld, mit ein oder zwei Fehlern 1 $, darüber keins. Auf der Rechnung steht das immer, damit der Spieler sieht, was ihm entgangen ist.
 - So bleibt nach Abzug der Kosten bei jeder Bestellung gleich viel übrig: 6 $ ohne Fehler, 2 $ mit einem und nichts mit zwei Fehlern. Ab drei Fehlern macht der Spieler Verlust.
 - Reicht das Geld für keinen neuen Boden und ist keine Pizza mehr in Arbeit oder zum Abholen bereit, ist das Spiel vorbei.
+
+## Pause
+
+- Oben links steht auf jeder Station ein Pause-Knopf, beim Schneiden nicht, weil es ein Unterschritt ist. Im Menü lassen sich Geräusche und Musik umschalten, das Spiel neu starten, beenden oder fortsetzen.
+- „Neu starten“ und „Spiel beenden“ fragen vorher nach. Eine Abrechnung gibt es dabei nicht, die kommt mit den Arbeitstagen.
+- Wer die App wechselt oder angerufen wird, findet bei der Rückkehr das Pause-Menü vor.
 
 ## Ziel einer Pizza
 

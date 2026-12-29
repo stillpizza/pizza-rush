@@ -92,7 +92,7 @@ Beim Schneiden SHALL das Spiel alle 1 bis 1,3 Sekunden zwei oder drei zufällige
 - **THEN** fliegen außer Schimmel nur noch Tomaten hoch
 
 #### Scenario: Unterbrechung
-- **WHEN** der Spieler für 10 Sekunden in eine andere App wechselt und zurückkommt
+- **WHEN** der Spieler für 10 Sekunden in eine andere App wechselt, zurückkommt und im Pause-Menü „Weiter“ antippt
 - **THEN** fliegen die Zutaten dort weiter, wo sie waren
 
 #### Scenario: Fehlendes fliegt öfter

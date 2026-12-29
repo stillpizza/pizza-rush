@@ -21,20 +21,28 @@ import {
   TWO_TOMATOES_ONE_CHEESE as order,
   type Point,
 } from './game';
+import { setHidden } from './open';
 import { hasAudio, readTracks, recordTracks } from './tracks';
 
-test('Boden und Zutaten kosten, der Betrag steht kurz unter dem Konto', async ({ page }) => {
+test('Boden und Zutaten kosten, am Tresen zeigt das Tablet den neuen Stand', async ({
+  page,
+}, info) => {
   await start(page, { order });
   await expectState(page, 'money', '20');
   await accept(page);
   await goTo(page, 'prep');
   await drag(page, DOUGH_BOX, ROLL_AREA);
-  await expectState(page, 'change', /^−2\s\$$/);
   await expectState(page, 'money', '18');
+  // Unterwegs ist das Konto nicht zu sehen, also auch kein Betrag.
   await expectState(page, 'change', '');
   await strokeAtOnce(page, [[ROLL_AREA], [ROLL_AREA], [ROLL_AREA], [POT, ROLL_AREA]]);
   await addToppings(page, ['tomato', 'cheese', 'tomato']);
   await expectState(page, 'money', '15');
+  await goTo(page, 'counter');
+  await expectState(page, 'tablet', /^15\s\$$/);
+  await expectState(page, 'change', '');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: info.outputPath('tablet.png') });
 });
 
 test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', async ({
@@ -53,11 +61,11 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   // Für einen Boden reicht es nicht mehr: Der Ballen kehrt in die Box zurück.
   await expectState(page, 'step', 'dough');
   await drag(page, DOUGH_BOX, ROLL_AREA);
-  await expectState(page, 'alarm', 'true');
+  await expectState(page, 'hint', 'Zu wenig Geld');
   await page.screenshot({ path: info.outputPath('zu-wenig.png') });
-  await expectState(page, 'alarm', 'false');
+  await expectState(page, 'hint', '');
   await doubleTap(page, DOUGH_BOX, hasTouch);
-  await expectState(page, 'alarm', 'true');
+  await expectState(page, 'hint', 'Zu wenig Geld');
   await expectState(page, 'dough', '');
   await expectState(page, 'money', '1');
 
@@ -83,6 +91,11 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await tap(page, SLOTS[1]!);
   await expectState(page, 'over', 'sold:0');
   await expectState(page, 'early', 'ignored');
+  // Auf dem Endbild gibt es nichts anzuhalten.
+  await page.keyboard.press('Escape');
+  await setHidden(page, true);
+  await setHidden(page, false);
+  await expectState(page, 'paused', '');
   await page.waitForTimeout(700);
   await page.screenshot({ path: info.outputPath('vorbei.png') });
   await expectState(page, 'sounds', /^(?!.*over.*over).* over$/);

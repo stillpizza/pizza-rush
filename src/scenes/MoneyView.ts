@@ -1,22 +1,19 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Round } from '../core/round';
-import { addImage, type ImageName } from '../images';
+import { addImage } from '../images';
+import { WIDTH } from '../screen';
 import { dollars } from '../texts';
-import { addText, onLayer, TEXT } from './look';
+import { addText, TEXT, type onLayer } from './look';
 
-const PLACE = { x: 35, y: 36, width: 52 };
-const CHANGE_Y = 69;
-const IDLE: ImageName = 'money';
+/** Zwischen den Kunden links und rechts. Größer würde es die Nummern der hintersten verdecken. */
+const PLACE = { x: WIDTH / 2, y: 367, width: 52 };
+const CHANGE_Y = 330;
 const CHANGE_MS = 900;
 
-/** Das Konto oben links, außer beim Schneiden. Darunter steht kurz, was sich geändert hat. */
+/** Das Konto auf einem Tablet am Tresen. Darüber steht beim Kassieren kurz der Betrag. */
 export class MoneyView {
-  /** Betrag, der gerade unter dem Konto steht, für Browser-Tests. */
+  /** Betrag, der gerade über dem Tablet steht, für Browser-Tests. */
   change = '';
-  /** Ist das Konto gerade rot hervorgehoben? */
-  alarmed = false;
-  private readonly layer: GameObjects.Layer;
-  private readonly paper: GameObjects.Image;
   private readonly amount: GameObjects.Text;
   private readonly delta: GameObjects.Text;
   private shown: number;
@@ -24,55 +21,40 @@ export class MoneyView {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
+    own: ReturnType<typeof onLayer>,
   ) {
     const { x, y } = PLACE;
     this.shown = round.money;
-    this.layer = scene.add.layer().setDepth(12);
-    const own = onLayer(this.layer);
-    this.paper = own(addImage(scene, IDLE, x, y));
-    this.amount = own(addText(scene, x, y, '', 19, TEXT.yellow));
-    this.delta = own(addText(scene, x, CHANGE_Y, '', 17, TEXT.goodLight));
+    own(addImage(scene, 'tablet', x, y + 3, 0.86).setDepth(24));
+    this.amount = own(addText(scene, x, y, '', 19, TEXT.yellow).setDepth(25));
+    this.delta = own(
+      addText(scene, x, CHANGE_Y, '', 22, TEXT.goodLight).setStroke(TEXT.outline, 7).setDepth(25),
+    );
     this.write();
   }
 
+  /** Was auf dem Tablet steht, für Browser-Tests. */
+  get text(): string {
+    return this.amount.text;
+  }
+
   update(): void {
-    this.layer.setVisible(!this.round.cutting);
-    const change = this.round.money - this.shown;
+    const { round, scene, delta } = this;
+    const change = round.money - this.shown;
     if (change === 0) return;
-    this.shown = this.round.money;
+    this.shown = round.money;
     this.write();
+    // Was unterwegs ausgegeben wurde, steht bei der Rückkehr einfach im neuen Stand.
+    if (round.station !== 'counter') return;
     this.change = dollars(change, true);
-    this.scene.tweens.killTweensOf(this.delta);
-    this.delta
-      .setText(this.change)
-      .setColor(change > 0 ? TEXT.goodLight : TEXT.badLight)
-      .setAlpha(1);
-    this.scene.tweens.add({
-      targets: this.delta,
+    scene.tweens.killTweensOf(delta);
+    delta.setText(this.change).setAlpha(1);
+    scene.tweens.add({
+      targets: delta,
       alpha: 0,
       delay: CHANGE_MS,
       duration: 250,
       onComplete: () => (this.change = ''),
-    });
-  }
-
-  /** Das Geld reicht nicht. */
-  alarm(): void {
-    this.alarmed = true;
-    this.paper.setTexture('money-alarm' satisfies ImageName);
-    this.amount.setColor(TEXT.light);
-    this.scene.tweens.killTweensOf(this.paper);
-    this.scene.tweens.add({
-      targets: this.paper,
-      alpha: { from: 1, to: 0.35 },
-      duration: 120,
-      yoyo: true,
-      repeat: 2,
-      onComplete: () => {
-        this.alarmed = false;
-        this.paper.setTexture(IDLE).setAlpha(1);
-        this.amount.setColor(TEXT.yellow);
-      },
     });
   }
 
