@@ -11,6 +11,7 @@ import {
   EXTRA,
   extraAt,
   goTo,
+  nextFrame,
   PACK,
   pack,
   PIZZA,
@@ -150,8 +151,10 @@ const BACK: Point[] = [
   [-170, 30],
 ];
 /** Wie viel Prozent der Portion schon auf der Pizza sind. */
-const shareOf = async (page: Page, kind: Garnish) =>
-  Number(new RegExp(`${kind}:(\\d+)`).exec(await readState(page, 'strewn'))![1]);
+async function shareOf(page: Page, kind: Garnish): Promise<number> {
+  await nextFrame(page);
+  return Number(new RegExp(`${kind}:(\\d+)`).exec(await readState(page, 'strewn'))![1]);
+}
 
 test('gezogen landet ein Extra auf dem Weg, erst die ganze Portion zählt und kostet', async ({
   page,

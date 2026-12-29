@@ -173,6 +173,15 @@ export async function start(
   await expectState(page, 'scene', 'play');
 }
 
+/** Wartet, bis der letzte Zug auch im Zustand steht: Das Spiel schreibt ihn nur einmal je Bild. */
+export const nextFrame = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+
 /** Spult die Spielzeit vor. */
 export const skip = (page: Page, seconds: number) =>
   page.evaluate(
