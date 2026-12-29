@@ -250,7 +250,7 @@ test('zwei Extras: gleich nach dem Doppeltipp eingepackt zählen beide', async (
   ]);
   await expectState(page, 'board', '');
   await tap(page, STATION.counter);
-  await expectState(page, 'bill', '1 | passt | passt | passt | passt | +3 $ | 17 $ kassieren');
+  await expectState(page, 'bill', '1 | passt | passt | passt | +3 $ | 13 $ kassieren');
 });
 
 test('angefangen eingepackt fehlt das Bestellte, Falsches ist kein Fehler', async ({ page }) => {
@@ -259,11 +259,7 @@ test('angefangen eingepackt fehlt das Bestellte, Falsches ist kein Fehler', asyn
   await strew(page, extraAt(1), LEFT_TO_RIGHT);
   await pack(page, { cuts: 3, garnishes: ['rocket'] });
   await tap(page, STATION.counter);
-  await expectState(
-    page,
-    'bill',
-    '1 | passt | passt | passt | 1 garlic-oil fehlt | +1 $ | 12 $ kassieren',
-  );
+  await expectState(page, 'bill', '1 | passt nicht | passt | passt | +1 $ | 9 $ kassieren');
 });
 
 test('jede Pizza bringt ihre eigenen drei Extras mit', async ({ page }) => {
@@ -404,10 +400,6 @@ test('einpacken geht auch, wenn noch etwas fehlt', async ({ page }) => {
   // Auf dem leeren Blech bleiben keine Markierungen stehen.
   await expectState(page, 'marks', 'false');
   await tap(page, STATION.counter);
-  await expectState(
-    page,
-    'bill',
-    '1 | passt | passt | 4 statt 6 Stück | 1 basil fehlt | +1 $ | 7 $ kassieren',
-  );
+  await expectState(page, 'bill', '1 | passt nicht | passt | passt nicht | +1 $ | 6 $ kassieren');
   expect(await readState(page, 'board')).toBe('');
 });

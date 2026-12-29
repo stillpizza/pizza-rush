@@ -5,9 +5,13 @@ export const START_MONEY = 20;
 export const DOUGH_COST = 2;
 export const TOPPING_COST = 1;
 export const GARNISH_COST = 1;
-const BASE_PRICE = 4;
-const PRICE_PER_ITEM = 2;
-const MISTAKE_COST = 3;
+/**
+ * Eine Portion bringt so viel, wie sie kostet. So bleibt bei jeder Bestellung gleich viel übrig: ohne
+ * Fehler 6 $, mit einem 2 $, mit zweien nichts. Ab drei Fehlern macht der Spieler Verlust.
+ */
+const BASE_PRICE = 5;
+const PRICE_PER_ITEM = 1;
+const MISTAKE_COST = 2;
 /** Trinkgeld ohne Fehler und mit wenigen. Mit mehr Fehlern gibt es keins. */
 const TIP = { perfect: 3, good: 1 };
 const GOOD_MISTAKES = 2;

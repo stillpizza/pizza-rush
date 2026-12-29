@@ -69,7 +69,7 @@ test('bei vier Zetteln ändert ein Tipp nichts', async ({ page }) => {
   await expectState(page, 'tickets', /^1:\w+ 2:\w+ 3:\w+ 4:\w+$/);
 });
 
-test('annehmen und kassieren sind getrennt, alles richtig bringt 13 $', async ({ page }, info) => {
+test('annehmen und kassieren sind getrennt, alles richtig bringt 11 $', async ({ page }, info) => {
   test.slow();
   await start(page, { order });
   await accept(page);
@@ -78,7 +78,7 @@ test('annehmen und kassieren sind getrennt, alles richtig bringt 13 $', async ({
   await takeOut(page, 0, 'classic');
   await pack(page, { cuts: 2 });
   await goTo(page, 'counter');
-  await expectState(page, 'bill', '1 | passt | passt | passt | +3 $ | 13 $ kassieren');
+  await expectState(page, 'bill', '1 | passt | passt | passt | +3 $ | 11 $ kassieren');
   await expectState(page, 'accept', 'Annehmen');
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('beides.png') });
@@ -93,16 +93,16 @@ test('annehmen und kassieren sind getrennt, alles richtig bringt 13 $', async ({
   await tap(page, COLLECT);
   await expect.poll(numbers).not.toContain(1);
   expect(await numbers()).toContain(2);
-  await expectState(page, 'money', String(spent + 13));
-  await expectState(page, 'change', /^\+13\s\$$/);
+  await expectState(page, 'money', String(spent + 11));
+  await expectState(page, 'change', /^\+11\s\$$/);
   await expectState(page, 'tickets', '2:happy');
   await expectState(page, 'bill', 'nothing');
   await tap(page, COLLECT);
   await page.waitForTimeout(100);
-  await expectState(page, 'money', String(spent + 13));
+  await expectState(page, 'money', String(spent + 11));
 });
 
-test('die Rechnung nennt Fehler, die andere Backstufe und fehlende Schnitte', async ({
+test('die Rechnung zeigt nur, dass Belag, Backen und Schnitt nicht passen', async ({
   page,
 }, info) => {
   test.slow();
@@ -115,7 +115,7 @@ test('die Rechnung nennt Fehler, die andere Backstufe und fehlende Schnitte', as
   await expectState(
     page,
     'bill',
-    '1 | 1 tomato fehlt, 1 cheese zu viel, 1 bacon falsch | Kross statt Klassisch | 2 statt 4 Stück | 0 $ | 0 $ kassieren',
+    '1 | passt nicht | passt nicht | passt nicht | 0 $ | 0 $ kassieren',
   );
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('fehler.png') });
@@ -150,13 +150,13 @@ test('wer zu lange wartet, zahlt weniger, und das steht auf der Rechnung', async
   await takeOut(page, 0, 'classic');
   await pack(page, { cuts: 2 });
   await goTo(page, 'counter');
-  await expectState(page, 'bill', /\| \+3 \$ \| 13 \$ kassieren$/);
+  await expectState(page, 'bill', /\| \+3 \$ \| 11 \$ kassieren$/);
   await skip(page, 85);
   await expectState(page, 'tickets', '1:impatient');
-  await expectState(page, 'bill', /\| passt \| zu lang \| \+1 \$ \| 8 \$ kassieren$/);
+  await expectState(page, 'bill', /\| passt \| zu lang \| \+1 \$ \| 7 \$ kassieren$/);
   await skip(page, 45);
   await expectState(page, 'tickets', '1:angry');
-  await expectState(page, 'bill', /\| zu lang \| \+1 \$ \| 8 \$ kassieren$/);
+  await expectState(page, 'bill', /\| zu lang \| \+1 \$ \| 7 \$ kassieren$/);
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('verärgert.png') });
   expect(await readState(page, 'waiting')).toBe('4');
@@ -228,9 +228,7 @@ test('das Feld „Bestellen“ zeigt beide Extras', async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath('zwei-extras.png') });
 });
 
-test('mit Extra zahlt der Kunde 15 $, ein falsches und fehlende Schnitte stehen auf der Rechnung', async ({
-  page,
-}, info) => {
+test('mit Extra zahlt der Kunde 12 $, ein falsches zählt zum Belag', async ({ page }, info) => {
   test.slow();
   await start(page, { order: SIX_PIECES_WITH_BASIL });
   await expectState(page, 'offer', '0 tomato:2,cheese:1 classic 6 basil');
@@ -240,18 +238,14 @@ test('mit Extra zahlt der Kunde 15 $, ein falsches und fehlende Schnitte stehen 
   await bakeAndTakeOut(page);
   await pack(page, { cuts: 3, garnishes: ['basil'] });
   await goTo(page, 'counter');
-  await expectState(page, 'bill', '1 | passt | passt | passt | passt | +3 $ | 15 $ kassieren');
+  await expectState(page, 'bill', '1 | passt | passt | passt | +3 $ | 12 $ kassieren');
 
   await start(page, { order: SIX_PIECES_WITH_BASIL });
   await accept(page);
   await bakeAndTakeOut(page);
   await pack(page, { garnishes: ['rocket'] });
   await goTo(page, 'counter');
-  await expectState(
-    page,
-    'bill',
-    '1 | passt | passt | Nicht geschnitten | 1 basil fehlt, 1 rocket falsch | 0 $ | 3 $ kassieren',
-  );
+  await expectState(page, 'bill', '1 | passt nicht | passt | passt nicht | 0 $ | 3 $ kassieren');
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('extra-falsch.png') });
 });
@@ -268,7 +262,7 @@ test('auch wenn gar nichts passt, steht alles auf der Rechnung', async ({ page }
   await expectState(
     page,
     'bill',
-    '1 | 1 tomato fehlt, 1 cheese zu viel, 1 bacon falsch | Kross statt Klassisch | 4 statt 6 Stück | 1 basil fehlt, 1 rocket falsch | zu lang | 0 $ | 0 $ kassieren',
+    '1 | passt nicht | passt nicht | passt nicht | zu lang | 0 $ | 0 $ kassieren',
   );
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('alles-falsch.png') });
