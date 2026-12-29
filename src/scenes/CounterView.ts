@@ -1,8 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { waitedTooLong, type Customer } from '../core/customers';
 import type { Point } from '../core/flight';
-import type { Garnish, Ingredient } from '../core/ingredients';
-import { garnishEntries, type Mistake } from '../core/order';
 import type { ReadyPizza, Round } from '../core/round';
 import type { Ticket } from '../core/tickets';
 import { addImage, type ImageName } from '../images';
@@ -29,10 +27,9 @@ const BUTTON_Y = 519;
 /** Linker Rand der beiden Felder und Mitte ihrer Knöpfe. */
 const LEFT = { x: 6, center: 99 };
 const RIGHT = { x: 201, center: 294 };
-type Kind = Ingredient | Garnish;
 
-/** Platz der Rechnung zwischen Kopf und Knopf. Mehr Zeilen rücken enger zusammen. */
-const LINES = { top: 422.5, bottom: 494.5, height: 15.5, size: 13.5 };
+/** Platz der Rechnung zwischen Kopf und Knopf. Fünf Zeilen rücken enger zusammen als vier. */
+const LINES = { center: 458.5, space: 72, height: 17, size: 14 };
 
 /** Der Tresen: Kunden auf der Straße, links annehmen, rechts abkassieren. */
 export class CounterView {
@@ -94,9 +91,9 @@ export class CounterView {
     ].join(' ');
   }
 
-  /** Welche Zutaten auf der Bestellung und der Rechnung zu sehen sind, für Browser-Tests. */
+  /** Welche Zutaten auf der Bestellung zu sehen sind, für Browser-Tests. */
   get kinds(): string {
-    return [this.orderCard, this.billCard].map(kindsIn).join(' ').trim();
+    return kindsIn(this.orderCard);
   }
 
   update(): void {
@@ -216,93 +213,33 @@ export class CounterView {
     }
     collect.show('green', `${dollars(total)} ${t('counter.collect')}`);
     const { ticket, review } = pizza;
-    const { order } = ticket.customer;
-    const { stage, pieces, garnishes } = pizza.pizza;
     const { mistakes, garnishMistakes, stageHit, piecesHit } = review;
-    const right = t('bill.right');
-    const baking = stageHit
-      ? right
-      : `${t(`stage.${stage}`)} ${t('bill.insteadOf')} ${t(`stage.${order.stage}`)}`;
-    const uncut = pieces === 1 ? t('bill.uncut') : '';
-    const cut = piecesHit
-      ? right
-      : uncut || `${pieces} ${t('bill.insteadOf')} ${order.pieces} ${t('pieces')}`;
-    const garnished = garnishEntries(order, garnishes).length > 0;
-    const tipText = dollars(tip, tip > 0);
-    const list = (all: readonly Mistake<Kind>[]) =>
-      all.map(({ type, kind, count }) => `${count} ${kind} ${t(`bill.${type}`)}`).join(', ');
-    this.bill = [
-      ticket.number,
-      list(mistakes) || right,
-      baking,
-      cut,
-      ...(garnished ? [list(garnishMistakes) || right] : []),
-      ...(late ? [t('bill.late')] : []),
-      tipText,
-      collect.text,
-    ]
+    // Nur ob es passt. Einzelne Fehler aufzuzählen, macht die Rechnung unübersichtlich.
+    const judged = (label: string, good: boolean) => ({
+      label,
+      value: t(good ? 'bill.right' : 'bill.wrong'),
+      good,
+    });
+    const lines = [
+      judged(t('bill.toppings'), mistakes.length + garnishMistakes.length === 0),
+      judged(t('bill.baking'), stageHit),
+      judged(t('bill.cut'), piecesHit),
+      ...(late ? [{ label: t('bill.wait'), value: t('bill.late'), good: false }] : []),
+      // Auch ohne Trinkgeld: Der Spieler soll sehen, was ihm entgangen ist.
+      { label: t('bill.tip'), value: dollars(tip, tip > 0), good: tip > 0 },
+    ];
+    this.bill = [ticket.number, ...lines.map(({ value }) => value), collect.text]
       .join(' | ')
       .replaceAll('\u00a0', ' ');
 
-    // Bei vielen Fehlern braucht der Belag zwei Zeilen.
-    const toppingRows = Math.max(1, Math.ceil(mistakes.length / 2));
-    const rows = toppingRows + 3 + (garnished ? 1 : 0) + (late ? 1 : 0);
-    const space = LINES.bottom - LINES.top;
-    const height = Math.min(LINES.height, space / rows);
-    const size = Math.min(LINES.size, height * 0.98);
-    const first = LINES.top + (space - (rows - 1) * height) / 2;
-    let row = 0;
-    const add = (label: string, value: GameObjects.Text | GameObjects.Container, width: number) => {
-      const y = first + row++ * height;
-      const left = addText(scene, RIGHT.x + 10, y, label, size, TEXT.muted, 0);
-      // Lange Angaben wie „Kross statt Klassisch“ sollen nicht an die Beschriftung stoßen.
-      const scale = Math.min(1, (166 - left.width - 8) / Math.max(1, width));
-      billCard.add([left, value.setPosition(RIGHT.x + 176, y).setScale(scale)]);
-    };
-    const line = (label: string, value: string, color: string) => {
-      const text = addText(scene, 0, 0, value, size, color, 1);
-      add(label, text, text.width);
-    };
-    const wrong = (label: string, some: readonly Mistake<Kind>[], counted: boolean) => {
-      const { parts, width } = this.mistakes(some, size, counted);
-      add(label, scene.add.container(0, 0, parts), width);
-    };
-    const judge = (good: boolean) => (good ? TEXT.good : TEXT.bad);
     billCard.add(addNumber(scene, ticket, RIGHT.x + 171, CARD_Y + 15, 25));
-    if (mistakes.length === 0) line(t('bill.toppings'), right, TEXT.good);
-    for (let i = 0; i < mistakes.length; i += 2) {
-      wrong(i ? '' : t('bill.toppings'), mistakes.slice(i, i + 2), true);
-    }
-    line(t('bill.baking'), baking, judge(stageHit));
-    line(t('bill.cut'), cut, judge(piecesHit));
-    if (garnishMistakes.length) wrong(t('bill.garnish'), garnishMistakes, false);
-    else if (garnished) line(t('bill.garnish'), right, TEXT.good);
-    if (late) line(t('bill.wait'), t('bill.late'), TEXT.bad);
-    // Auch ohne Trinkgeld: Der Spieler soll sehen, was ihm entgangen ist.
-    line(t('bill.tip'), tipText, judge(tip > 0));
-  }
-
-  /** Etwa „1 (Bild) fehlt“ nebeneinander. Rechts endet die Reihe bei 0. */
-  private mistakes(mistakes: readonly Mistake<Kind>[], size: number, counted: boolean) {
-    const { scene } = this;
-    const parts: GameObjects.GameObject[] = [];
-    let right = 0;
-    for (const { type, kind, count } of [...mistakes].reverse()) {
-      const word = addText(scene, right, 0, t(`bill.${type}`), size * 0.9, TEXT.bad, 1);
-      const image = addKind(scene, kind, {
-        x: right - word.width - size * 0.6,
-        y: 0,
-        size: size * 1.05,
-      });
-      parts.push(word, image);
-      right += -word.width - size * 1.2;
-      if (counted) {
-        const number = addText(scene, right, 0, String(count), size, TEXT.bad, 1);
-        parts.push(number);
-        right -= number.width;
-      }
-      right -= 6;
-    }
-    return { parts, width: -right - 6 };
+    const height = Math.min(LINES.height, LINES.space / lines.length);
+    lines.forEach(({ label, value, good }, row) => {
+      const y = LINES.center + (row - (lines.length - 1) / 2) * height;
+      billCard.add([
+        addText(scene, RIGHT.x + 10, y, label, LINES.size, TEXT.muted, 0),
+        addText(scene, RIGHT.x + 176, y, value, LINES.size, good ? TEXT.good : TEXT.bad, 1),
+      ]);
+    });
   }
 }

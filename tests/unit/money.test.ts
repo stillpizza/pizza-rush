@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { PATIENCE_MS } from '../../src/core/customers';
 import type { Ingredient } from '../../src/core/ingredients';
+import { DOUGH_COST, GARNISH_COST, TOPPING_COST } from '../../src/core/money';
 import type { Order } from '../../src/core/order';
 import { Round } from '../../src/core/round';
 import { dollars } from '../../src/texts';
@@ -58,12 +60,12 @@ describe('Kosten', () => {
 const WITH_BASIL: Order = { ...TWO_TOMATOES_ONE_CHEESE, garnishes: ['basil'] };
 
 describe('Verkauf', () => {
-  test('perfekt: 10 $ und 3 $ Trinkgeld, und der Zettel ist weg', () => {
+  test('perfekt: 8 $ und 3 $ Trinkgeld, und der Zettel ist weg', () => {
     const round = new Round(seeded());
     finish(round);
     expect(round.money).toBe(20);
-    expect(round.collect()).toEqual({ price: 10, tip: 3, total: 13 });
-    expect(round.money).toBe(33);
+    expect(round.collect()).toEqual({ price: 8, tip: 3, total: 11 });
+    expect(round.money).toBe(31);
     expect(round.sold).toBe(1);
     expect(round.rail.tickets).toEqual([]);
     expect(round.ready).toEqual([]);
@@ -93,56 +95,75 @@ describe('Verkauf', () => {
     expect(round.collect()).toEqual({ price: 0, tip: 0, total: 0 });
   });
 
-  test('nur die Backstufe falsch: 8 $ statt 13 $', () => {
+  test('nur die Backstufe falsch: 7 $ statt 11 $', () => {
     const round = new Round(seeded());
     finish(round, { stage: 'light' });
-    expect(round.collect()).toEqual({ price: 7, tip: 1, total: 8 });
+    expect(round.collect()).toEqual({ price: 6, tip: 1, total: 7 });
   });
 
   test('mit zwei Fehlern gibt es noch 1 $ Trinkgeld, mit drei keins', () => {
     const round = new Round(seeded());
     finish(round, { order: WITH_BASIL, garnishes: [], cuts: 0 });
-    expect(round.collect()).toEqual({ price: 6, tip: 1, total: 7 });
+    expect(round.collect()).toEqual({ price: 5, tip: 1, total: 6 });
     const toppings: Ingredient[] = ['tomato', 'cheese'];
     finish(round, { order: WITH_BASIL, garnishes: [], cuts: 0, toppings });
     expect(round.collect()).toEqual({ price: 3, tip: 0, total: 3 });
   });
 
-  test('ein bestelltes Extra kostet 1 $ und bringt 2 $', () => {
+  test.each([
+    ['ohne Extra', TWO_TOMATOES_ONE_CHEESE],
+    ['mit zwei Extras', { ...WITH_BASIL, garnishes: ['rocket', 'garlic-oil'] } satisfies Order],
+  ])('%s: ein Fehler lässt 2 $ Gewinn, zwei lassen nichts, drei machen Verlust', (_, order) => {
+    const portions = order.items.reduce((sum, { count }) => sum + count, 0);
+    const cost = DOUGH_COST + TOPPING_COST * portions + GARNISH_COST * order.garnishes.length;
+    const profit = (slips: { stage?: 'light'; cuts?: number; late?: boolean }) => {
+      const round = new Round(seeded());
+      const { late, ...rest } = slips;
+      const { ticket } = finish(round, { order, ...rest });
+      if (late) ticket.customer.waitedMs = PATIENCE_MS;
+      return round.collect()!.total - cost;
+    };
+    expect(profit({})).toBe(6);
+    expect(profit({ stage: 'light' })).toBe(2);
+    expect(profit({ stage: 'light', cuts: 0 })).toBe(0);
+    expect(profit({ stage: 'light', cuts: 0, late: true })).toBe(-3);
+  });
+
+  test('ein bestelltes Extra kostet 1 $ und bringt 1 $', () => {
     const round = new Round(seeded());
     finish(round, { order: WITH_BASIL });
     expect(round.money).toBe(19);
-    expect(round.collect()).toEqual({ price: 12, tip: 3, total: 15 });
+    expect(round.collect()).toEqual({ price: 9, tip: 3, total: 12 });
   });
 
-  test('zwei bestellte Extras bringen zusammen 17 $', () => {
+  test('zwei bestellte Extras bringen zusammen 13 $', () => {
     const round = new Round(seeded());
     finish(round, { order: { ...WITH_BASIL, garnishes: ['rocket', 'garlic-oil'] } });
     expect(round.money).toBe(18);
-    expect(round.collect()).toEqual({ price: 14, tip: 3, total: 17 });
+    expect(round.collect()).toEqual({ price: 10, tip: 3, total: 13 });
   });
 
-  test('ein fehlendes oder falsches Extra kostet je 3 $ und Trinkgeld', () => {
+  test('ein fehlendes oder falsches Extra kostet je 2 $ und Trinkgeld', () => {
     const round = new Round(seeded());
     finish(round, { order: WITH_BASIL, garnishes: [] });
-    expect(round.collect()!.total).toBe(10);
-    finish(round, { order: WITH_BASIL, garnishes: ['rocket'] });
-    expect(round.collect()!.total).toBe(7);
-    finish(round, { garnishes: ['rocket'] });
     expect(round.collect()!.total).toBe(8);
+    finish(round, { order: WITH_BASIL, garnishes: ['rocket'] });
+    expect(round.collect()!.total).toBe(6);
+    finish(round, { garnishes: ['rocket'] });
+    expect(round.collect()!.total).toBe(7);
   });
 
-  test.each([0, 1, 3])('mit %i von 4 Schnitten zahlt der Kunde 5 $ weniger', (cuts) => {
+  test.each([0, 1, 3])('mit %i von 4 Schnitten zahlt der Kunde 4 $ weniger', (cuts) => {
     const round = new Round(seeded());
     finish(round, { order: { ...TWO_TOMATOES_ONE_CHEESE, pieces: 8 }, cuts });
-    expect(round.collect()).toEqual({ price: 7, tip: 1, total: 8 });
+    expect(round.collect()).toEqual({ price: 6, tip: 1, total: 7 });
   });
 
   test.each([
-    [89, 13],
-    [90, 8],
-    [135, 8],
-    [400, 8],
+    [89, 11],
+    [90, 7],
+    [135, 7],
+    [400, 7],
   ])('nach %i Sekunden zahlt der Kunde für eine perfekte Pizza %i $', (seconds, total) => {
     const round = new Round(seeded());
     const { ticket } = finish(round);
@@ -206,7 +227,7 @@ describe('Spielende', () => {
     finish(round, { stage: 'light' });
     expect(round.over).toBe(false);
     round.collect();
-    expect(round.money).toBe(6);
+    expect(round.money).toBe(5);
     expect(round.over).toBe(false);
   });
 
@@ -223,7 +244,7 @@ describe('Spielende', () => {
 
   test('bringt sie zu wenig, ist es nach dem Kassieren vorbei', () => {
     const round = new Round(seeded());
-    round.money = -7;
+    round.money = -6;
     finish(round, { stage: 'light' });
     round.collect();
     expect(round.money).toBe(1);

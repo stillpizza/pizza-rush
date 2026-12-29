@@ -65,7 +65,7 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 ## Bestellung
 
 - Der Kunde nennt zwei oder drei Zutaten, meistens mit einer der beiden Käsesorten, ihre Mengen, die gewünschte Backstufe und die Zahl der Stücke. Von zehn Kunden wünschen etwa drei kein Extra, vier eins und drei zwei.
-- Fehlende, falsche und überzählige Zutaten, fehlende und falsche Extras, falsche oder fehlende Schnitte, eine falsche Backstufe und zu langes Warten sind Fehler. Die Pizza wird trotzdem verkauft, aber jeder Fehler senkt den Preis. Die Rechnung nennt ihn.
+- Fehlende, falsche und überzählige Zutaten, fehlende und falsche Extras, falsche oder fehlende Schnitte, eine falsche Backstufe und zu langes Warten sind Fehler. Die Pizza wird trotzdem verkauft, aber jeder Fehler senkt den Preis. Die Rechnung zeigt nur, ob Belag, Backen und Schnitt passen und ob der Kunde zu lange warten musste, nicht jeden Fehler einzeln.
 - Verbrennt die Pizza, bleibt die Bestellung offen.
 
 ## Geld
@@ -73,8 +73,9 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 Sorgfalt soll sich lohnen, und wer schludert, soll pleitegehen.
 
 - Das Konto beginnt mit 20 $. Ein Boden kostet 2 $, jede Zutat und jedes Extra auf der Pizza 1 $.
-- Eine verkaufte Pizza bringt 4 $ plus 2 $ je bestellter Portion und 2 $ je bestelltem Extra. Jeder Fehler senkt den Preis um 3 $, aber nie unter 0 $. Fehlende Schnitte zählen zusammen als ein Fehler.
+- Eine verkaufte Pizza bringt 5 $ plus 1 $ je bestellter Portion und 1 $ je bestelltem Extra. Jeder Fehler senkt den Preis um 2 $, aber nie unter 0 $. Fehlende Schnitte zählen zusammen als ein Fehler.
 - Für eine perfekte Pizza ohne Fehler gibt es 3 $ Trinkgeld, mit ein oder zwei Fehlern 1 $, darüber keins. Auf der Rechnung steht das immer, damit der Spieler sieht, was ihm entgangen ist.
+- So bleibt nach Abzug der Kosten bei jeder Bestellung gleich viel übrig: 6 $ ohne Fehler, 2 $ mit einem und nichts mit zwei Fehlern. Ab drei Fehlern macht der Spieler Verlust.
 - Reicht das Geld für keinen neuen Boden und ist keine Pizza mehr in Arbeit oder zum Abholen bereit, ist das Spiel vorbei.
 
 ## Ziel einer Pizza
