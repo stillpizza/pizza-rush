@@ -48,7 +48,7 @@ export type ImageName =
   | 'nav'
   | 'needle'
   | 'oven'
-  | 'panel'
+  | `panel${'' | '-tall'}`
   | 'pause'
   | 'plate'
   | 'pot'
@@ -56,6 +56,7 @@ export type ImageName =
   | 'smoke'
   | 'splash'
   | 'stand'
+  | `star${'' | '-off'}`
   | 'start'
   | 'street'
   | 'tablet'

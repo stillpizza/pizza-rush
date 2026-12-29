@@ -11,7 +11,7 @@ test.skip(
 const expectState = (page: Page, name: string, value: string) =>
   expect(page.locator('html')).toHaveAttribute(`data-${name}`, value);
 
-test('die erste Berührung öffnet mit Musik, die zweite startet das Spiel', async ({
+test('die erste Berührung öffnet mit Musik, danach startet ein Knopf das Spiel', async ({
   page,
   hasTouch,
 }, info) => {
@@ -27,7 +27,7 @@ test('die erste Berührung öffnet mit Musik, die zweite startet das Spiel', asy
   await page.waitForTimeout(1500);
 
   // Auch dort, wo gleich der Musikschalter erscheint, öffnet die Berührung nur.
-  await tap(291, 598);
+  await tap(291, 613);
   await expectState(page, 'scene', 'start');
   await expectState(page, 'music', 'on');
   await expectState(page, 'audio', 'running');
@@ -38,6 +38,9 @@ test('die erste Berührung öffnet mit Musik, die zweite startet das Spiel', asy
   await page.screenshot({ path: info.outputPath('offen.png') });
 
   await tap(190, 300);
+  await page.waitForTimeout(300);
+  await expectState(page, 'scene', 'start');
+  await tap(290, 555);
   await expectState(page, 'scene', 'play');
   // Ohne Unterbrechung: kein neuer Durchlauf, und der erste ist nicht ausgeblendet.
   await page.waitForTimeout(800);

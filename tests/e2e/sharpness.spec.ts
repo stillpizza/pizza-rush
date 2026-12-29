@@ -13,13 +13,16 @@ test('das Bild nutzt die volle Auflösung, und Berührungen treffen', async ({ p
 
   const click = (x: number, y: number) =>
     page.mouse.click(box.x + (x / 393) * box.width, box.y + (y / 659) * box.height);
-  // Knapp innerhalb der Ecken des Musikschalters, dann knapp darunter.
+  // Knapp innerhalb der Ecken des Musikschalters, dann knapp darunter und auf „Endloses Spiel“.
   const html = page.locator('html');
-  await click(206, 575);
+  await click(208, 590);
   await expect(html).toHaveAttribute('data-music', 'off');
-  await click(375, 621);
+  await click(371, 636);
   await expect(html).toHaveAttribute('data-music', 'on');
-  await click(291, 632);
+  await click(291, 649);
+  await expect(html).toHaveAttribute('data-music', 'on');
+  await expect(html).toHaveAttribute('data-scene', 'start');
+  await click(291, 575);
   await expect(html).toHaveAttribute('data-scene', 'play');
 });
 

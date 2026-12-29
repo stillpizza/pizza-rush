@@ -40,8 +40,8 @@ async function tap(page: Page, x: number, y: number, hasTouch: boolean): Promise
   else await page.mouse.click(...point);
 }
 
-const tapSwitch = (page: Page, hasTouch: boolean) => tap(page, 103, 598, hasTouch);
-const tapMusicSwitch = (page: Page, hasTouch: boolean) => tap(page, 291, 598, hasTouch);
+const tapSwitch = (page: Page, hasTouch: boolean) => tap(page, 103, 613, hasTouch);
+const tapMusicSwitch = (page: Page, hasTouch: boolean) => tap(page, 291, 613, hasTouch);
 
 /** Legt an der Arbeitsfläche einen Teigballen per Doppeltipp ab. */
 async function placeDough(page: Page, hasTouch: boolean): Promise<void> {

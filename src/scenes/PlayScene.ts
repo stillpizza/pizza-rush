@@ -1,4 +1,5 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
+import { DAY_CUSTOMERS } from '../core/day';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { positionOf, type Point } from '../core/flight';
 import { INGREDIENTS } from '../core/ingredients';
@@ -11,6 +12,7 @@ import { toField, useSharpCamera } from '../screen';
 import { speaker } from '../sound';
 import { CounterView } from './CounterView';
 import { CutView } from './CutView';
+import { DayEnd } from './DayEnd';
 import { FinishView, type SwitchTap } from './FinishView';
 import { showGameOver } from './gameOver';
 import { OvenView } from './OvenView';
@@ -22,8 +24,19 @@ import { Taps } from './Taps';
 import { HEADER_BOTTOM, TicketBar } from './TicketBar';
 import { TicketDetails } from './TicketDetails';
 
+/** Ein Arbeitstag oder ein Spiel, das erst mit der Pleite endet. */
+export type Mode = 'story' | 'endless';
+
+export interface PlayData {
+  readonly mode: Mode;
+  /** Der Tipp, der das Spiel begonnen hat. Dort liegt danach etwas anderes. */
+  readonly tap?: SwitchTap;
+}
+
 /** Wer beim Spielende noch tippt oder wischt, soll das Ergebnis nicht wegtippen. */
 const RESTART_LOCK_MS = 1000;
+/** So lange ist nach dem letzten Kunden noch zu sehen, was er bezahlt hat. */
+const LAST_BILL_MS = 1000;
 /** So lange darf je Bild an Bildern gemalt werden, die der Startbildschirm nicht mehr geschafft hat. */
 const PAINTING_MS = 3;
 /** So weit darf der zweite Tipp eines Doppeltipps neben dem ersten liegen. */
@@ -38,6 +51,7 @@ interface StationView {
 }
 
 export class PlayScene extends Scene {
+  private mode: Mode = 'endless';
   private round!: Round;
   private counter!: CounterView;
   private prep!: PrepView;
@@ -52,8 +66,11 @@ export class PlayScene extends Scene {
   private taps!: Taps;
   /** Der letzte Tipp auf „Fertig“ beim Schneiden, „Abkassieren“ oder „Weiter“. Dort liegt danach etwas anderes. */
   private switchTap: SwitchTap | null = null;
-  /** Seit wann das Endbild steht. */
+  /** Seit wann der letzte Kunde des Tages bezahlt hat. */
+  private doneSince: number | null = null;
+  /** Seit wann das Endbild oder der Tagesabschluss steht. */
   private overSince: number | null = null;
+  private dayEnd: DayEnd | null = null;
   /** Die Schalter auf dem Endbild. */
   private switched: (point: Point) => boolean = () => false;
 
@@ -61,11 +78,18 @@ export class PlayScene extends Scene {
     super('play');
   }
 
-  create(): void {
+  create({ mode, tap }: PlayData): void {
     useSharpCamera(this.cameras.main);
-    this.round = new Round(Math.random, (cue, detail) => speaker.play(cue, detail));
+    this.mode = mode;
+    this.round = new Round(
+      Math.random,
+      (cue, detail) => speaker.play(cue, detail),
+      mode === 'story' ? DAY_CUSTOMERS : undefined,
+    );
+    this.doneSince = null;
     this.overSince = null;
-    this.switchTap = null;
+    this.dayEnd = null;
+    this.switchTap = tap ?? null;
     this.switched = () => false;
 
     this.taps = new Taps();
@@ -87,8 +111,8 @@ export class PlayScene extends Scene {
     this.nav = new StationNav(this, this.round);
     this.pause = new PauseMenu(this, {
       resume: (tap) => this.resumeGame(tap),
-      restart: () => this.leaveGame('play'),
-      quit: () => this.leaveGame('start'),
+      restart: (tap) => this.playAgain(tap),
+      quit: () => this.quit(),
     });
     this.goTo('counter');
     this.listen();
@@ -108,13 +132,28 @@ export class PlayScene extends Scene {
     for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'ahead');
     painter.advance();
     paintAhead(this, PAINTING_MS);
-    if (this.round.over && this.overSince === null) {
-      this.overSince = this.time.now;
-      this.details.close();
-      music.stop();
+    if (this.round.over && this.overSince === null) this.end();
+    this.report();
+  }
+
+  private end(): void {
+    const { now } = this.time;
+    if (this.round.done) {
+      this.doneSince ??= now;
+      if (now - this.doneSince < LAST_BILL_MS) return;
+    }
+    this.overSince = now;
+    this.releaseAll();
+    this.details.close();
+    music.stop();
+    if (this.mode === 'story') {
+      this.dayEnd = new DayEnd(this, this.round.summary, {
+        again: (tap) => this.playAgain(tap),
+        leave: () => this.quit(),
+      });
+    } else {
       this.switched = showGameOver(this, this.round.sold, RESTART_LOCK_MS);
     }
-    this.report();
   }
 
   private goTo(station: Station): void {
@@ -160,10 +199,15 @@ export class PlayScene extends Scene {
     this.scene.resume();
   }
 
-  /** Verwirft das laufende Spiel ohne Ergebnis. */
-  private leaveGame(next: 'play' | 'start'): void {
+  /** Beginnt den Tag oder das Spiel von vorn. Ein laufendes ist verworfen. */
+  private playAgain(tap: SwitchTap | null): void {
     this.pause.close();
-    this.scene.start(next);
+    this.scene.start('play', { mode: this.mode, tap: tap ?? undefined } satisfies PlayData);
+  }
+
+  private quit(): void {
+    this.pause.close();
+    this.scene.start('start');
   }
 
   private releaseAll(): void {
@@ -233,7 +277,9 @@ export class PlayScene extends Scene {
       money: round.money,
       tablet: round.station === 'counter' && !round.cutting ? this.counter.money.text : '',
       change: this.counter.money.change,
+      mode: this.mode,
       over: this.overSince === null ? '' : `sold:${round.sold}`,
+      day: this.dayEnd?.text ?? '',
     });
   }
 
@@ -310,7 +356,7 @@ export class PlayScene extends Scene {
     const press = (event: PointerEvent) => {
       const point = toField(this.scale, event);
       if (this.round.over) {
-        if (!this.switched(point)) this.restart();
+        this.pressAtEnd(event, point);
         return;
       }
       // Ein neuer erster Finger heißt: Kein anderer liegt mehr auf, auch wenn sein Loslassen fehlt.
@@ -342,7 +388,7 @@ export class PlayScene extends Scene {
 
   private key({ code, timeStamp }: KeyboardEvent): void {
     if (this.round.over) {
-      if (code === 'Space') this.restart();
+      if (code === 'Space' && this.mode === 'endless') this.restart();
       return;
     }
     if (this.pause.page) {
@@ -366,8 +412,22 @@ export class PlayScene extends Scene {
     if (current === 'finish') this.finish.pressButton(timeStamp);
   }
 
+  private pressAtEnd(event: PointerEvent, point: Point): void {
+    if (this.mode === 'endless') {
+      if (!this.switched(point)) this.restart();
+      return;
+    }
+    if (this.locked) return;
+    const act = this.dayEnd?.tapAt(point);
+    const tap = { point, time: event.timeStamp };
+    if (act) this.taps.press(event, point, () => act(tap));
+  }
+
+  private get locked(): boolean {
+    return this.overSince === null || this.time.now - this.overSince < RESTART_LOCK_MS;
+  }
+
   private restart(): void {
-    if (this.overSince === null || this.time.now - this.overSince < RESTART_LOCK_MS) return;
-    this.scene.restart();
+    if (!this.locked) this.playAgain(null);
   }
 }

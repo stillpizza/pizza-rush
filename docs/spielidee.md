@@ -1,6 +1,6 @@
 # Spielidee
 
-Stand: 28.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klären wir Feature für Feature.
+Stand: 29.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klären wir Feature für Feature.
 
 ## Spielkern
 
@@ -9,6 +9,15 @@ Stand: 28.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klär
 - Ab und zu fliegt Schimmel mit. Wer ihn trifft, verliert von jeder Zutat eine Portion.
 
 Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegten Boden auf. Das Slicen hat im Vergleich mehr Spaß gemacht. Danach landeten die Hälften direkt auf der Pizza. Als eigener Schritt ohne Teig und Knöpfe im Weg wischt es sich freier.
+
+## Story und endloses Spiel
+
+- Auf dem Startbildschirm wählt der Spieler „Story“ oder „Endloses Spiel“. Das endlose Spiel hört erst mit der Pleite auf.
+- In der Story spielt er Arbeitstage. Jeder beginnt mit 20 $, und es kommen 8 Kunden. Er endet, wenn alle bezahlt haben oder verpasst sind, oder mit der Pleite. Wie viele noch kommen, steht nirgends.
+- Ist die Schlange voll, geht der nächste Kunde gleich weiter. Er ist verpasst und zählt wie eine nicht erfüllte Bestellung.
+- Sterne gibt es nur nach dem Gewinn des Tages: ab 16 $ einen, ab 28 $ zwei, ab 40 $ drei. Darunter ist der Tag nicht geschafft. Fehler und Wartezeiten senken den Gewinn schon, ein zweites Maß braucht es nicht.
+- Der Tagesabschluss zeigt nur Summen: Bestellungen, verbrannte Pizzen, Einnahmen, Ausgaben und Gewinn. Einzelne Belege kommen später als „Details“ dazu.
+- Geplant ist eine Karte der Stadt. Der Food Truck fährt von Ecke zu Ecke, jede ist ein Arbeitstag, und sieben Tage sind eine Woche: 1.1 bis 1.7, dann Woche 2. Schon ein Stern öffnet den nächsten Tag.
 
 ## Stationen
 
@@ -77,12 +86,12 @@ Sorgfalt soll sich lohnen, und wer schludert, soll pleitegehen.
 - Eine verkaufte Pizza bringt 5 $ plus 1 $ je bestellter Portion und 1 $ je bestelltem Extra. Jeder Fehler senkt den Preis um 2 $, aber nie unter 0 $. Fehlende Schnitte zählen zusammen als ein Fehler.
 - Für eine perfekte Pizza ohne Fehler gibt es 3 $ Trinkgeld, mit ein oder zwei Fehlern 1 $, darüber keins. Auf der Rechnung steht das immer, damit der Spieler sieht, was ihm entgangen ist.
 - So bleibt nach Abzug der Kosten bei jeder Bestellung gleich viel übrig: 6 $ ohne Fehler, 2 $ mit einem und nichts mit zwei Fehlern. Ab drei Fehlern macht der Spieler Verlust.
-- Reicht das Geld für keinen neuen Boden und ist keine Pizza mehr in Arbeit oder zum Abholen bereit, ist das Spiel vorbei.
+- Reicht das Geld für keinen neuen Boden und ist keine Pizza mehr in Arbeit oder zum Abholen bereit, ist das endlose Spiel oder der Arbeitstag vorbei.
 
 ## Pause
 
 - Oben links steht auf jeder Station ein Pause-Knopf, beim Schneiden nicht, weil es ein Unterschritt ist. Im Menü lassen sich Geräusche und Musik umschalten, das Spiel neu starten, beenden oder fortsetzen.
-- „Neu starten“ und „Spiel beenden“ fragen vorher nach. Eine Abrechnung gibt es dabei nicht, die kommt mit den Arbeitstagen.
+- „Neu starten“ und „Spiel beenden“ fragen vorher nach. Eine Abrechnung gibt es dabei nicht, auch nicht am Arbeitstag.
 - Wer die App wechselt oder angerufen wird, findet bei der Rückkehr das Pause-Menü vor.
 
 ## Ziel einer Pizza
@@ -104,4 +113,4 @@ Kunden (NPCs) geben Bestellungen auf. Eine gute Pizza hat
 
 ## Offen
 
-- Wie wird es über das steigende Tempo hinaus schwerer: Level, mehr Zutaten je Pizza, mehr Schimmel?
+- Wie wird es über das steigende Tempo hinaus schwerer: mehr Kunden am Tag, Stoßzeiten, mehr Zutaten je Pizza, mehr Schimmel?

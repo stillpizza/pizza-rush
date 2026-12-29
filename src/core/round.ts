@@ -1,10 +1,19 @@
 import { Board, piecesOf } from './board';
 import { SILENT, type OnCue } from './cues';
 import { Queue, waitedTooLong } from './customers';
+import type { DaySummary } from './day';
 import { Dough } from './dough';
 import { isHit, positionOf, Thrower, type Flying, type Point } from './flight';
 import { INGREDIENTS, type Garnish, type Ingredient } from './ingredients';
-import { billFor, DOUGH_COST, GARNISH_COST, START_MONEY, TOPPING_COST, type Bill } from './money';
+import {
+  billFor,
+  DOUGH_COST,
+  GARNISH_COST,
+  isPerfect,
+  START_MONEY,
+  TOPPING_COST,
+  type Bill,
+} from './money';
 import {
   createChoice,
   createExtras,
@@ -81,15 +90,23 @@ export class Round {
   money = START_MONEY;
   /** Zahl der verkauften Pizzen. */
   sold = 0;
+  private perfect = 0;
+  private burnt = 0;
+  private income = 0;
+  private tips = 0;
   private ended = false;
   private readonly thrower: Thrower;
   private readonly choiceRandom: () => number;
   private readonly extrasRandom: () => number;
 
-  /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
+  /**
+   * @param random liefert Werte von 0 bis unter 1 wie Math.random
+   * @param customers so viele Kunden kommen insgesamt, ohne Angabe endet das Spiel nur mit der Pleite
+   */
   constructor(
     random: () => number,
     private readonly onCue: OnCue = SILENT,
+    private readonly customers = Infinity,
   ) {
     this.dough = new Dough(onCue);
     this.oven = new Oven(onCue);
@@ -98,14 +115,24 @@ export class Round {
       deriveRandom(random),
       () => this.rail.tickets.map(({ customer }) => customer),
       () => this.sold,
+      customers,
     );
     this.thrower = new Thrower(deriveRandom(random));
     this.choiceRandom = deriveRandom(random);
     this.extrasRandom = deriveRandom(random);
   }
 
-  /** Reicht das Geld für keinen Boden und ist nichts mehr in Arbeit, ist das Spiel vorbei. */
   get over(): boolean {
+    return this.broke || this.done;
+  }
+
+  /** Haben alle Kunden des Tages bezahlt oder sind weitergegangen? */
+  get done(): boolean {
+    return this.sold + this.queue.missed >= this.customers;
+  }
+
+  /** Reicht das Geld für keinen Boden und ist nichts mehr in Arbeit, ist der Spieler pleite. */
+  private get broke(): boolean {
     return (
       this.money < DOUGH_COST &&
       !this.dough.present &&
@@ -113,6 +140,13 @@ export class Round {
       this.board.pizzas.length === 0 &&
       this.ready.length === 0
     );
+  }
+
+  /** Was bisher zusammengekommen ist. */
+  get summary(): DaySummary {
+    const { sold, perfect, burnt, income, tips, money, queue } = this;
+    const spent = START_MONEY + income - money;
+    return { perfect, flawed: sold - perfect, missed: queue.missed, burnt, income, tips, spent };
   }
 
   /** Zettel, für die noch eine Pizza gemacht werden muss, in der Reihenfolge, in der sie dran sind. */
@@ -314,6 +348,7 @@ export class Round {
     if (stage === 'raw') return 'raw';
     this.oven.remove(pizza);
     if (stage === 'burnt') {
+      this.burnt++;
       this.onCue('failed');
       return 'burnt';
     }
@@ -369,6 +404,9 @@ export class Round {
     this.rail.remove(pizza.ticket);
     this.money += bill.total;
     this.sold++;
+    this.income += bill.total;
+    this.tips += bill.tip;
+    if (isPerfect(bill)) this.perfect++;
     this.onCue(bill.tip > 0 ? 'tip' : 'sold');
     return bill;
   }
