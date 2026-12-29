@@ -2,33 +2,36 @@
 
 ## Why
 
-Während einer Runde kann der Spieler weder unterbrechen noch den Ton umstellen (Issue #49). Wer kurz weg muss, verliert Kunden und Pizzen. Danach folgen die Arbeitstage, dort gehört eine Pause dazu.
+Während einer Runde kann der Spieler weder unterbrechen noch den Ton umstellen oder neu anfangen (Issue #49). Wer kurz weg muss, verliert Kunden und Pizzen.
 
 ## What Changes
 
-- **Pause-Knopf:** Er steht oben links unter dem Konto, beim Schneiden unten links neben „Fertig“. Am Desktop geht auch die Esc-Taste.
-- **Pause-Menü:** Das Spiel steht still. Zu sehen sind die Schalter für Geräusche und Musik und ein grüner Knopf „Weiter“.
-- **Automatische Pause:** Wer die App oder den Tab wechselt oder angerufen wird, findet bei der Rückkehr das Pause-Menü vor. Bisher lief das Spiel sofort weiter.
+- **Pause-Knopf:** Er steht auf jeder Station ganz oben links, beim Schneiden nicht. Am Desktop geht auch die Esc-Taste.
+- **Pause-Menü:** Das Spiel steht still. Zur Wahl stehen die Schalter für Geräusche und Musik, „Neu starten“, „Spiel beenden“ und „Weiter“.
+- **Rückfrage:** „Neu starten“ und „Spiel beenden“ fragen erst „Bist du dir sicher?“. Danach beginnt das Spiel von vorn oder der Startbildschirm erscheint, beides ohne Ergebnis.
+- **Automatische Pause:** Wer die App wechselt oder angerufen wird, findet bei der Rückkehr das Pause-Menü vor, auch beim Schneiden.
+- **Konto als Tablet:** Es steht am Tresen zwischen den Kunden und ist nur dort zu sehen. Fehlt beim Zubereiten Geld für einen Boden, erscheint „Zu wenig Geld“.
 
-**Nicht dabei:** „Feierabend“ und Neustart. Wie eine Runde endet, klären wir mit den Arbeitstagen (Issue #78).
+**Nicht dabei:** Feierabend mit Abrechnung. Das kommt mit den Arbeitstagen (Issue #78).
 
 ## Capabilities
 
 ### New Capabilities
 
-- `pause`: Spiel anhalten und fortsetzen
+- `pause`: Spiel anhalten, fortsetzen, neu starten und beenden
 
 ### Modified Capabilities
 
+- `geld`: Ort des Kontos
+- `teig-ausrollen`: Hinweis bei zu wenig Geld
 - `ton`: Schalter auch im Pause-Menü
 - `zutaten-schneiden`: Nach einer Unterbrechung geht es erst mit „Weiter“ weiter
 
 ## Impact
 
-Spielszene, Konto, Ansicht beim Schneiden, Schalter, Texte, Tests, `docs/spielidee.md`.
+Spielszene, Konto, Tresen, Schalter, Texte, ein neues Bild, Tests, `docs/spielidee.md`.
 
 ## Annahmen
 
-- Die Musik läuft in der Pause weiter, damit man den Schalter sofort hört.
-- Nach „Weiter“ geht es ohne Countdown weiter.
-- Das Konto wird etwas flacher. Beträge wie „−1 $“ erscheinen kurz unter dem Pause-Knopf.
+- Was Boden, Zutaten und Extras kosten, ist erst am Tresen am neuen Stand zu sehen.
+- Die Musik läuft in der Pause weiter, und nach „Weiter“ gibt es keinen Countdown.
