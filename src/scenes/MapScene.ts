@@ -107,14 +107,14 @@ export class MapScene extends Scene {
     }
   }
 
-  /** Stellt den Food Truck so weit auf die Straße und malt den gefahrenen Weg gelb. */
-  private placeTruck(length: number): void {
+  /** Stellt den Food Truck so weit auf die Straße, auf dem Rückweg andersherum, und malt den Weg gelb. */
+  private placeTruck(length: number, back = false): void {
     const path = roadUpTo(length);
     const { x, y } = path.at(-1)!;
     const from = path.at(-2)!;
     this.truck.setPosition(x, y + WHEELS);
     // Bergauf behält er die Richtung, aus der er kommt.
-    if (x !== from.x) this.truck.setFlipX(x < from.x);
+    if (x !== from.x) this.truck.setFlipX(x < from.x !== back);
     this.line.clear().fillStyle(YELLOW);
     path.slice(1).forEach((to, index) => {
       const start = path[index]!;
@@ -208,7 +208,7 @@ export class MapScene extends Scene {
       duration: Math.min(DRIVE.maxMs, DRIVE.baseMs + Math.abs(to - from) * DRIVE.msPerPoint),
       ease: 'Quad.easeInOut',
       completeDelay: DRIVE.stopMs,
-      onUpdate: () => this.placeTruck(position.length),
+      onUpdate: () => this.placeTruck(position.length, to < from),
       onComplete: () => this.arrive(day),
     });
     this.drive = { day, tween };

@@ -61,6 +61,11 @@ export class Progress {
     if (stars > this.starsOf(day)) this.best.set(day.id, stars);
   }
 
+  /** Übernimmt, was dort besser ist. */
+  merge(other: Progress): void {
+    for (const day of DAYS) this.record(day, other.starsOf(day));
+  }
+
   serialize(): string {
     return JSON.stringify({ stars: Object.fromEntries(this.best), current: this.current.id });
   }

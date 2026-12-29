@@ -44,6 +44,12 @@ describe('Fortschritt', () => {
     expect(progress.starsOf(DAYS[0])).toBe(3);
   });
 
+  test('zwei Stände zusammen behalten je Tag das Bessere', () => {
+    const progress = new Progress(saved({ '1.1': 1, '1.2': 3 }));
+    progress.merge(new Progress(saved({ '1.1': 2, '1.2': 1 })));
+    expect(DAYS.slice(0, 3).map((day) => progress.starsOf(day))).toEqual([2, 3, 0]);
+  });
+
   test('nach der ganzen Woche ist kein Tag mehr dran, aber alle sind offen', () => {
     const progress = new Progress();
     for (const day of DAYS) progress.record(day, 3);

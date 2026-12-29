@@ -32,10 +32,8 @@ export class DayCard {
   ) {
     this.layer = scene.add.layer().setDepth(40);
     const own = onLayer(this.layer);
-    const line = (y: number, text: string, size: number, color: string) => {
-      const label = own(addText(scene, CENTER, y, text, size, color));
-      return label;
-    };
+    const line = (y: number, text: string, size: number, color: string) =>
+      own(addText(scene, CENTER, y, text, size, color));
     const goals = goalsFor(day.customers);
     const customers = `${day.customers} ${t('map.customers')}`;
     const best = BEST_KEYS[stars - 1];

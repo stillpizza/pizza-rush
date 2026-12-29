@@ -11,6 +11,8 @@ function read(): string | null {
 }
 
 function save(): void {
+  // Ein anderer Tab kann inzwischen mehr geschafft haben.
+  progress.merge(new Progress(read()));
   try {
     localStorage.setItem(STORAGE_KEY, progress.serialize());
   } catch {
