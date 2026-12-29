@@ -29,8 +29,25 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: dist, path: dist, retention-days: 3 }
 
-  spielen:
-    name: Im Browser spielen (${{ matrix.projekt }})
+  geprueft:
+    name: Schon geprüft?
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, pull-requests: read, checks: read }
+    outputs:
+      antwort: ${{ steps.vergleich.outputs.antwort }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: vergleich
+        run: echo "antwort=$(bash .github/scripts/schon-geprueft.sh "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+        env: { GH_TOKEN: '${{ github.token }}' }
+
+  spielen-teil:
+    name: Browser-Tests ${{ matrix.projekt }}, Teil ${{ matrix.teil }}
+    needs: geprueft
+    # Im Pull Request immer. Nach dem Merge nur, wenn genau dieser Inhalt noch nicht geprüft ist.
+    if: ${{ !cancelled() && needs.geprueft.outputs.antwort != 'ja' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Browser sind im Image enthalten. Version muss zu @playwright/test im Lockfile passen, sonst bricht der Test ab.
@@ -39,15 +56,35 @@ jobs:
       fail-fast: false
       matrix:
         projekt: [iphone, desktop]
+        teil: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npm run test:e2e -- --project=${{ matrix.projekt }}
+      - run: npm run test:e2e -- --project=${{ matrix.projekt }} --shard=${{ matrix.teil }}/3
       - uses: actions/upload-artifact@v7
         if: failure()
-        with: { name: 'spielen-${{ matrix.projekt }}', path: test-results, retention-days: 7 }
+        with:
+          name: 'spielen-${{ matrix.projekt }}-${{ matrix.teil }}'
+          path: test-results
+          retention-days: 7
+
+  # Die Pflicht-Checks von main heißen so. Grün nur, wenn alle Teile grün sind oder der Inhalt schon geprüft ist.
+  spielen:
+    name: Im Browser spielen (${{ matrix.projekt }})
+    needs: [geprueft, spielen-teil]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    strategy:
+      matrix:
+        projekt: [iphone, desktop]
+    steps:
+      - run: '[ "$TEILE" = success ] || { [ "$TEILE" = skipped ] && [ "$GEPRUEFT" = ja ]; }'
+        env:
+          TEILE: ${{ needs.spielen-teil.result }}
+          GEPRUEFT: ${{ needs.geprueft.outputs.antwort }}
 
   vorschau:
     name: Vorschau veröffentlichen
@@ -66,7 +103,8 @@ jobs:
   live:
     name: Live veröffentlichen
     needs: [pruefen, spielen]
-    if: github.event_name == 'push'
+    # Ausdrücklich, weil GitHub sonst auch wegen übersprungener Teile davor nichts veröffentlicht.
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.pruefen.result == 'success' && needs.spielen.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { contents: write, pull-requests: read }

@@ -7,6 +7,7 @@ description: Baut 2-3 spielbare Wegwerf-Varianten für eine Geschmacksfrage (Opt
 
 Ziel: Der PO spielt und wählt, statt eine Beschreibung zu beurteilen.
 
+0. Hat der PO noch nicht gesagt, wie er es sich vorstellt? Erst offen danach fragen. Beschreibt er etwas Eigenes, ist das eine der Varianten oder der einzige Prototyp.
 1. **Eine Frage** festlegen, zum Beispiel „Wie fühlt sich ein Treffer an?“. Alles andere bleibt in allen Varianten gleich.
 2. Branch `varianten/<thema>` von `main`. Je Variante ein Ordner `varianten/<a|b|c>/index.html`, dazu `varianten/index.html` mit einem großen Knopf und einem Satz je Variante. Zurück-Link in jeder Variante.
 3. Die Varianten müssen sich **deutlich** unterscheiden, keine drei Abstufungen derselben Idee. Code darf schnell und unsauber sein: keine Tests, keine Specs. Er wird nie übernommen.
