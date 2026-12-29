@@ -7,13 +7,17 @@ Das Feld „Abholen“ SHALL die Nummer der Bestellung, bei Belag, Backen und Sc
 - **WHEN** alles genau passt und der Kunde 6 $ und 3 $ Trinkgeld zahlt
 - **THEN** steht bei Belag, Backen und Schnitt „passt“, beim Trinkgeld „+3 $“ und auf dem Knopf „9 $ kassieren“
 
-#### Scenario: Falscher Belag
+#### Scenario: Mit Fehlern
 - **WHEN** 2 Tomaten und 1 Käse bestellt sind und auf der Pizza 1 Tomate, 2 Käse und 1 Speck liegen
 - **THEN** steht beim Belag nur „passt nicht“, ohne die einzelnen Fehler
 
 #### Scenario: Extra passt nicht
 - **WHEN** auf der Pizza alle Zutaten stimmen, aber statt Basilikum Rucola liegt
 - **THEN** steht beim Belag „passt nicht“, und eine eigene Zeile für Extras gibt es nicht
+
+#### Scenario: Ohne Extra
+- **WHEN** kein Extra bestellt ist und trotzdem Basilikum auf der Pizza liegt
+- **THEN** steht beim Belag „passt nicht“
 
 #### Scenario: Andere Backstufe
 - **WHEN** der Kunde „Kross“ wünscht und die Pizza klassisch gebacken ist

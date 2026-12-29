@@ -7,7 +7,15 @@ Eine abkassierte Pizza SHALL 2 $ für jede bestellte Portion und jedes bestellte
 - **WHEN** 2 Tomaten und 1 Käse bestellt sind und der Spieler sie genau so in der gewünschten Backstufe bei einem zufriedenen Kunden abkassiert
 - **THEN** steigt das Konto um 9 $, davon sind 3 $ Trinkgeld
 
-#### Scenario: Mit Extras
+#### Scenario: Mit Fehlern
+- **WHEN** 2 Tomaten und 1 Käse bestellt sind und auf der abkassierten Pizza 1 Tomate, 2 Käse und 1 Speck liegen, in der falschen Backstufe
+- **THEN** zahlt der Kunde nichts, auch kein Trinkgeld
+
+#### Scenario: Mit Extra
+- **WHEN** 2 Tomaten, 1 Käse und Basilikum bestellt sind und alles bei einem zufriedenen Kunden genau passt
+- **THEN** steigt das Konto um 11 $, davon sind 3 $ Trinkgeld
+
+#### Scenario: Zwei Extras
 - **WHEN** 2 Tomaten, 1 Käse, Rucola und Knoblauchöl bestellt sind und alles bei einem zufriedenen Kunden genau passt
 - **THEN** steigt das Konto um 13 $, davon sind 3 $ Trinkgeld
 
