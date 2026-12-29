@@ -42,6 +42,12 @@ const PACK = { x: 311, y: 495, width: 154, height: 94 };
 /** Mitte des Rads im Bild des Pizzarollers, von der Bildmitte aus gemessen. */
 const WHEEL = 8.25;
 
+/**
+ * So lange gilt ein Tipp auf „Abkassieren“ noch als zweiter Tipp auf „Einpacken“. Kürzer als ein
+ * Doppeltipp sonst: Zu sehen ist der Knopf sofort, und wer ihn meint, soll nicht vergeblich tippen.
+ */
+const COLLECT_LOCK_MS = 300;
+
 /** Ein Tipp, nach dem eine andere Station zu sehen ist. */
 export interface SwitchTap {
   readonly point: Point;
@@ -104,10 +110,8 @@ export class FinishView {
   private readonly wheel: GameObjects.Image;
   /** Wofür die Markierungen gezeichnet sind. Null heißt: neu zeichnen. */
   private marked: string | null = null;
-  /** Wann zuletzt ein Tipp eine Pizza eingepackt hat. */
+  /** Wann zuletzt eine Pizza eingepackt wurde, in der Zeit der Eingaben. */
   private packedAt = -Infinity;
-  /** So lange ist die letzte Pizza schon eingepackt. */
-  private sincePackMs = Infinity;
   private readonly nothing: GameObjects.Text;
   private readonly packButton: GameObjects.Image;
   private readonly packLabel: GameObjects.Text;
@@ -136,12 +140,11 @@ export class FinishView {
     this.strewer = new Strewer(scene, round, own, this.shelf, this.notice, PIZZA, picture);
   }
 
-  /** Was der Knopf unten rechts gerade bewirkt. */
+  /** Was unten rechts gerade steht. */
   get button(): PackButton {
     const { board, ready } = this.round;
     if (board.current) return 'on';
-    // Wer „Einpacken“ doppelt antippt, will nicht gleich zum Tresen.
-    return ready.length > 0 && this.sincePackMs > DOUBLE_TAP_MS ? 'collect' : 'off';
+    return ready.length > 0 ? 'collect' : 'off';
   }
 
   /** Sind gerade Markierungen und Roller zu sehen? Für Browser-Tests. */
@@ -168,12 +171,11 @@ export class FinishView {
     const { width, height } = PACK;
     const hit = Math.abs(x - PACK.x) <= width / 2 && Math.abs(y - PACK.y) <= height / 2;
     if (!hit) return null;
-    if (this.button === 'collect') return () => this.toCounter({ point: { x, y }, time });
+    if (this.button === 'collect') return () => this.collect(time, { point: { x, y }, time });
     return () => {
       // Wer aus Gewohnheit doppelt tippt, packt nicht gleich die nächste Pizza mit ein.
       if (time - this.packedAt <= DOUBLE_TAP_MS) return;
-      if (this.button === 'on') this.packedAt = time;
-      this.pack();
+      this.pack(time);
     };
   }
 
@@ -222,16 +224,21 @@ export class FinishView {
   }
 
   /** Drückt den Knopf unten rechts mit der Leertaste. */
-  pressButton(): void {
-    if (this.button === 'collect') this.toCounter(null);
-    else this.pack();
+  pressButton(time: number): void {
+    if (this.button === 'collect') this.collect(time, null);
+    else this.pack(time);
+  }
+
+  private collect(time: number, tap: SwitchTap | null): void {
+    // Wer „Einpacken“ doppelt antippt, will nicht gleich zum Tresen.
+    if (time - this.packedAt > COLLECT_LOCK_MS) this.toCounter(tap);
   }
 
   /** Bringt die Pizza im Karton zum Tresen, egal was noch fehlt. */
-  private pack(): void {
+  private pack(time: number): void {
     const { scene, pizza } = this;
     if (!this.round.pack()) return;
-    this.sincePackMs = 0;
+    this.packedAt = time;
     // Was ein anderer Finger noch hält, war für diese Pizza gedacht und nicht für die nächste.
     this.releaseAll();
     this.strewer.reset();
@@ -263,7 +270,6 @@ export class FinishView {
     this.shelf.update(current, (kind) => this.strewer.isAway(kind));
     this.strewer.update(ms);
     this.nothing.setVisible(!current);
-    this.sincePackMs += ms;
     this.updateButton();
     this.updateMarks(current);
     this.trails.update();
@@ -271,8 +277,6 @@ export class FinishView {
 
   private updateButton(): void {
     const { button, packButton, packLabel } = this;
-    // Solange die Pizza noch hineinfliegt, bleibt er gelb.
-    if (button === 'off' && this.sincePackMs <= DOUBLE_TAP_MS) return;
     const image = ({ on: 'pack', off: 'pack-off', collect: 'pack-collect' } as const)[button];
     if (packButton.texture.key === image) return;
     packButton.setTexture(image satisfies ImageName);
