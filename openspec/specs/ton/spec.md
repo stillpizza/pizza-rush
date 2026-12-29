@@ -50,7 +50,7 @@ Jeder gelungene Handgriff SHALL sofort ein eigenes Geräusch auslösen.
 - **THEN** klingt jedes anders, und es ist nur zu hören, solange etwas auf der Pizza landet
 
 ### Requirement: Geräusche abschalten
-Der Startbildschirm und das Endbild SHALL einen Schalter für die Geräusche zeigen. Anfangs sind sie an.
+Der Startbildschirm, das Pause-Menü und das Endbild SHALL einen Schalter für die Geräusche zeigen. Anfangs sind sie an.
 
 #### Scenario: Ausschalten
 - **WHEN** der Spieler auf dem Startbildschirm die Geräusche ausschaltet und ein Spiel beginnt
@@ -67,6 +67,10 @@ Der Startbildschirm und das Endbild SHALL einen Schalter für die Geräusche zei
 #### Scenario: Wahl bleibt gespeichert
 - **WHEN** der Spieler die Geräusche ausschaltet und die Seite neu lädt
 - **THEN** sind sie weiterhin aus
+
+#### Scenario: In der Pause
+- **WHEN** der Spieler im Pause-Menü die Geräusche ausschaltet und „Weiter“ antippt
+- **THEN** ist im laufenden Spiel kein Geräusch mehr zu hören, und die Musik läuft weiter
 
 ### Requirement: Stille, wenn das Spiel nicht zu sehen ist
 Ist das Spiel nicht zu sehen, SHALL es stumm sein.
@@ -108,7 +112,7 @@ Auf dem Startbildschirm und während eines Spiels SHALL Musik laufen, leiser als
 - **THEN** beginnt das Spiel sofort, und die Musik setzt ein, sobald sie da ist
 
 ### Requirement: Musik abschalten
-Der Startbildschirm und das Endbild SHALL einen Schalter für die Musik zeigen, unabhängig von dem für die Geräusche. Anfangs ist sie an.
+Der Startbildschirm, das Pause-Menü und das Endbild SHALL einen Schalter für die Musik zeigen, unabhängig von dem für die Geräusche. Anfangs ist sie an.
 
 #### Scenario: Auf dem Startbildschirm ausschalten
 - **WHEN** auf dem Startbildschirm Musik läuft und der Spieler sie ausschaltet
@@ -133,6 +137,10 @@ Der Startbildschirm und das Endbild SHALL einen Schalter für die Musik zeigen, 
 #### Scenario: Wahl für die Musik bleibt gespeichert
 - **WHEN** der Spieler die Musik ausschaltet und die Seite neu lädt
 - **THEN** ist sie weiterhin aus
+
+#### Scenario: Musik in der Pause umschalten
+- **WHEN** Musik läuft und der Spieler das Spiel anhält, die Musik aus- und wieder einschaltet
+- **THEN** läuft sie nach dem Anhalten zunächst weiter, verstummt nach höchstens einer Sekunde und beginnt dann von vorn
 
 ### Requirement: Ofenglocke läutet auf jeder Station
 Erreicht eine Pizza die gewünschte Backstufe, SHALL auf jeder Station und beim Schneiden einmal eine Glocke läuten. Beginnt ihr Alarm, SHALL die Glocke einmal doppelt läuten. Jeder Ofenplatz SHALL eine eigene Tonhöhe haben.

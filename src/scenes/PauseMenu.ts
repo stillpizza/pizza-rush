@@ -132,7 +132,8 @@ export class PauseMenu {
   }
 
   private clear(): void {
-    this.layer.removeAll(true);
+    // Anders als bei einem Container zerstört `removeAll(true)` hier nichts.
+    for (const child of [...this.layer.list]) child.destroy();
     this.buttons = [];
     this.switched = () => false;
   }

@@ -4,4 +4,4 @@
 - [x] 1.2 „Neu starten“ und „Spiel beenden“ mit Rückfrage, mit Browser-Tests
 - [x] 1.3 Automatische Pause beim Wechsel der App, mit Browser-Tests
 - [x] 1.4 Konto als Tablet am Tresen, Hinweis „Zu wenig Geld“ beim Zubereiten, altes Konto entfernen, Herkunft des Bildes eintragen, mit Browser-Tests in Handy- und Desktopgröße
-- [ ] 1.5 `docs/spielidee.md` nachführen, durchspielen, `npm run check` und alle Browser-Tests grün
+- [x] 1.5 `docs/spielidee.md` nachführen, durchspielen, `npm run check` und alle Browser-Tests grün
