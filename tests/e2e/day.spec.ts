@@ -31,8 +31,9 @@ import {
 } from './game';
 import { openGame, setHidden } from './open';
 
-const LEAVE = [196, 530] as const;
-const AGAIN = [196, 587] as const;
+/** Unten steht nach einem geschafften Tag „Zur Karte“, sonst „Noch einmal“. */
+const UPPER = [196, 530] as const;
+const LOWER = [196, 587] as const;
 /** So lange reagiert der Tagesabschluss auf nichts. */
 const LOCK_MS = 1100;
 
@@ -120,7 +121,7 @@ test('ein perfekter Tag endet nach fünf Kunden mit drei Sternen', async ({
 
   // Auf der Karte stehen die Sterne, der nächste Tag ist offen, und die Musik beginnt von vorn.
   await page.waitForTimeout(LOCK_MS);
-  await tap(page, LEAVE);
+  await tap(page, LOWER);
   await expectState(page, 'scene', 'map');
   await expectState(page, 'days', /^1\.1:3 1\.2:next 1\.3:closed /);
   await expectState(page, 'truck', '1.1');
@@ -148,7 +149,7 @@ test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Karte', 
     /^Tag 1\.5 · Freitag \| 0 Nicht geschafft \| Noch \d+\s\$ bis zum ersten Stern \| Bestellungen: 8 \| Perfekt: 0 \| Mit Fehlern: 4 \| Verpasst: 4 \|/,
   );
   // Zu früh, dann daneben getippt.
-  await tap(page, AGAIN);
+  await tap(page, LOWER);
   await page.waitForTimeout(LOCK_MS);
   await tap(page, [196, 300]);
   await page.keyboard.press('Space');
@@ -161,7 +162,7 @@ test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Karte', 
   await page.screenshot({ path: info.outputPath('verpasst.png') });
 
   // Der zweite Tipp eines Doppeltipps trifft im neuen Tag keinen Knopf.
-  await tap(page, AGAIN, 2);
+  await tap(page, LOWER, 2);
   await expectState(page, 'day', '');
   await expectState(page, 'mode', '1.5');
   await expectState(page, 'station', 'counter');
@@ -191,7 +192,7 @@ test('pleite endet der Tag ohne Stern, und es geht zur Karte', async ({ page }, 
   );
   await page.waitForTimeout(LOCK_MS);
   await page.screenshot({ path: info.outputPath('pleite.png') });
-  await tap(page, LEAVE);
+  await tap(page, UPPER);
   await expectState(page, 'scene', 'map');
   await expectState(page, 'days', /^1\.1:next 1\.2:closed /);
 });

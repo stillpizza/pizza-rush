@@ -17,6 +17,8 @@ const STARS = [
   { x: 276, y: 168, scale: 1 },
 ];
 const BUTTON_WIDTH = 299;
+const OTHER = { look: 'light', y: 530 } as const;
+const MAIN = { look: 'green', y: 587 } as const;
 const STAR_KEYS = ['day.star.1', 'day.star.2', 'day.star.3'] as const;
 
 /** Der Tagesabschluss: Sterne und Summen, keine einzelnen Bestellungen. */
@@ -68,9 +70,11 @@ export class DayEnd {
       .join(' | ');
     scene.add.rectangle(CENTER, 370, ROW.right - ROW.left, 1.5, 0xc5ccd2).setDepth(DEPTH);
 
+    // Unten und grün steht immer, was als Nächstes naheliegt: weiter oder noch ein Versuch.
+    const [leave, again] = stars > 0 ? ([MAIN, OTHER] as const) : ([OTHER, MAIN] as const);
     this.buttons = [
-      { button: this.button('light', 'day.leave', 530), act: on.leave },
-      { button: this.button('green', 'day.again', 587), act: on.again },
+      { button: this.button(leave.look, 'day.leave', leave.y), act: on.leave },
+      { button: this.button(again.look, 'day.again', again.y), act: on.again },
     ];
   }
 
