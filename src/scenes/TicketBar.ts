@@ -13,7 +13,7 @@ import { addKind, addNumber, addText, kindsIn, TEXT } from './look';
 import { PatienceBar } from './PatienceBar';
 
 export const HEADER_BOTTOM = 82;
-/** Links davon steht das Konto, beim Schneiden nicht. */
+/** Links davon steht der Pause-Knopf, beim Schneiden nicht. */
 const LEFT = 71;
 const LEFT_CUTTING = 3;
 const GAP = 3.5;

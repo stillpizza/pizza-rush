@@ -8,7 +8,7 @@ import { addImage } from '../images';
 import { WIDTH } from '../screen';
 import { t, type TextKey } from '../texts';
 import { Bowls } from './Bowls';
-import { Button, onLayer, type ButtonLook } from './look';
+import { Button, onLayer, TEXT, type ButtonLook } from './look';
 import { Notice } from './Notice';
 import { PIZZA_SPOT, sendPizza } from './pizza';
 import { navX } from './StationNav';
@@ -42,8 +42,6 @@ export class PrepView {
     private readonly scene: Scene,
     private readonly round: Round,
     private readonly on: {
-      /** Das Geld reicht nicht für einen Boden. */
-      broke: () => void;
       /** Der Spieler will Zutaten schneiden. */
       cut: () => void;
     },
@@ -61,7 +59,7 @@ export class PrepView {
     own(addImage(scene, 'mat', PIZZA_SPOT.x, 218).setDepth(2));
     this.bowls = new Bowls(scene, own, round);
     this.work = new WorkSurface(scene, round, own, this.bowls, this.bench, {
-      broke: on.broke,
+      broke: () => this.notice.show(t('prep.broke'), NOTICE, TEXT.badLight),
       pizza: () => this.bake(),
       topping: (kind, result, time) => this.showTopping(kind, result, time),
     });

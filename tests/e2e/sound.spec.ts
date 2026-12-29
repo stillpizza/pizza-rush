@@ -8,6 +8,7 @@ import {
   DOUGH_BOX,
   extraAt,
   goTo,
+  RESUME,
   pack,
   readState,
   scatter,
@@ -22,7 +23,7 @@ import {
   COLLECT,
   TWO_TOMATOES_ONE_CHEESE,
 } from './game';
-import { openGame } from './open';
+import { openGame, setHidden } from './open';
 import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
 
 /** Der Alarm hat keine eigene Datei. */
@@ -49,13 +50,6 @@ async function placeDough(page: Page, hasTouch: boolean): Promise<void> {
   await doubleTap(page, DOUGH_BOX, hasTouch);
   await expectState(page, 'dough', '0');
 }
-
-/** Tut so, als wäre das Spiel verdeckt oder wieder zu sehen. */
-const setHidden = (page: Page, hidden: boolean) =>
-  page.evaluate((hidden) => {
-    Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  }, hidden);
 
 test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async ({
   page,
@@ -247,7 +241,9 @@ test('Ton läuft nach der ersten Berührung und schweigt, wenn das Spiel verdeck
   await setHidden(page, true);
   await expectState(page, 'audio', 'suspended');
   await setHidden(page, false);
-  await tap(page, 190, 300, hasTouch);
+  await expectState(page, 'paused', 'menu');
+  await tap(page, ...RESUME, hasTouch);
+  await expectState(page, 'paused', '');
   await expectState(page, 'audio', 'running');
 });
 
@@ -331,7 +327,7 @@ for (const [name, stuck] of [
     // Verdeckt vergeht für die Musik keine Zeit.
     await page.waitForTimeout(2000);
     await setHidden(page, false);
-    await tap(page, 190, 300, hasTouch);
+    await tap(page, ...RESUME, hasTouch);
     await expectState(page, 'audio', 'running');
     const tracks = await readTracks(page);
     expect(tracks).toHaveLength(2);

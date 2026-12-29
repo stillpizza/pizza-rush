@@ -51,6 +51,13 @@ export const EXTRA = { basil: extraAt(0), rocket: extraAt(1), parmesan: extraAt(
 /** Dort hält der Finger ein Extra, wenn es hier landen soll, gemessen ab der Mitte der Pizza. */
 export const holdOver = ([x, y]: Point): Point => [PIZZA[0] + x + 36, PIZZA[1] + y + 33];
 export const PACK = [311, 495] as const;
+/** Der Pause-Knopf, die Knöpfe im Pause-Menü und die der Rückfragen. */
+export const PAUSE = [36, 43] as const;
+export const RESUME = [196, 428] as const;
+export const RESTART = [118, 354] as const;
+export const QUIT = [274, 354] as const;
+export const YES = [196, 358] as const;
+export const NO = RESUME;
 /** Mitte eines schmalen Zettels, von links gezählt. */
 export const ticketAt = (index: number): Point => [98 + index * 58.5, 45];
 

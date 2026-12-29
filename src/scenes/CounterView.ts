@@ -7,6 +7,7 @@ import { addImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
 import { dollars, t } from '../texts';
 import { Figure, type Spot } from './Figure';
+import { MoneyView } from './MoneyView';
 import { addKind, addNumber, addText, Button, kindsIn, onLayer, TEXT } from './look';
 
 /** Links steht, wer bestellen will, der vorderste zuerst. */
@@ -45,6 +46,7 @@ export class CounterView {
   private readonly orderCard: GameObjects.Container;
   private readonly billCard: GameObjects.Container;
   private readonly billPaper: GameObjects.Image;
+  readonly money: MoneyView;
   readonly accept: Button;
   private readonly collect: Button;
 
@@ -67,6 +69,7 @@ export class CounterView {
     this.billPaper = card('card-empty', RIGHT, t('counter.pickup'));
     this.orderCard = own(scene.add.container(0, 0).setDepth(22));
     this.billCard = own(scene.add.container(0, 0).setDepth(22));
+    this.money = new MoneyView(scene, round, own);
     this.accept = new Button(scene, LEFT.center, BUTTON_Y, 176);
     this.collect = new Button(scene, RIGHT.center, BUTTON_Y, 176);
     own(this.accept.root.setDepth(23));
@@ -99,6 +102,7 @@ export class CounterView {
   update(): void {
     this.updatePeople();
     this.updateCarton();
+    this.money.update();
     this.updateOrder();
     this.updateBill();
   }
