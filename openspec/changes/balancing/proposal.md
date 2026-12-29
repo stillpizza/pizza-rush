@@ -2,15 +2,16 @@
 
 ## Why
 
-Man kann heute praktisch nicht verlieren, und das Spiel wird nie schwerer (Issue #19). In einer Simulation macht sogar Gewinn, wer nur eine Zutat auflegt, nie schneidet und nicht auf die Backstufe achtet. Geübte Spieler haben dagegen Leerlauf.
+Man kann heute praktisch nicht verlieren, und das Spiel wird nie schwerer (Issue #19). Sogar wer nur eine Zutat auflegt und nie schneidet, macht Gewinn. Geübte Spieler haben Leerlauf.
 
 ## What Changes
 
-- **Das Tempo steigt:** Am Anfang kommt etwa alle 24 Sekunden ein Kunde, also etwas ruhiger als heute. Mit jeder verkauften Pizza wird der Abstand eine halbe Sekunde kürzer, bis zu 12 Sekunden nach 24 Pizzen. Wer langsamer spielt, bekommt das Tempo auch langsamer zu spüren.
-- **Fehler kosten mehr:** 3 $ statt 2 $ je Fehler.
-- **Trinkgeld nur für gute Pizzen:** Ab drei Fehlern gibt es keins, auch bei richtiger Backstufe.
+- **Das Tempo steigt, bleibt aber schaffbar:** Am Anfang kommt etwa alle 30 Sekunden ein Kunde, heute sind es 22. Mit jeder verkauften Pizza wird der Abstand eine halbe Sekunde kürzer, nach 22 Pizzen ist mit 19 Sekunden das höchste Tempo erreicht. Dort hat ein geübter Spieler fast immer zu tun und kann trotzdem alle zufrieden bedienen.
+- **Jeder Fehler kostet 3 $ statt 2 $.** Neu zählen auch die falsche Backstufe und zu langes Warten als Fehler.
+- **Trinkgeld in drei Stufen:** 3 $ ohne Fehler, 1 $ bei ein oder zwei Fehlern, sonst keins.
+- **Rechnung:** Hat der Kunde zu lange gewartet, steht es dort. Die Zeile „Trinkgeld“ gibt es nur, wenn er welches zahlt.
 
-**Nicht dabei:** Startgeld, Kosten, Grundpreis, Höhe des Trinkgelds, Geduld und Backzeiten bleiben. Auch die Bestellungen werden nicht schwieriger. Keine Anzeige für das Tempo, keine Level.
+**Nicht dabei:** Level und weitere Herausforderungen, die kommen nach dem Grundspiel. Startgeld, Kosten, Grundpreis, Geduld, Backzeiten, Schimmel und Bestellungen bleiben.
 
 ## Capabilities
 
@@ -20,14 +21,14 @@ Keine.
 
 ### Modified Capabilities
 
-- `tresen`: Abstand zwischen den Kunden hängt von den verkauften Pizzen ab
-- `geld`: Abzug je Fehler und Bedingung für Trinkgeld
+- `tresen`: Abstand zwischen den Kunden, Zeilen auf der Rechnung
+- `geld`: Abzüge und Trinkgeld
 
 ## Impact
 
-Spielregeln für Kunden und Geld, Tests, `docs/spielidee.md`. Am Aussehen ändert sich nichts.
+Spielregeln für Kunden und Geld, Rechnung am Tresen, Tests, `docs/spielidee.md`.
 
 ## Annahmen
 
-- Eine falsche Backstufe kostet weiter nur das Trinkgeld.
+- „Zu lange“ heißt: Der Kunde ist nicht mehr zufrieden, also nach 90 Sekunden. Ob er ungeduldig oder verärgert ist, macht beim Geld keinen Unterschied.
 - Ein neues Spiel beginnt wieder ruhig.

@@ -2,30 +2,29 @@
 
 ## Context
 
-Ein simulierter Spieler hat mit den echten Spielregeln je Spielweise 24 Spiele zu 12 Minuten gespielt. Wie lange Handgriffe dauern, ist geschätzt. Verlässlich ist daher der Vergleich zwischen alt und neu, nicht die einzelne Zahl.
+Simulierte Spieler haben mit den echten Spielregeln je 24 Spiele zu 15 Minuten gespielt, mit gelegentlichem Schimmel und verbrannten Pizzen. Wie lange Handgriffe dauern, ist geschätzt.
 
 | Spielweise | Konto heute | Konto neu |
 | --- | --- | --- |
-| sorgfältig, geübt | 325 $ | 351 $ |
-| sorgfältig, gemütlich | 210 $ | 210 $ |
-| langsam, mit Fehlern | 106 $ | 94 $ |
-| schneidet nie, keine Extras | 234 $ | 167 $ |
-| nur eine Zutat, sonst nichts | 148 $ | pleite |
-
-Beim geübten Spieler sinkt der Leerlauf von 16 auf 7 %. Etwa ab der 30. Pizza kommt er nicht mehr nach.
+| geübt, ohne Fehler | 405 $ | 395 $ |
+| geübt, mit Patzern | 390 $ | 369 $ |
+| gemütlich, mit Patzern | 325 $ | 276 $ |
+| langsam, mit vielen Fehlern | 123 $ | 49 $ |
+| schneidet nie, keine Extras | 290 $ | 110 $ |
+| nur eine Zutat, sonst nichts | 181 $ | pleite |
 
 ## Goals / Non-Goals
 
-**Goals:** Sorgfalt lohnt sich, Schludern führt zur Pleite, und jedes Spiel wird fordernder.
-**Non-Goals:** ein Ende für sorgfältige Spieler, Ausgaben für das verdiente Geld.
+**Goals:** Sorgfalt lohnt sich, Schludern führt zur Pleite, das höchste Tempo ist fordernd und schaffbar.
+**Non-Goals:** ein Ende für sorgfältige Spieler, Level.
 
 ## Decisions
 
-- **Tempo nach verkauften Pizzen statt nach Zeit.** Nach Zeit würden Anfänger überrollt, bevor sie die Handgriffe können.
-- **Höherer Abzug statt höherer Kosten.** Teurere Zutaten träfen auch, wer alles richtig macht.
-- **Trinkgeld bis zwei Fehler.** Nur mit dem höheren Abzug bliebe Schludern bei richtiger Backstufe knapp im Plus. Gar keine Fehler zu erlauben, wäre für Anfänger zu streng.
-- **Backzeiten bleiben.** Mit 8 statt 6 Sekunden je Stufe änderte sich in der Simulation fast nichts.
+- **Höchstens alle 19 Sekunden ein Kunde.** Dauerhaft in diesem Tempo bedient ein geübter Spieler alle zufrieden, mit Patzern 94 %, bei 3 bis 5 % Leerlauf. Bei 17 Sekunden sind es mit Patzern nur noch 61 %, bei 22 hat er 14 % Leerlauf.
+- **Tempo nach verkauften Pizzen statt nach Zeit.** So bekommen Anfänger länger Ruhe.
+- **Warten zählt als ein Fehler, egal wie lange.** Zwei Fehler für verärgerte Kunden brächten Anfänger in fast zwei von drei Spielen in die Pleite.
+- **Ohne Trinkgeld keine Zeile dafür.** Sonst würde die Rechnung mit der Wartezeit bei vielen Fehlern zu klein zum Lesen.
 
 ## Risks / Trade-offs
 
-- Echte Hände sind anders als simulierte → Der PO prüft das Tempo auf dem iPhone, alle Werte lassen sich einzeln ändern.
+- Echte Hände sind anders als simulierte → Der PO prüft das Tempo auf dem iPhone, die Höchststufe ist ein einzelner Wert.
