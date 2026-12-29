@@ -22,6 +22,9 @@ export interface Bill {
   readonly total: number;
 }
 
+/** Das volle Trinkgeld gibt es nur ganz ohne Fehler. */
+export const isPerfect = ({ tip }: Bill): boolean => tip === TIP.perfect;
+
 /** @param late musste der Kunde zu lange warten? */
 export function billFor(order: Order, review: Review, late: boolean): Bill {
   const { mistakes, garnishMistakes, piecesHit, stageHit } = review;

@@ -15,13 +15,21 @@ import {
   tap,
   takeOut,
   TWO_TOMATOES_ONE_CHEESE,
+  MODE,
 } from './game';
 import { openGame } from './open';
 
-test('per Tippen beginnt das Spiel am Tresen mit dem ersten Kunden', async ({ page }, info) => {
+test('neben den Knöpfen beginnt kein Spiel, „Endloses Spiel“ beginnt am Tresen', async ({
+  page,
+}, info) => {
   await openGame(page);
   await tap(page, [190, 300]);
+  await page.waitForTimeout(300);
+  await expectState(page, 'scene', 'start');
+  await page.screenshot({ path: info.outputPath('start.png') });
+  await tap(page, MODE.endless);
   await expectState(page, 'scene', 'play');
+  await expectState(page, 'mode', 'endless');
   await expectState(page, 'station', 'counter');
   await expectState(page, 'waiting', '1');
   await expectState(page, 'tickets', '');

@@ -6,8 +6,9 @@ import { addImage, loadImages, paintAhead } from '../images';
 import { music } from '../music';
 import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
 import { t } from '../texts';
-import { addText, loadFonts, TEXT, TITLE_FONT } from './look';
+import { addText, Button, loadFonts, TEXT, TITLE_FONT } from './look';
 import { DOUGH, painter, SAUCED } from './PizzaPicture';
+import type { Mode, PlayData } from './PlayScene';
 import { createSoundSwitches } from './soundSwitches';
 
 /** Erlaubt der Browser den Ton doch sofort, soll der Hinweis zum Öffnen nicht erst aufblitzen. */
@@ -16,10 +17,19 @@ const OPEN_HINT_DELAY_MS = 300;
 /** So lange darf dieser Bildschirm je Bild an den Bildern des Spiels malen. */
 const PAINTING_MS = 10;
 
+const MODES = [
+  { mode: 'story', x: 104 },
+  { mode: 'endless', x: 290 },
+] as const satisfies readonly { mode: Mode; x: number }[];
+const MODE_Y = 555;
+/** Mit ihrem Rand so breit wie die Knöpfe darüber. */
+const SWITCHES = { y: 613, width: 168, gap: 18, size: 18 };
+
 /** Browser geben den Ton erst nach einer Berührung frei. Damit Musik zu hören ist, öffnet die erste nur. */
 export class StartScene extends Scene {
   private hint!: GameObjects.Text;
   private opened = false;
+  private modes: { mode: Mode; button: Button }[] = [];
   private switched: (point: Point) => boolean = () => false;
 
   constructor() {
@@ -37,6 +47,7 @@ export class StartScene extends Scene {
     // Aus dem Spiel geht es auch hierher zurück. Ein Doppeltipp auf „Beenden“ beginnt kein neues.
     const readyAt = this.opened ? performance.now() + DOUBLE_TAP_MS : 0;
     this.opened = false;
+    this.modes = [];
     this.switched = () => false;
     useSharpCamera(this.cameras.main);
     addImage(this, 'start', WIDTH / 2, HEIGHT / 2);
@@ -47,22 +58,29 @@ export class StartScene extends Scene {
       .setPadding(12, 10);
     this.hint = addText(this, WIDTH / 2, 184, t('start.open'), 18, TEXT.yellow).setAlpha(0);
     this.tweens.add({ targets: this.hint, alpha: 1, delay: OPEN_HINT_DELAY_MS, duration: 200 });
-    addText(this, WIDTH / 2, 645, `${t('start.version')} ${__VERSION__}`, 14, '#4a4d55');
+    addText(this, WIDTH / 2, 651, `${t('start.version')} ${__VERSION__}`, 13, '#4a4d55');
 
     const listeners = new AbortController();
     const { signal } = listeners;
-    const start = () => (this.opened ? this.play() : this.open());
     window.addEventListener(
       'pointerdown',
       (event) => {
         if (event.timeStamp < readyAt) return;
-        if (!this.switched(toField(this.scale, event))) start();
+        if (!this.opened) return this.open();
+        const point = toField(this.scale, event);
+        if (this.switched(point)) return;
+        const hit = this.modes.find(({ button }) => button.contains(point.x, point.y));
+        if (hit) this.play({ mode: hit.mode, tap: { point, time: event.timeStamp } });
       },
       { signal },
     );
     window.addEventListener(
       'keydown',
-      (event) => event.code === 'Space' && !event.repeat && start(),
+      (event) => {
+        if (event.code !== 'Space' || event.repeat) return;
+        if (this.opened) this.play({ mode: 'story' });
+        else this.open();
+      },
       { signal },
     );
     this.events.once(Scenes.Events.SHUTDOWN, () => listeners.abort());
@@ -85,15 +103,20 @@ export class StartScene extends Scene {
     painter.advance();
   }
 
-  private play(): void {
-    this.scene.start('play');
+  private play(data: PlayData): void {
+    this.scene.start('play', data);
   }
 
   private open(): void {
     this.opened = true;
     this.tweens.killTweensOf(this.hint);
-    this.hint.setText(t('start.hint')).setAlpha(1);
-    this.switched = createSoundSwitches(this, WIDTH / 2, 598);
+    this.hint.setVisible(false);
+    this.modes = MODES.map(({ mode, x }) => {
+      const button = new Button(this, x, MODE_Y, 176);
+      button.show('green', t(`start.${mode}`));
+      return { mode, button };
+    });
+    this.switched = createSoundSwitches(this, WIDTH / 2, SWITCHES.y, SWITCHES);
     document.documentElement.dataset.scene = 'start';
   }
 }

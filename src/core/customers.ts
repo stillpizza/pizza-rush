@@ -38,6 +38,8 @@ export const waitedTooLong = (customer: Customer): boolean => moodOf(customer) !
 /** Die Schlange am Tresen. Vorne steht, wer am längsten wartet. */
 export class Queue {
   readonly waiting: Customer[] = [];
+  /** Wer nur an der vollen Schlange vorbeikam. */
+  missed = 0;
   private nextId = 0;
   private untilNext = FIRST_GAP_MS;
 
@@ -45,23 +47,27 @@ export class Queue {
    * @param random liefert Werte von 0 bis unter 1 wie Math.random
    * @param others wer außerhalb der Schlange noch am Tresen steht
    * @param sold wie viele Pizzen schon verkauft sind
+   * @param limit so viele Kunden kommen insgesamt, auch die verpassten zählen mit
    */
   constructor(
     private readonly random: () => number,
     private readonly others: () => readonly Customer[] = () => [],
     private readonly sold: () => number = () => 0,
+    private readonly limit = Infinity,
   ) {
     this.arrive();
   }
 
   advance(ms: number): void {
     for (const customer of this.waiting) customer.waitedMs += ms;
+    if (this.nextId + this.missed >= this.limit) return;
     this.untilNext -= ms;
     if (this.untilNext > 0) return;
     const gap = Math.max(GAP_MS.end, GAP_MS.start - this.sold() * GAP_MS.perSale);
     this.untilNext += gap + (this.random() * 2 - 1) * GAP_SPREAD_MS;
     // Bei voller Schlange geht der Kunde vorbei.
     if (this.waiting.length < MAX_WAITING) this.arrive();
+    else this.missed++;
   }
 
   /** Der vorderste Kunde gibt seine Bestellung auf und verlässt die Schlange. */

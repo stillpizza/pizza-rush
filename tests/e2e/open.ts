@@ -13,7 +13,7 @@ export async function openGame(page: Page, load = () => page.goto('./')): Promis
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-scene', /closed|start/);
   // Prüfen und Öffnen in einem Schritt: Dazwischen könnte sich das Spiel von selbst öffnen,
-  // weil Auslesen für den Browser als Berührung zählt, und die Taste würde es schon starten.
+  // weil Auslesen für den Browser als Berührung zählt, und die Taste würde schon den Arbeitstag starten.
   await page.evaluate(() => {
     if (document.documentElement.dataset.scene !== 'closed') return;
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));

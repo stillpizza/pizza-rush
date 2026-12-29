@@ -8,6 +8,7 @@ import {
   DOUGH_BOX,
   extraAt,
   goTo,
+  MODE,
   RESUME,
   pack,
   readState,
@@ -40,8 +41,8 @@ async function tap(page: Page, x: number, y: number, hasTouch: boolean): Promise
   else await page.mouse.click(...point);
 }
 
-const tapSwitch = (page: Page, hasTouch: boolean) => tap(page, 103, 598, hasTouch);
-const tapMusicSwitch = (page: Page, hasTouch: boolean) => tap(page, 291, 598, hasTouch);
+const tapSwitch = (page: Page, hasTouch: boolean) => tap(page, 103, 613, hasTouch);
+const tapMusicSwitch = (page: Page, hasTouch: boolean) => tap(page, 291, 613, hasTouch);
 
 /** Legt an der Arbeitsfläche einen Teigballen per Doppeltipp ab. */
 async function placeDough(page: Page, hasTouch: boolean): Promise<void> {
@@ -235,7 +236,7 @@ test('Ton läuft nach der ersten Berührung und schweigt, wenn das Spiel verdeck
   const audio = await hasAudio(page);
   test.skip(!audio, 'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.');
   await expectState(page, 'loaded', SOUND_COUNT);
-  await tap(page, 190, 300, hasTouch);
+  await tap(page, ...MODE.endless, hasTouch);
   await expectState(page, 'scene', 'play');
   await expectState(page, 'audio', 'running');
   await setHidden(page, true);
@@ -294,7 +295,7 @@ test('Musik läuft als Schleife, auch wenn sie erst nach dem Spielstart geladen 
     !(await hasAudio(page)),
     'Safari für Windows aus Playwright kann keinen Ton, das prüft die CI.',
   );
-  await tap(page, 190, 300, hasTouch);
+  await tap(page, ...MODE.endless, hasTouch);
   await expectState(page, 'scene', 'play');
   await expectState(page, 'audio', 'running');
   await expectState(page, 'track', 'playing');
@@ -317,7 +318,8 @@ for (const [name, stuck] of [
     await openGame(page);
     test.skip(!(await hasAudio(page)), 'Safari für Windows aus Playwright kann keinen Ton.');
     await expectState(page, 'loaded', SOUND_COUNT);
-    await tap(page, 190, 300, hasTouch);
+    await tap(page, ...MODE.endless, hasTouch);
+    await expectState(page, 'scene', 'play');
     await expectState(page, 'audio', 'running');
     await expect.poll(() => readTracks(page)).toHaveLength(1);
     await page.waitForTimeout(1500);
@@ -345,7 +347,8 @@ test('hängt die Tonausgabe mitten im Spiel, bringt eine Berührung sie zurück'
   await recordTracks(page);
   await openGame(page);
   test.skip(!(await hasAudio(page)), 'Safari für Windows aus Playwright kann keinen Ton.');
-  await tap(page, 190, 300, hasTouch);
+  await tap(page, ...MODE.endless, hasTouch);
+  await expectState(page, 'scene', 'play');
   await expectState(page, 'audio', 'running');
   await breakAudio(page);
   await expectState(page, 'audio', 'suspended');
@@ -382,11 +385,11 @@ for (const [name, prepare] of [
   ['bei ausgeschalteter Musik', () => localStorage.setItem('music', 'off')],
   ['ohne Tonausgabe', () => Reflect.deleteProperty(window, 'AudioContext')],
 ] as const) {
-  test(`${name} startet schon die erste Berührung das Spiel`, async ({ page, hasTouch }) => {
+  test(`${name} startet schon der erste Tipp auf „Endloses Spiel“`, async ({ page, hasTouch }) => {
     await page.addInitScript(prepare);
     await page.goto('./');
     await expectState(page, 'scene', 'start');
-    await tap(page, 190, 300, hasTouch);
+    await tap(page, ...MODE.endless, hasTouch);
     await expectState(page, 'scene', 'play');
   });
 }

@@ -8,6 +8,8 @@ import { openGame } from './open';
 
 export type Point = readonly [number, number];
 
+/** Die Knöpfe auf dem Startbildschirm. */
+export const MODE = { story: [104, 555], endless: [290, 555] } as const;
 /** Alle Orte in Punkten des Spielfelds. */
 export const FIELD_SIZE = [393, 659] as const;
 export const STATION = {
@@ -110,6 +112,8 @@ interface Setup {
   choice?: readonly Ingredient[];
   /** Welche drei Extras zu ihr bereitstehen, ebenso. */
   extras?: readonly Garnish[];
+  /** Ein Arbeitstag statt des endlosen Spiels. */
+  mode?: keyof typeof MODE;
   /** Schimmel schon nach 13 statt nach 20 Zutaten. */
   mold?: boolean;
 }
@@ -117,7 +121,13 @@ interface Setup {
 /** Startet das Spiel am Tresen. Ohne Bestellung mit echtem Zufall. */
 export async function start(
   page: Page,
-  { order, choice = FIRST_CHOICE, extras = FIRST_EXTRAS, mold = false }: Setup = {},
+  {
+    order,
+    choice = FIRST_CHOICE,
+    extras = FIRST_EXTRAS,
+    mode = 'endless',
+    mold = false,
+  }: Setup = {},
 ): Promise<void> {
   const seeds = order && [
     findSeed(
@@ -176,7 +186,7 @@ export async function start(
     });
   }, seeds);
   await openGame(page);
-  await page.keyboard.press('Space');
+  await tap(page, MODE[mode]);
   await expectState(page, 'scene', 'play');
 }
 

@@ -32,7 +32,7 @@ export class PauseMenu {
 
   constructor(
     private readonly scene: Scene,
-    private readonly on: { resume: Act; restart: () => void; quit: () => void },
+    private readonly on: { resume: Act; restart: Act; quit: () => void },
   ) {
     this.button = addImage(scene, 'pause', BUTTON.x, BUTTON.y).setDepth(12);
     this.layer = scene.add.layer().setDepth(40);

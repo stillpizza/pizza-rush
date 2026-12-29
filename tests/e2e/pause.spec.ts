@@ -10,6 +10,7 @@ import {
   FIRST_CHOICE,
   goTo,
   makeDough,
+  MODE,
   nextFrame,
   NO,
   PAUSE,
@@ -199,7 +200,7 @@ test('neu starten fragt nach, dann beginnt alles von vorn', async ({ page }, inf
   await accept(page);
 });
 
-test('beenden führt zum Startbildschirm, der nächste Tipp beginnt ein neues Spiel', async ({
+test('beenden führt zum Startbildschirm, von dort beginnt ein neues Spiel', async ({
   page,
 }, info) => {
   await start(page, { order });
@@ -223,7 +224,7 @@ test('beenden führt zum Startbildschirm, der nächste Tipp beginnt ein neues Sp
   await page.keyboard.press('Escape');
   await expectState(page, 'paused', '');
   await expectState(page, 'scene', 'start');
-  await tap(page, [190, 300]);
+  await tap(page, MODE.endless);
   await expectState(page, 'scene', 'play');
   await expectState(page, 'money', '20');
   await expectState(page, 'tickets', '');
