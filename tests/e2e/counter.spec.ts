@@ -115,7 +115,7 @@ test('die Rechnung nennt Fehler, die andere Backstufe und fehlende Schnitte', as
   await expectState(
     page,
     'bill',
-    '1 | 1 tomato fehlt, 1 cheese zu viel, 1 bacon falsch | Kross statt Klassisch | 2 statt 4 Stück | 0 $ | 2 $ kassieren',
+    '1 | 1 tomato fehlt, 1 cheese zu viel, 1 bacon falsch | Kross statt Klassisch | 2 statt 4 Stück | 0 $ | 0 $ kassieren',
   );
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('fehler.png') });
@@ -140,7 +140,7 @@ test('von zwei Pizzen kommt die ältere zuerst, danach die andere', async ({ pag
   await expectState(page, 'tickets', '1:happy');
 });
 
-test('wer wartet, wird ungeduldig und dann verärgert, das Trinkgeld sinkt', async ({
+test('wer zu lange wartet, zahlt weniger, und das steht auf der Rechnung', async ({
   page,
 }, info) => {
   test.slow();
@@ -153,10 +153,10 @@ test('wer wartet, wird ungeduldig und dann verärgert, das Trinkgeld sinkt', asy
   await expectState(page, 'bill', /\| \+3 \$ \| 13 \$ kassieren$/);
   await skip(page, 85);
   await expectState(page, 'tickets', '1:impatient');
-  await expectState(page, 'bill', /\| \+1 \$ \| 11 \$ kassieren$/);
+  await expectState(page, 'bill', /\| passt \| zu lang \| \+1 \$ \| 8 \$ kassieren$/);
   await skip(page, 45);
   await expectState(page, 'tickets', '1:angry');
-  await expectState(page, 'bill', /\| 0 \$ \| 10 \$ kassieren$/);
+  await expectState(page, 'bill', /\| zu lang \| \+1 \$ \| 8 \$ kassieren$/);
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('verärgert.png') });
   expect(await readState(page, 'waiting')).toBe('4');
@@ -250,8 +250,26 @@ test('mit Extra zahlt der Kunde 15 $, ein falsches und fehlende Schnitte stehen 
   await expectState(
     page,
     'bill',
-    '1 | passt | passt | Nicht geschnitten | 1 basil fehlt, 1 rocket falsch | +3 $ | 9 $ kassieren',
+    '1 | passt | passt | Nicht geschnitten | 1 basil fehlt, 1 rocket falsch | 0 $ | 3 $ kassieren',
   );
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('extra-falsch.png') });
+});
+
+test('auch wenn gar nichts passt, steht alles auf der Rechnung', async ({ page }, info) => {
+  test.slow();
+  await start(page, { order: SIX_PIECES_WITH_BASIL });
+  await accept(page);
+  await bake(page, ['tomato', 'cheese', 'bacon', 'cheese']);
+  await takeOut(page, 0, 'crisp');
+  await pack(page, { cuts: 2, garnishes: ['rocket'] });
+  await goTo(page, 'counter');
+  await skip(page, 90);
+  await expectState(
+    page,
+    'bill',
+    '1 | 1 tomato fehlt, 1 cheese zu viel, 1 bacon falsch | Kross statt Klassisch | 4 statt 6 Stück | 1 basil fehlt, 1 rocket falsch | zu lang | 0 $ | 0 $ kassieren',
+  );
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: info.outputPath('alles-falsch.png') });
 });

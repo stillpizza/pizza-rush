@@ -7,11 +7,27 @@ Beschreibt, wann Kunden an den Food Truck kommen, wie der Spieler Bestellungen a
 ## Requirements
 
 ### Requirement: Kunden stellen sich an
-Zu Spielbeginn SHALL ein Kunde am Tresen stehen, nach 10 Sekunden der nächste kommen und danach alle 18 bis 26 Sekunden einer. Neue Kunden SHALL sich links anstellen, höchstens vier zugleich.
+Zu Spielbeginn SHALL ein Kunde am Tresen stehen und nach 10 Sekunden der nächste kommen. Danach SHALL im Mittel alle 22 Sekunden einer kommen, mit jeder verkauften Pizza 0,15 Sekunden schneller, bis es nach 20 Pizzen 19 Sekunden sind. Jeder Abstand SHALL zufällig bis zu 4 Sekunden kürzer oder länger sein. Neue Kunden SHALL sich links anstellen, höchstens vier zugleich.
 
 #### Scenario: Die ersten Kunden
 - **WHEN** seit Spielbeginn 11 Sekunden vergangen sind und der Spieler nichts angenommen hat
 - **THEN** stehen links zwei Kunden
+
+#### Scenario: Anfangstempo
+- **WHEN** noch keine Pizza verkauft ist und gerade der zweite Kunde gekommen ist
+- **THEN** kommt der dritte 18 bis 26 Sekunden später
+
+#### Scenario: Das Tempo steigt
+- **WHEN** 10 Pizzen verkauft sind
+- **THEN** liegen zwischen zwei neuen Kunden 16,5 bis 24,5 Sekunden
+
+#### Scenario: Höchstes Tempo
+- **WHEN** 20 oder 40 Pizzen verkauft sind
+- **THEN** liegen zwischen zwei neuen Kunden 15 bis 23 Sekunden
+
+#### Scenario: Neues Spiel
+- **WHEN** nach einem Spiel mit 20 verkauften Pizzen ein neues beginnt
+- **THEN** kommen die Kunden wieder im Anfangstempo
 
 #### Scenario: Volle Schlange
 - **WHEN** links vier Kunden stehen und der nächste kommen würde
@@ -52,7 +68,7 @@ Das Feld „Bestellen“ SHALL Zutaten, Mengen, gewünschte Backstufe, Stücke u
 - **THEN** zeigt das Feld „Bestellen“ ein Rucolablatt und eine Flasche Knoblauchöl
 
 ### Requirement: Abkassieren
-Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und überzählige Zutaten, das Ergebnis bei Backen, Schnitt und Extra, das Trinkgeld und den ganzen Betrag zeigen. Erst wenn der Spieler auf den Knopf mit dem Betrag tippt, SHALL der Kunde zahlen.
+Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und überzählige Zutaten, das Ergebnis bei Backen, Schnitt und Extra, das Trinkgeld und den ganzen Betrag zeigen. Hat der Kunde zu lange gewartet, SHALL auch das dort stehen. Zahlt er kein Trinkgeld, SHALL das deutlich zu erkennen sein. Erst wenn der Spieler auf den Knopf mit dem Betrag tippt, SHALL der Kunde zahlen.
 
 #### Scenario: Alles richtig
 - **WHEN** kein Extra bestellt ist, alles genau passt und der Kunde 10 $ und 3 $ Trinkgeld zahlt
@@ -85,6 +101,18 @@ Das Feld „Abholen“ SHALL die Nummer der Bestellung, fehlende, falsche und ü
 #### Scenario: Ohne Extra
 - **WHEN** kein Extra bestellt ist und keines auf der Pizza liegt
 - **THEN** fehlt die Zeile „Extra“
+
+#### Scenario: Zu lange gewartet
+- **WHEN** auf einer Pizza mit 2 Tomaten und 1 Käse alles passt und ihr Kunde nach 100 Sekunden nicht mehr zufrieden ist
+- **THEN** steht bei der Wartezeit „zu lang“, beim Trinkgeld „+1 $“ und auf dem Knopf „8 $ kassieren“
+
+#### Scenario: Rechtzeitig
+- **WHEN** der Kunde beim Abkassieren noch zufrieden ist
+- **THEN** fehlt die Zeile „Wartezeit“
+
+#### Scenario: Kein Trinkgeld
+- **WHEN** die Pizza drei Fehler hat
+- **THEN** steht beim Trinkgeld „0 $“ in Rot
 
 ### Requirement: Geduld der Kunden
 Die Zufriedenheit eines Kunden SHALL ab seiner Ankunft gleichmäßig sinken, bis er bezahlt hat, und nach 180 Sekunden leer sein. Er SHALL zuerst zufrieden, nach 90 Sekunden ungeduldig und nach 135 Sekunden verärgert sein.

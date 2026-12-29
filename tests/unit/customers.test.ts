@@ -21,25 +21,60 @@ describe('Kunden stellen sich an', () => {
     expect(round.queue.waiting).toHaveLength(2);
   });
 
-  test('danach kommt alle 18 bis 26 Sekunden einer, solange Platz ist', () => {
+  /** Abstände zwischen Kunden, wenn schon so viele Pizzen verkauft sind. */
+  function gapsAfter(sold: number): number[] {
     const round = new Round(seeded());
+    round.sold = sold;
     run(round, 10_100, 50);
     const gaps: number[] = [];
     let gap = 0;
     let last = round.queue.waiting.at(-1)!.id;
-    for (let time = 0; time < 600_000; time += 50) {
+    for (let time = 0; time < 1_200_000; time += 50) {
       round.advance(50);
       gap += 50;
       const newest = round.queue.waiting.at(-1)!.id;
       if (newest === last) continue;
-      gaps.push(gap);
+      // Der erste Abstand begann schon vor der Messung.
+      if (last > 1) gaps.push(gap);
       gap = 0;
       last = newest;
       if (round.queue.waiting.length > 2) round.queue.serveFirst();
     }
-    expect(gaps.length).toBeGreaterThan(20);
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(17_900);
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(26_100);
+    return gaps;
+  }
+
+  test.each([
+    [0, 18_000, 26_000],
+    [10, 16_500, 24_500],
+    [20, 15_000, 23_000],
+    [40, 15_000, 23_000],
+  ])('nach %i verkauften Pizzen kommt alle %i bis %i ms einer', (sold, min, max) => {
+    const gaps = gapsAfter(sold);
+    expect(gaps.length).toBeGreaterThan(40);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(min - 50);
+    expect(Math.min(...gaps)).toBeLessThan(min + 1000);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(max + 50);
+    expect(Math.max(...gaps)).toBeGreaterThan(max - 1000);
+  });
+
+  test('ein Verkauf verkürzt den nächsten Abstand, ein neues Spiel beginnt wieder von vorn', () => {
+    const gapAfter = (sales: number) => {
+      const round = new Round(() => 0.5);
+      for (let i = 0; i < sales; i++) {
+        finish(round);
+        round.collect();
+      }
+      run(round, 10_050, 50);
+      let ms = 0;
+      while (round.queue.waiting.length < 3) {
+        round.advance(50);
+        ms += 50;
+      }
+      return ms;
+    };
+    const fresh = gapAfter(0);
+    expect(gapAfter(4)).toBeCloseTo(fresh - 600, -2);
+    expect(gapAfter(0)).toBe(fresh);
   });
 
   test('höchstens vier warten, und niemand geht weg', () => {

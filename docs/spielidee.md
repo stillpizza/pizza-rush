@@ -21,7 +21,8 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 - Neue Kunden stellen sich links an, höchstens vier. Wer bestellt hat, geht nach rechts, trägt seine Bestellnummer und wartet dort, bis er bezahlt hat.
 - Links nimmt man Bestellungen an, rechts übergibt man fertige Pizzen und kassiert. Beides geht unabhängig voneinander.
 - Höchstens vier Bestellungen sind gleichzeitig offen.
-- Jeder Kunde hat Geduld, ab dem Moment, in dem er sich anstellt. Erst ist er zufrieden, dann ungeduldig, dann verärgert. Gehen wird er nicht, aber das Trinkgeld sinkt.
+- Jeder Kunde hat Geduld, ab dem Moment, in dem er sich anstellt. Erst ist er zufrieden, dann ungeduldig, dann verärgert. Gehen wird er nicht, aber sobald er nicht mehr zufrieden ist, zählt das als Fehler.
+- Am Anfang kommt im Mittel alle 22 Sekunden ein Kunde. Mit jeder verkauften Pizza geht es ein wenig schneller, bis zu 19 Sekunden nach 20 Pizzen. Auch dann sollen geübte Spieler noch alle zufrieden bedienen können, aber ohne Ruhepausen.
 
 ## Zubereiten
 
@@ -64,16 +65,16 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 ## Bestellung
 
 - Der Kunde nennt zwei oder drei Zutaten, meistens mit einer der beiden Käsesorten, ihre Mengen, die gewünschte Backstufe und die Zahl der Stücke. Von zehn Kunden wünschen etwa drei kein Extra, vier eins und drei zwei.
-- Fehlende, falsche und überzählige Zutaten, fehlende und falsche Extras und fehlende Schnitte sind Fehler. Die Pizza wird trotzdem verkauft, aber jeder Fehler senkt den Preis. Die Rechnung nennt ihn.
+- Fehlende, falsche und überzählige Zutaten, fehlende und falsche Extras, falsche oder fehlende Schnitte, eine falsche Backstufe und zu langes Warten sind Fehler. Die Pizza wird trotzdem verkauft, aber jeder Fehler senkt den Preis. Die Rechnung nennt ihn.
 - Verbrennt die Pizza, bleibt die Bestellung offen.
 
 ## Geld
 
-Startwerte für die erste spielbare Fassung. Ein Balancing über alle Schritte folgt später.
+Sorgfalt soll sich lohnen, und wer schludert, soll pleitegehen.
 
 - Das Konto beginnt mit 20 $. Ein Boden kostet 2 $, jede Zutat und jedes Extra auf der Pizza 1 $.
-- Eine verkaufte Pizza bringt 4 $ plus 2 $ je bestellter Portion und 2 $ je bestelltem Extra. Jeder Fehler senkt den Preis um 2 $, aber nie unter 0 $. Fehlende Schnitte zählen zusammen als ein Fehler.
-- Für die gewünschte Backstufe gibt ein zufriedener Kunde 3 $ Trinkgeld, ein ungeduldiger 1 $ und ein verärgerter keins.
+- Eine verkaufte Pizza bringt 4 $ plus 2 $ je bestellter Portion und 2 $ je bestelltem Extra. Jeder Fehler senkt den Preis um 3 $, aber nie unter 0 $. Fehlende Schnitte zählen zusammen als ein Fehler.
+- Für eine perfekte Pizza ohne Fehler gibt es 3 $ Trinkgeld, mit ein oder zwei Fehlern 1 $, darüber keins. Auf der Rechnung steht das immer, damit der Spieler sieht, was ihm entgangen ist.
 - Reicht das Geld für keinen neuen Boden und ist keine Pizza mehr in Arbeit oder zum Abholen bereit, ist das Spiel vorbei.
 
 ## Ziel einer Pizza
@@ -95,4 +96,4 @@ Kunden (NPCs) geben Bestellungen auf. Eine gute Pizza hat
 
 ## Offen
 
-- Wie wird es schwerer: Tempo, mehr Zutaten je Pizza, mehr Schimmel, mehr Bestellungen?
+- Wie wird es über das steigende Tempo hinaus schwerer: Level, mehr Zutaten je Pizza, mehr Schimmel?
