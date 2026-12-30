@@ -21,11 +21,11 @@ Die Karte SHALL eine Straße mit den sieben Tagen 1.1 bis 1.7 zeigen, alle ohne 
 Tag 1.1 SHALL immer offen sein, jeder weitere, sobald der Tag davor mindestens einen Stern hat. Offene Tage SHALL sich beliebig oft spielen lassen.
 
 #### Scenario: Ein Stern genügt
-- **WHEN** der Spieler 1.1 mit 10 $ Gewinn beendet und zur Karte geht
+- **WHEN** der Spieler 1.1 mit 8 $ Gewinn beendet und zur Karte geht
 - **THEN** hat 1.1 einen Stern, und 1.2 pulsiert
 
 #### Scenario: Nicht geschafft
-- **WHEN** der Spieler 1.1 mit 9 $ Gewinn beendet und zur Karte geht
+- **WHEN** der Spieler 1.1 mit 7 $ Gewinn beendet und zur Karte geht
 - **THEN** hat 1.1 keinen Stern und pulsiert, und 1.2 ist grau
 
 #### Scenario: Noch zu
@@ -87,3 +87,18 @@ Oben links SHALL ein Pfeil zur Startseite zurückführen.
 #### Scenario: Zur Startseite
 - **WHEN** der Spieler den Pfeil antippt
 - **THEN** ist der Startbildschirm mit „Story“ und „Endloses Spiel“ zu sehen
+
+### Requirement: Tageskarte zeigt Neues
+Jede Tageskarte SHALL unter „Neu“ zeigen, was an keinem Tag davor vorkam: jede neue Zutat und jedes neue Extra mit Bild und Namen, und an den Tagen 1.1 bis 1.4 die neue Mechanik in einem kurzen Satz.
+
+#### Scenario: Dienstag
+- **WHEN** der Spieler 1.2 antippt
+- **THEN** stehen unter „Neu“ der Satz „Zutaten selbst schneiden“ und Zwiebel, Paprika und Speck mit Bild
+
+#### Scenario: Sonntag
+- **WHEN** der Spieler 1.7 antippt
+- **THEN** steht unter „Neu“ nur Mozzarella mit Bild
+
+#### Scenario: Geschaffter Tag
+- **WHEN** 1.3 schon zwei Sterne hat und der Spieler ihn antippt
+- **THEN** stehen dort „Bisher 2 Sterne“ und unter „Neu“ Basilikum, Rucola und Parmesan

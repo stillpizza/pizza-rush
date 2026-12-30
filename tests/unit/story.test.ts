@@ -7,10 +7,10 @@ const openDays = (progress: Progress) =>
   DAYS.filter((day) => progress.isOpen(day)).map(({ id }) => id);
 
 test('von Montag bis Sonntag wachsen Kundenzahl und Ziele', () => {
-  expect(DAYS.map(({ customers }) => customers)).toEqual([5, 6, 6, 7, 8, 8, 10]);
+  expect(DAYS.map(({ customers }) => customers)).toEqual([4, 5, 6, 7, 8, 8, 10]);
   expect(DAYS.map(({ customers }) => goalsFor(customers))).toEqual([
+    [8, 14, 20],
     [10, 18, 25],
-    [12, 21, 30],
     [12, 21, 30],
     [14, 25, 35],
     [16, 28, 40],

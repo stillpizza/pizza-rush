@@ -119,7 +119,10 @@ export class PrepView {
     this.seam.setX(WIDTH + 6 - (WIDTH + 12) * bench.position);
     const { look, text } = BUTTON[round.bakeState];
     this.bakeButton.show(look, t(text));
-    this.moreButton.show(round.short ? 'yellow' : 'light', t('prep.more'));
+    // Bleiben die Schalen von selbst voll, ist der Knopf nicht da.
+    if (!round.stock.endless) {
+      this.moreButton.show(round.short ? 'yellow' : 'light', t('prep.more'));
+    }
     bowls.update(WIDTH + tools.x);
     work.update();
   }

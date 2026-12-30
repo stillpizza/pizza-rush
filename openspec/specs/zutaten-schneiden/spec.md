@@ -7,7 +7,7 @@ Beschreibt, wie der Spieler Zutaten auf Vorrat schneidet: wie er auf diese Seite
 ## Requirements
 
 ### Requirement: Eigene Seite zum Schneiden
-Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zubereiten aus erreicht: über „Mehr Zutaten“ oder einen Tipp auf eine leere Schale. Dort SHALL er nur Bestellzettel, fliegende Zutaten und den Knopf „Fertig“ sehen. „Fertig“ SHALL zum Zubereiten zurückführen.
+Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zubereiten aus erreicht: über „Mehr Zutaten“ oder einen Tipp auf eine leere Schale. Dort SHALL er nur Bestellzettel, fliegende Zutaten und den Knopf „Fertig“ sehen. „Fertig“ SHALL zum Zubereiten zurückführen. Am Tag 1.1 SHALL es die Seite nicht geben.
 
 #### Scenario: Mehr Zutaten
 - **WHEN** der Spieler beim Zubereiten „Mehr Zutaten“ antippt
@@ -46,10 +46,10 @@ Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zube
 - **THEN** ist die Tomate getroffen, und er schneidet weiter
 
 ### Requirement: Vorrat in Schalen
-Von Tomate, Käse, Pilz, Speck, Salami, Paprika, Zwiebel, Brokkoli, Mais, Oliven, Aubergine und Mozzarella SHALL es je einen Vorrat von 0 bis 8 Portionen geben. Beim Belegen SHALL die Schale ihn als Zahl und als Bild zeigen, beim Schneiden SHALL er kurz an der getroffenen Zutat stehen. Jedes Spiel SHALL mit 3 Portionen je Zutat beginnen.
+Von Tomate, Käse, Pilz, Speck, Salami, Paprika, Zwiebel, Brokkoli, Mais, Oliven, Aubergine und Mozzarella SHALL es je einen Vorrat von 0 bis 8 Portionen geben. Beim Belegen SHALL die Schale ihn als Zahl und als Bild zeigen, beim Schneiden SHALL er kurz an der getroffenen Zutat stehen. Das endlose Spiel SHALL mit 3 Portionen je Zutat beginnen, ein Arbeitstag mit dem Vorrat des Tages.
 
 #### Scenario: Spielbeginn
-- **WHEN** ein Spiel beginnt und der Spieler die erste Pizza belegt
+- **WHEN** ein endloses Spiel beginnt und der Spieler die erste Pizza belegt
 - **THEN** enthält jede der vier Schalen anfangs 3 Portionen
 
 #### Scenario: Volle Schale
@@ -57,7 +57,7 @@ Von Tomate, Käse, Pilz, Speck, Salami, Paprika, Zwiebel, Brokkoli, Mais, Oliven
 - **THEN** steht an ihr kurz „Voll 8/8“, und es bleiben 8
 
 #### Scenario: Alles voll
-- **WHEN** von allen zwölf Zutaten 8 Portionen vorrätig sind
+- **WHEN** von allen Zutaten, die es gibt, 8 Portionen vorrätig sind
 - **THEN** steht „Alles voll!“ im Bild, und nichts Neues fliegt hoch
 
 #### Scenario: Vorrat bleibt
@@ -69,7 +69,7 @@ Von Tomate, Käse, Pilz, Speck, Salami, Paprika, Zwiebel, Brokkoli, Mais, Oliven
 - **THEN** steht an ihr kurz „5/8“
 
 ### Requirement: Zutaten fliegen in Bögen
-Beim Schneiden SHALL das Spiel alle 1 bis 1,3 Sekunden zwei oder drei zufällige Zutaten von unten hochwerfen, und zwar nur solche, deren Vorrat noch nicht voll ist. Fehlt für die offenen Bestellungen etwas, SHALL mindestens etwa jede zweite davon sein. Sie SHALL in einem Bogen über die freie Fläche fliegen und nach 2 bis 3 Sekunden wieder unten verschwinden.
+Beim Schneiden SHALL das Spiel alle 1 bis 1,3 Sekunden zwei oder drei zufällige Zutaten von unten hochwerfen, und zwar nur solche, die es schon gibt und deren Vorrat noch nicht voll ist. Fehlt für die offenen Bestellungen etwas, SHALL mindestens etwa jede zweite davon sein. Sie SHALL in einem Bogen über die freie Fläche fliegen und nach 2 bis 3 Sekunden wieder unten verschwinden.
 
 #### Scenario: Gleiches Tempo auf jedem Gerät
 - **WHEN** das Spiel auf einem Gerät mit 60 Hz und auf einem mit 120 Hz läuft
@@ -131,7 +131,7 @@ Wischt der Spieler mit Finger oder gedrückter Maustaste durch eine fliegende Zu
 - **THEN** fliegt sie weiter
 
 ### Requirement: Schimmel vermeiden
-Zwischen den Zutaten SHALL gelegentlich Schimmel fliegen, frühestens nach 13 und spätestens nach 20 Zutaten. Trifft der Spieler ihn, SHALL der Vorrat jeder der zwölf Zutaten um eine Portion sinken.
+Zwischen den Zutaten SHALL gelegentlich Schimmel fliegen, frühestens nach 13 und spätestens nach 20 Zutaten. Trifft der Spieler ihn, SHALL der Vorrat jeder Zutat, die es schon gibt, um eine Portion sinken.
 
 #### Scenario: Schimmel getroffen
 - **WHEN** 3 Pilze, 4 Tomaten, kein Käse, 8 Speckstreifen und je 4 Portionen der übrigen Zutaten vorrätig sind und der Spieler durch Schimmel wischt oder ihn doppelt antippt

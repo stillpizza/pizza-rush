@@ -7,10 +7,10 @@ Beschreibt, wann Kunden an den Food Truck kommen, wie der Spieler Bestellungen a
 ## Requirements
 
 ### Requirement: Kunden stellen sich an
-Zu Spielbeginn SHALL ein Kunde am Tresen stehen und nach 10 Sekunden der nächste kommen. Danach SHALL im Mittel alle 22 Sekunden einer kommen, mit jeder verkauften Pizza 0,15 Sekunden schneller, bis es nach 20 Pizzen 19 Sekunden sind. Jeder Abstand SHALL zufällig bis zu 4 Sekunden kürzer oder länger sein. Neue Kunden SHALL sich links anstellen, höchstens vier zugleich. Am Arbeitstag ist ihre Zahl begrenzt.
+Zu Beginn SHALL ein Kunde am Tresen stehen und nach 10 Sekunden der nächste kommen. Danach SHALL im Mittel alle 22 Sekunden einer kommen, mit jeder verkauften Pizza 0,15 Sekunden schneller, bis es nach 20 Pizzen 19 Sekunden sind. Jeder Abstand SHALL zufällig bis zu 4 Sekunden kürzer oder länger sein. Neue Kunden SHALL sich links anstellen, höchstens vier zugleich. Am Arbeitstag gelten Zahl und Abstände des Tages.
 
 #### Scenario: Die ersten Kunden
-- **WHEN** seit Spielbeginn 11 Sekunden vergangen sind und der Spieler nichts angenommen hat
+- **WHEN** seit Beginn des endlosen Spiels 11 Sekunden vergangen sind und der Spieler nichts angenommen hat
 - **THEN** stehen links zwei Kunden
 
 #### Scenario: Anfangstempo

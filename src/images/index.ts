@@ -50,7 +50,7 @@ export type ImageName =
   | 'nav'
   | 'needle'
   | 'oven'
-  | `panel${'' | '-tall'}`
+  | `panel${'' | '-day' | '-tall'}`
   | 'pause'
   | 'plate'
   | 'pot'

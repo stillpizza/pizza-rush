@@ -1,6 +1,6 @@
 # Spielidee
 
-Stand: 29.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klären wir Feature für Feature.
+Stand: 30.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klären wir Feature für Feature.
 
 ## Spielkern
 
@@ -13,13 +13,31 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 ## Story und endloses Spiel
 
 - Auf dem Startbildschirm wählt der Spieler „Story“ oder „Endloses Spiel“. Das endlose Spiel hört erst mit der Pleite auf.
-- „Story“ öffnet eine Straßenkarte von Brooklyn mit den sieben Tagen aus Woche 1, von 1.1 am Montag bis 1.7 am Sonntag. Ein Tipp auf einen Tag zeigt Ort, Kundenzahl und die Ziele für die Sterne, dann fährt der Food Truck hin.
+- „Story“ öffnet eine Straßenkarte von Brooklyn mit den sieben Tagen aus Woche 1, von 1.1 am Montag bis 1.7 am Sonntag. Ein Tipp auf einen Tag zeigt Ort, Kundenzahl, die Ziele für die Sterne und unter „Neu“, was dort zum ersten Mal vorkommt. Dann fährt der Food Truck hin.
 - Schon ein Stern öffnet den nächsten Tag. Geschaffte Tage lassen sich wiederholen, es zählt immer das beste Ergebnis. Der Fortschritt bleibt auf dem Gerät gespeichert.
-- Jeder Arbeitstag beginnt mit 20 $. Es kommen 5, 6, 6, 7, 8, 8 und am Sonntag 10 Kunden. Er endet, wenn alle bezahlt haben oder verpasst sind, oder mit der Pleite. Wie viele noch kommen, steht nirgends.
+- Jeder Arbeitstag beginnt mit 20 $. Er endet, wenn alle bezahlt haben oder verpasst sind, oder mit der Pleite. Wie viele noch kommen, steht nirgends.
 - Ist die Schlange voll, geht der nächste Kunde gleich weiter. Er ist verpasst und zählt wie eine nicht erfüllte Bestellung.
 - Sterne gibt es nur nach dem Gewinn des Tages: 2 $ je Kunde bringen einen, 3,50 $ zwei und 5 $ drei, bei 8 Kunden also 16, 28 und 40 $. Darunter ist der Tag nicht geschafft. Fehler und Wartezeiten senken den Gewinn schon, ein zweites Maß braucht es nicht.
 - Der Tagesabschluss zeigt nur Summen: Bestellungen, verbrannte Pizzen, Einnahmen, Ausgaben und Gewinn. Einzelne Belege kommen später als „Details“ dazu.
-- Geplant ist, dass Woche 1 Zutaten und Extras nach und nach einführt. Danach kommt Woche 2 in Manhattan und wird schwerer.
+- Danach kommt Woche 2 in Manhattan und wird schwerer.
+
+## Woche 1
+
+Nur neue Zutaten je Tag wären zu wenig. Jeder Tag bringt etwas Neues, fühlt sich anders an und ist etwas schwerer als der davor. Der Montag ist für alle, die zum ersten Mal spielen. Das endlose Spiel hat alles von Anfang an.
+
+| Tag | Kunden | Neu | Besonders |
+| --- | --- | --- | --- |
+| Mo, Deli | 4 | Grundablauf mit Tomate, Käse, Salami und Pilz | Kunden kommen einzeln, alle wünschen klassisch und 4 Stücke, die Schalen bleiben voll |
+| Di, Waschsalon | 5 | Zutaten schneiden, 4, 6 oder 8 Stücke, Zwiebel, Paprika, Speck | Der Vorrat ist knapp, das Neue fehlt ganz |
+| Mi, Skatepark | 6 | Extras: Basilikum, Rucola, Parmesan | 8 von 10 bestellen ohne Fleisch |
+| Do, Feuerwache | 7 | Bräunung nach Wunsch, Mais, Oliven | Gäste kommen zu zweit, 6 von 10 wollen es kross |
+| Fr, Plattenladen | 8 | Öle und Gewürze | Alle 22 Sekunden ein Kunde |
+| Sa, Flohmarkt | 8 | Brokkoli, Aubergine | Alle 20 Sekunden ein Kunde |
+| So, Brücke | 10 | Mozzarella | Zweimal Stoßzeit mit drei Kunden auf einmal |
+
+- Der erste Kunde ab Dienstag bestellt gleich etwas Neues.
+- Das Tempo steht für jeden Tag fest und steigt nicht mit den verkauften Pizzen.
+- Geplant sind dazu eilige Kunden am Freitag, eine Großbestellung am Samstag und eine Restaurantkritik am Sonntag.
 
 ## Stationen
 
@@ -33,7 +51,7 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 - Links nimmt man Bestellungen an, rechts übergibt man fertige Pizzen und kassiert. Beides geht unabhängig voneinander.
 - Höchstens vier Bestellungen sind gleichzeitig offen.
 - Jeder Kunde hat Geduld, ab dem Moment, in dem er sich anstellt. Erst ist er zufrieden, dann ungeduldig, dann verärgert. Gehen wird er nicht, aber sobald er nicht mehr zufrieden ist, zählt das als Fehler.
-- Am Anfang kommt im Mittel alle 22 Sekunden ein Kunde. Mit jeder verkauften Pizza geht es ein wenig schneller, bis zu 19 Sekunden nach 20 Pizzen. Auch dann sollen geübte Spieler noch alle zufrieden bedienen können, aber ohne Ruhepausen.
+- Im endlosen Spiel kommt am Anfang im Mittel alle 22 Sekunden ein Kunde. Mit jeder verkauften Pizza geht es ein wenig schneller, bis zu 19 Sekunden nach 20 Pizzen. Auch dann sollen geübte Spieler noch alle zufrieden bedienen können, aber ohne Ruhepausen.
 
 ## Zubereiten
 
@@ -50,7 +68,7 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 ## Zutaten schneiden
 
 - „Mehr Zutaten“ oder ein Tipp auf eine leere Schale öffnet eine eigene Seite, „Fertig“ führt zurück. Hier ist fast das ganze Bild zum Wischen frei.
-- Von jeder Zutat passen 8 Portionen in den Vorrat, ein Spiel beginnt mit 3. Ein Treffer bringt eine Portion, ab der zweiten Zutat im selben Zug zwei. Der neue Stand steht kurz am Treffer.
+- Von jeder Zutat passen 8 Portionen in den Vorrat, das endlose Spiel beginnt mit 3. Ein Treffer bringt eine Portion, ab der zweiten Zutat im selben Zug zwei. Der neue Stand steht kurz am Treffer.
 - Es fliegt nur, was noch in den Vorrat passt, und was den offenen Bestellungen fehlt, öfter.
 - Die Zettel oben zeigen, was den offenen Bestellungen noch fehlt, grün, sobald der Vorrat reicht.
 - Schneiden kostet nichts außer Zeit: Kunden warten, und Pizzen backen weiter. Ist eine genau richtig, leuchtet eine Flamme an „Fertig“. Backt sie zu lange, wird der Knopf rot.
@@ -67,7 +85,7 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 
 - Die gebackene Pizza liegt groß von oben da, belegt wie im Ofen. Kommen mehrere aus dem Ofen, ist die erste zuerst dran.
 - Markierungen am Rand zeigen, wo die Schnitte für 4, 6 oder 8 Stücke liegen. Ein Wisch quer durch die Mitte schneidet und rastet an der nächsten Markierung ein. Ein Doppeltipp setzt den nächsten Schnitt.
-- Es gibt sieben Extras: Basilikum, Rucola, Parmesan, Chiliöl, Knoblauchöl, Chiliflocken und Oregano. Zu jeder Pizza stehen drei bereit, darunter alle bestellten.
+- Es gibt sieben Extras: Basilikum, Rucola, Parmesan, Chiliöl, Knoblauchöl, Chiliflocken und Oregano, am Arbeitstag erst ab Mittwoch. Zu jeder Pizza stehen drei bereit, darunter alle bestellten.
 - Alle Extras gehen mit demselben Handgriff: nehmen und über die Pizza ziehen. Sie landen dort, wo der Finger entlangfährt, und wer still hält, streut weiter. Ein Balken am Schild zeigt, wie viel der Portion schon drauf ist. Absetzen und weitermachen geht jederzeit. Nach einem Doppeltipp verteilt sich der Rest von selbst.
 - Erst eine ganze Portion zählt und kostet. Was angefangen ist, bleibt auf der Pizza zu sehen, zählt aber nicht.
 - „Einpacken“ geht jederzeit, auch wenn noch etwas fehlt. Dann steht der Karton am Tresen.
@@ -115,4 +133,4 @@ Kunden (NPCs) geben Bestellungen auf. Eine gute Pizza hat
 
 ## Offen
 
-- Wie wird es über das steigende Tempo hinaus schwerer: mehr Kunden am Tag, Stoßzeiten, mehr Zutaten je Pizza, mehr Schimmel?
+- Wie wird Woche 2 schwerer: mehr Zutaten je Pizza, mehr Schimmel, etwas ganz anderes?

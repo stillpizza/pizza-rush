@@ -3,10 +3,12 @@ import type { Cue } from '../../src/core/cues';
 import { profitOf, starsFor } from '../../src/core/day';
 import type { Stage } from '../../src/core/oven';
 import { Round } from '../../src/core/round';
+import { DAYS, type Day } from '../../src/core/story';
 import { addToppings, bakeNext, rollOut, run, seeded } from './helpers';
 
-const CUSTOMERS = 8;
-const newDay = (onCue?: (cue: Cue) => void) => new Round(seeded(), onCue, CUSTOMERS);
+const [MONDAY, , , , FRIDAY] = DAYS;
+const CUSTOMERS = FRIDAY.customers;
+const newDay = (onCue?: (cue: Cue) => void, day: Day = FRIDAY) => new Round(seeded(), onCue, day);
 
 /** Bezahlt und belegt die Pizza für die nächste Bestellung und backt sie bis zu dieser Stufe. */
 function bake(round: Round, stageOff = 0) {
@@ -79,9 +81,17 @@ describe('Arbeitstag', () => {
     expect(starsFor(40, CUSTOMERS)).toBe(3);
   });
 
-  test('nach dem achten Kunden kommt niemand mehr', () => {
-    const round = newDay();
-    for (let i = 0; i < 7; i++) serve(round);
+  test.each(DAYS)('$id lässt sich ohne Fehler spielen und bringt drei Sterne', (day) => {
+    const round = newDay(undefined, day);
+    while (!round.over) serve(round);
+    expect(round.summary).toMatchObject({ perfect: day.customers, flawed: 0, missed: 0 });
+    expect(profitOf(round.summary)).toBe(6 * day.customers);
+    expect(starsFor(6 * day.customers, day.customers)).toBe(3);
+  });
+
+  test('nach dem letzten Kunden am Montag kommt niemand mehr', () => {
+    const round = newDay(undefined, MONDAY);
+    for (let i = 0; i < 3; i++) serve(round);
     while (round.queue.waiting.length === 0) round.advance(50);
     round.accept();
     run(round, 60_000, 50);
@@ -119,9 +129,9 @@ describe('Arbeitstag', () => {
 });
 
 describe('Kunden verpassen', () => {
-  test('wer drei Minuten nichts annimmt, verpasst vier von acht', () => {
+  test('wer vier Minuten nichts annimmt, verpasst vier von acht', () => {
     const round = newDay();
-    run(round, 180_000, 50);
+    run(round, 240_000, 50);
     expect(round.queue.waiting).toHaveLength(4);
     expect(round.queue.missed).toBe(4);
     run(round, 120_000, 50);
