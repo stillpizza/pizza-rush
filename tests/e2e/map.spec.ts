@@ -29,8 +29,8 @@ test('die Karte beginnt mit 1.1, geschlossene Tage öffnen keine Tageskarte', as
   page,
 }, info) => {
   await openGame(page);
-  // Unter „Story“ liegt auf der Karte Tag 1.1.
-  const [x, y] = await at(page, MODE.story);
+  // Unter „Neues Spiel starten“ liegt auf der Karte Tag 1.1.
+  const [x, y] = await at(page, MODE.new);
   await page.mouse.dblclick(x, y);
   await expectState(page, 'scene', 'map');
   await page.waitForTimeout(SETTLE_MS);

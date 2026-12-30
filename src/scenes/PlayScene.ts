@@ -3,7 +3,9 @@ import type { OnCue } from '../core/cues';
 import { profitOf, starsFor } from '../core/day';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { positionOf, type Point } from '../core/flight';
+import { forgottenOn, hintInSight, type Hint } from '../core/hints';
 import { INGREDIENTS } from '../core/ingredients';
+import type { Order } from '../core/order';
 import { signalOf, stageOf, type Signal } from '../core/oven';
 import { ENDLESS } from '../core/plan';
 import { Round } from '../core/round';
@@ -13,12 +15,13 @@ import { paintAhead } from '../images';
 import { music } from '../music';
 import { toField, useSharpCamera } from '../screen';
 import { speaker } from '../sound';
-import { recordDay } from '../story';
+import { markSeen, progress, recordDay } from '../story';
 import { CounterView } from './CounterView';
 import { CutView } from './CutView';
 import { DayEnd } from './DayEnd';
 import { FinishView, type SwitchTap } from './FinishView';
 import { showGameOver } from './gameOver';
+import { HintCard } from './HintCard';
 import { OvenView } from './OvenView';
 import { DOUGH, painter, SAUCED } from './PizzaPicture';
 import { PauseMenu } from './PauseMenu';
@@ -65,6 +68,7 @@ export class PlayScene extends Scene {
   private tickets!: TicketBar;
   private details!: TicketDetails;
   private pause!: PauseMenu;
+  private hints!: HintCard;
   private taps!: Taps;
   /** Der letzte Tipp auf „Fertig“ beim Schneiden, „Abkassieren“ oder „Weiter“. Dort liegt danach etwas anderes. */
   private switchTap: SwitchTap | null = null;
@@ -98,7 +102,16 @@ export class PlayScene extends Scene {
     });
     this.cut = new CutView(this, this.round);
     this.oven = new OvenView(this, this.round);
-    this.finish = new FinishView(this, this.round, (tap) => this.switchTo('counter', tap));
+    this.finish = new FinishView(
+      this,
+      this.round,
+      (tap) => this.switchTo('counter', tap),
+      (pizza) => {
+        const hint = day && forgottenOn(pizza, progress.seen);
+        if (hint) this.explain(hint, pizza.ticket.customer.order);
+        return hint !== null;
+      },
+    );
     this.views = {
       counter: this.counter,
       prep: this.prep,
@@ -117,6 +130,7 @@ export class PlayScene extends Scene {
       },
       day !== null,
     );
+    this.hints = new HintCard(this, (hint, tap) => this.hintRead(hint, tap));
     this.goTo('counter');
     this.listen();
     music.start();
@@ -136,6 +150,8 @@ export class PlayScene extends Scene {
     painter.advance();
     paintAhead(this, PAINTING_MS);
     if (this.round.over && this.overSince === null) this.end();
+    const hint = this.day && !this.round.over && hintInSight(this.round, this.day, progress.seen);
+    if (hint) this.explain(hint, null);
     this.report();
   }
 
@@ -193,17 +209,35 @@ export class PlayScene extends Scene {
 
   /** Die ganze Szene hält an, auch Meldungen und Bewegungen. Gezeichnet wird sie weiter. */
   private pauseGame(): void {
-    if (this.pause.page || this.round.over) return;
+    if (this.pause.page || this.hints.hint || this.round.over) return;
     this.releaseAll();
     this.pause.open();
     this.scene.pause();
   }
 
   private resumeGame(tap: SwitchTap | null): void {
-    this.switchTap = tap;
-    // Ein zweiter Finger auf einem anderen Knopf des Menüs zählt nicht mehr.
-    this.taps.releaseAll();
     this.pause.close();
+    this.goOn(tap);
+  }
+
+  /** Erklärt etwas beim ersten Mal. Auch dabei steht alles still. */
+  private explain(hint: Hint, order: Order | null): void {
+    this.releaseAll();
+    this.details.close();
+    this.hints.show(hint, order);
+    this.scene.pause();
+  }
+
+  private hintRead(hint: Hint, tap: SwitchTap | null): void {
+    markSeen(hint);
+    if (hint === 'extras') this.finish.blinkExtras();
+    this.goOn(tap);
+  }
+
+  private goOn(tap: SwitchTap | null): void {
+    this.switchTap = tap;
+    // Ein zweiter Finger auf einem anderen Knopf zählt nicht mehr.
+    this.taps.releaseAll();
     this.scene.resume();
   }
 
@@ -279,6 +313,7 @@ export class PlayScene extends Scene {
         .join(' '),
       extras: board.current?.extras.join(' ') ?? '',
       strewn: finish.shares,
+      blinks: finish.blinks,
       look: round.station === 'counter' ? '' : this[round.station].look,
       pack: finish.button,
       marks: finish.marksVisible,
@@ -292,9 +327,9 @@ export class PlayScene extends Scene {
   }
 
   private press(event: PointerEvent, point: Point): void {
-    if (this.pause.page) {
+    if (this.pause.page || this.hints.hint) {
       const tap = { point, time: event.timeStamp };
-      const act = this.pause.tapAt(point, event.timeStamp);
+      const act = (this.pause.page ? this.pause : this.hints).tapAt(point, event.timeStamp);
       if (act) this.taps.press(event, point, () => act(tap));
       return;
     }
@@ -397,6 +432,10 @@ export class PlayScene extends Scene {
   private key({ code, timeStamp }: KeyboardEvent): void {
     if (this.round.over) {
       if (code === 'Space' && !this.day) this.restart();
+      return;
+    }
+    if (this.hints.hint) {
+      if (code === 'Space') this.hints.confirm(timeStamp);
       return;
     }
     if (this.pause.page) {

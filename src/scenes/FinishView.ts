@@ -121,6 +121,8 @@ export class FinishView {
     private readonly round: Round,
     /** Wechselt zum Tresen. Ohne Tipp war es die Leertaste. */
     private readonly toCounter: (tap: SwitchTap | null) => void,
+    /** Erklärt beim ersten Mal, was ganz fehlt. Dann ist noch nichts eingepackt. */
+    private readonly remind: (pizza: BakedPizza) => boolean,
   ) {
     this.layer = scene.add.layer();
     this.own = onLayer(this.layer);
@@ -234,9 +236,22 @@ export class FinishView {
     if (time - this.packedAt > COLLECT_LOCK_MS) this.toCounter(tap);
   }
 
+  /** Lässt die bestellten Extras kurz blinken. */
+  blinkExtras(): void {
+    const order = this.round.board.current?.ticket.customer.order;
+    if (order) this.shelf.blink(order.garnishes);
+  }
+
+  /** Welche Extras gerade blinken, für Browser-Tests. */
+  get blinks(): string {
+    return this.shelf.blinks;
+  }
+
   /** Bringt die Pizza im Karton zum Tresen, egal was noch fehlt. */
   private pack(time: number): void {
     const { scene, pizza } = this;
+    const { current } = this.round.board;
+    if (current && this.remind(current)) return;
     if (!this.round.pack()) return;
     this.packedAt = time;
     // Was ein anderer Finger noch hält, war für diese Pizza gedacht und nicht für die nächste.
@@ -267,7 +282,7 @@ export class FinishView {
   update(ms: number): void {
     const { current } = this.round.board;
     if (current) this.show(current);
-    this.shelf.update(current, (kind) => this.strewer.isAway(kind));
+    this.shelf.update(ms, current, (kind) => this.strewer.isAway(kind));
     this.strewer.update(ms);
     this.nothing.setVisible(!current);
     this.updateButton();

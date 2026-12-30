@@ -5,9 +5,11 @@ import type { Point } from '../core/flight';
 import { addImage, loadImages } from '../images';
 import { music } from '../music';
 import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
+import { catchUp, progress, startNewGame } from '../story';
 import { t } from '../texts';
 import type { SwitchTap } from './FinishView';
-import { addText, Button, loadFonts, TEXT, TITLE_FONT } from './look';
+import { addText, Button, loadFonts, TEXT, TITLE_FONT, type ButtonLook } from './look';
+import { Panel } from './Panel';
 import { prepareGame } from './PizzaPicture';
 import type { PlayData } from './PlayScene';
 import { createSoundSwitches } from './soundSwitches';
@@ -18,12 +20,27 @@ const OPEN_HINT_DELAY_MS = 300;
 /** So lange darf dieser Bildschirm je Bild an den Bildern des Spiels malen. */
 const PAINTING_MS = 10;
 
-const MODES = [
-  { mode: 'story', x: 104 },
-  { mode: 'endless', x: 290 },
-] as const;
-type Mode = (typeof MODES)[number]['mode'];
-const MODE_Y = 555;
+type Mode = 'continue' | 'new' | 'endless';
+interface ModeButton {
+  readonly mode: Mode;
+  readonly look: ButtonLook;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+}
+const HALF = { y: 555, width: 176 };
+const FIRST_TIME: readonly ModeButton[] = [
+  { mode: 'new', look: 'green', x: 104, ...HALF },
+  { mode: 'endless', look: 'green', x: 290, ...HALF },
+];
+/** Mit Fortschritt sticht hervor, was die meisten wollen. */
+const WITH_PROGRESS: readonly ModeButton[] = [
+  { mode: 'continue', look: 'green', x: WIDTH / 2, y: 497, width: 362 },
+  { mode: 'new', look: 'light', x: 104, ...HALF },
+  { mode: 'endless', look: 'light', x: 290, ...HALF },
+];
+/** Die Rückfrage vor einem neuen Spiel. */
+const QUESTION = { dim: 0.72, text: 284, size: 18, yes: 358, no: 428 };
 /** Mit ihrem Rand so breit wie die Knöpfe darüber. */
 const SWITCHES = { y: 613, width: 168, gap: 18, size: 18 };
 
@@ -32,6 +49,7 @@ export class StartScene extends Scene {
   private hint!: GameObjects.Text;
   private opened = false;
   private modes: { mode: Mode; button: Button }[] = [];
+  private question: Panel<() => void> | null = null;
   private switched: (point: Point) => boolean = () => false;
 
   constructor() {
@@ -50,6 +68,7 @@ export class StartScene extends Scene {
     const readyAt = this.opened ? performance.now() + DOUBLE_TAP_MS : 0;
     this.opened = false;
     this.modes = [];
+    this.question = null;
     this.switched = () => false;
     useSharpCamera(this.cameras.main);
     addImage(this, 'start', WIDTH / 2, HEIGHT / 2);
@@ -70,6 +89,7 @@ export class StartScene extends Scene {
         if (event.timeStamp < readyAt) return;
         if (!this.opened) return this.open();
         const point = toField(this.scale, event);
+        if (this.question) return this.question.tapAt(point)?.();
         if (this.switched(point)) return;
         const hit = this.modes.find(({ button }) => button.contains(point.x, point.y));
         if (hit) this.choose(hit.mode, { point, time: event.timeStamp });
@@ -79,8 +99,13 @@ export class StartScene extends Scene {
     window.addEventListener(
       'keydown',
       (event) => {
-        if (event.code !== 'Space' || event.repeat) return;
-        if (this.opened) this.choose('story');
+        if (event.repeat) return;
+        if (this.question) {
+          if (event.code === 'Escape') this.closeQuestion();
+          return;
+        }
+        if (event.code !== 'Space') return;
+        if (this.opened) this.choose(progress.total > 0 ? 'continue' : 'new');
         else this.open();
       },
       { signal },
@@ -103,19 +128,63 @@ export class StartScene extends Scene {
   }
 
   private choose(mode: Mode, tap?: SwitchTap): void {
-    if (mode === 'story') this.scene.start('map');
-    else this.scene.start('play', { day: null, tap } satisfies PlayData);
+    if (mode === 'endless') this.scene.start('play', { day: null, tap } satisfies PlayData);
+    else if (mode === 'continue') this.scene.start('map');
+    else this.chooseNew();
+  }
+
+  private chooseNew(): void {
+    // Auch was inzwischen in einem anderen Tab geschafft ist, geht nicht ohne Rückfrage verloren.
+    catchUp();
+    if (progress.total > 0) this.ask();
+    else this.startNew();
+  }
+
+  private startNew(): void {
+    startNewGame();
+    this.scene.start('map');
+  }
+
+  /** Fragt nach, bevor der Fortschritt verloren geht. */
+  private ask(): void {
+    const question = new Panel<() => void>(this, t('pause.sure'), QUESTION.dim);
+    question.addText(QUESTION.text, t('start.new.text'), QUESTION.size);
+    question.addButton(QUESTION.yes, 'red', t('start.new.yes'), () => this.startNew());
+    question.addButton(QUESTION.no, 'light', t('pause.no'), () => this.closeQuestion());
+    this.question = question;
+    this.report();
+  }
+
+  private closeQuestion(): void {
+    this.question?.destroy();
+    this.question = null;
+    this.showModes();
+  }
+
+  private showModes(): void {
+    for (const { button } of this.modes) button.root.destroy();
+    this.modes = (progress.total > 0 ? WITH_PROGRESS : FIRST_TIME).map(
+      ({ mode, look, x, y, width }) => {
+        const button = new Button(this, x, y, width);
+        button.show(look, t(`start.${mode}`));
+        return { mode, button };
+      },
+    );
+    this.report();
+  }
+
+  /** Für Browser-Tests: welche Knöpfe da sind und ob gerade nachgefragt wird. */
+  private report(): void {
+    document.documentElement.dataset.modes = this.question
+      ? 'question'
+      : this.modes.map(({ mode }) => mode).join(' ');
   }
 
   private open(): void {
     this.opened = true;
     this.tweens.killTweensOf(this.hint);
     this.hint.setVisible(false);
-    this.modes = MODES.map(({ mode, x }) => {
-      const button = new Button(this, x, MODE_Y, 176);
-      button.show('green', t(`start.${mode}`));
-      return { mode, button };
-    });
+    this.showModes();
     this.switched = createSoundSwitches(this, WIDTH / 2, SWITCHES.y, SWITCHES);
     document.documentElement.dataset.scene = 'start';
   }

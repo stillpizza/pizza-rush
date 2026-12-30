@@ -39,7 +39,7 @@ Jeder Hinweis SHALL je Spielstand nur einmal erscheinen, bis „OK“ gedrückt 
 - **THEN** erscheint der Hinweis zur Bräunung
 
 ### Requirement: Hinweis zum Schimmel
-Ist an einem Arbeitstag zum ersten Mal Schimmel ganz im Bild, SHALL „Achtung, Schimmel!“ erscheinen, mit dem Text „Nicht treffen! Sonst verlierst du von jeder Zutat eine Portion.“
+Fliegt an einem Arbeitstag zum ersten Mal Schimmel ins Bild, SHALL „Achtung, Schimmel!“ erscheinen, mit dem Text „Nicht treffen! Sonst verlierst du von jeder Zutat eine Portion.“
 
 #### Scenario: Erster Schimmel
 - **WHEN** am Tag 1.2 beim Schneiden der erste Schimmel ins Bild fliegt
