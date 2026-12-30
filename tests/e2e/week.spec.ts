@@ -20,6 +20,7 @@ import {
   SLOTS,
   start,
   tap,
+  ticketAt,
   TWO_TOMATOES_ONE_CHEESE,
 } from './game';
 
@@ -29,7 +30,15 @@ test('Montag: ohne „Mehr Zutaten“ und Extras, die Schalen bleiben voll, Kund
   await start(page, { order: TWO_TOMATOES_ONE_CHEESE, day: '1.1' });
   await skip(page, 60);
   await expectState(page, 'waiting', '1');
+  await expectState(page, 'offer', '0 tomato:2,cheese:1 - 4 -');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: info.outputPath('ohne-backstufe.png') });
   await accept(page);
+  await tap(page, ticketAt(0));
+  await expectState(page, 'details', '1 happy tomato:2,cheese:1 - 4 - prep');
+  await page.screenshot({ path: info.outputPath('zettel.png') });
+  await tap(page, ticketAt(0));
+  await expectState(page, 'details', '');
   await goTo(page, 'prep');
   await expectState(page, 'more', '');
   await makeDough(page);
@@ -44,7 +53,14 @@ test('Montag: ohne „Mehr Zutaten“ und Extras, die Schalen bleiben voll, Kund
   await tap(page, BAKE);
   await expectState(page, 'oven', /^0:1:raw$/);
   await goTo(page, 'oven');
-  await skip(page, 12);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: info.outputPath('tacho.png') });
+  // Schon zart ist gut genug.
+  await skip(page, 6);
+  await expectState(page, 'oven', /^0:1:light$/);
+  await expectState(page, 'lit', '0');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath('gut.png') });
   await tap(page, SLOTS[0]!);
   await goTo(page, 'finish');
   await expectState(page, 'pack', 'on');
@@ -61,7 +77,7 @@ test('Montag: ohne „Mehr Zutaten“ und Extras, die Schalen bleiben voll, Kund
   await expectState(page, 'waiting', '0');
   await skip(page, 1.1);
   await expectState(page, 'waiting', '1');
-  await expectState(page, 'offer', /^1 \S+ classic 4 -$/);
+  await expectState(page, 'offer', /^1 \S+ - 4 -$/);
 });
 
 test('Dienstag: die erste Pizza führt zum Schneiden, Extras gibt es noch nicht', async ({
@@ -120,7 +136,7 @@ test('Donnerstag: der erste Kunde will Neues und kross, Mais und Oliven sind vor
   await start(page, { day: '1.4' });
   await expectState(page, 'offer', /^0 \S*(corn|olive):\S* crisp /);
   await expectState(page, 'stock', /broccoli:0 corn:3 olive:3 eggplant:0 mozzarella:0$/);
-  await skip(page, 55);
+  await skip(page, 45);
   await expectState(page, 'waiting', '3');
   await page.waitForTimeout(500);
   await page.screenshot({ path: info.outputPath('gruppe.png') });

@@ -27,15 +27,17 @@ Nur neue Zutaten je Tag wären zu wenig. Jeder Tag bringt etwas Neues, fühlt si
 
 | Tag | Kunden | Neu | Besonders |
 | --- | --- | --- | --- |
-| Mo, Deli | 4 | Grundablauf mit Tomate, Käse, Salami und Pilz | Kunden kommen einzeln, alle wünschen klassisch und 4 Stücke, die Schalen bleiben voll |
-| Di, Waschsalon | 5 | Zutaten schneiden, 4, 6 oder 8 Stücke, Zwiebel, Paprika, Speck | Der Vorrat ist knapp, das Neue fehlt ganz |
-| Mi, Skatepark | 6 | Extras: Basilikum, Rucola, Parmesan | 8 von 10 bestellen ohne Fleisch |
-| Do, Feuerwache | 7 | Bräunung nach Wunsch, Mais, Oliven | Gäste kommen zu zweit, 6 von 10 wollen es kross |
-| Fr, Plattenladen | 8 | Öle und Gewürze | Alle 22 Sekunden ein Kunde |
-| Sa, Flohmarkt | 8 | Brokkoli, Aubergine | Alle 20 Sekunden ein Kunde |
-| So, Brücke | 10 | Mozzarella | Zweimal Stoßzeit mit drei Kunden auf einmal |
+| Mo, Deli | 4 | Grundablauf mit Tomate, Käse, Salami und Pilz | Kunden kommen einzeln, alle wünschen 4 Stücke, die Schalen bleiben voll |
+| Di, Waschsalon | 5 | Zutaten schneiden, 4, 6 oder 8 Stücke, Zwiebel, Paprika, Speck | Der Vorrat ist knapp, das Neue fehlt ganz, alle 24 Sekunden ein Kunde |
+| Mi, Skatepark | 6 | Extras: Basilikum, Rucola, Parmesan | 8 von 10 bestellen ohne Fleisch, alle 20 Sekunden ein Kunde |
+| Do, Feuerwache | 7 | Bräunung nach Wunsch, Mais, Oliven | Alle 34 Sekunden kommen zwei Kunden zusammen, 6 von 10 wollen es kross |
+| Fr, Plattenladen | 8 | Öle und Gewürze | Alle 15 Sekunden ein Kunde |
+| Sa, Flohmarkt | 8 | Brokkoli, Aubergine | Alle 14 Sekunden ein Kunde |
+| So, Brücke | 10 | Mozzarella | Kunden kommen in Wellen: zweimal drei auf einmal, im Schnitt alle 13 Sekunden einer |
 
 - Der erste Kunde ab Dienstag bestellt gleich etwas Neues.
+- Bis Mittwoch wünscht niemand eine Bräunung: Zart, klassisch und kross sind gleich gut.
+- Was Mittwoch, Donnerstag und Sonntag besonders macht, steht vorher auf der Tageskarte unter „Herausforderung“.
 - Das Tempo steht für jeden Tag fest und steigt nicht mit den verkauften Pizzen.
 - Geplant sind dazu eilige Kunden am Freitag, eine Großbestellung am Samstag und eine Restaurantkritik am Sonntag.
 

@@ -20,7 +20,8 @@ const SECOND_GARNISH_SHARE = 3 / 7;
 
 export interface Order {
   readonly items: readonly { readonly kind: Ingredient; readonly count: number }[];
-  readonly stage: WishStage;
+  /** Ohne Wunsch ist zart, klassisch und kross gleich gut. */
+  readonly stage: WishStage | null;
   readonly pieces: Pieces;
   /** Höchstens zwei, immer verschiedene. */
   readonly garnishes: readonly Garnish[];
@@ -41,7 +42,7 @@ export function createOrder(random: () => number, plan: Plan): Order {
   const extras = random() >= GARNISH_SHARE ? 0 : random() >= SECOND_GARNISH_SHARE ? 1 : 2;
   return {
     items: kinds.map((kind) => ({ kind, count: 1 + pick(MAX_COUNT) })),
-    stage: plan.stages[pick(plan.stages.length)]!,
+    stage: plan.stages[pick(plan.stages.length)] ?? null,
     pieces: plan.pieces[pick(plan.pieces.length)]!,
     garnishes: drawSome(plan.garnishes, Math.min(extras, plan.garnishes.length), random),
   };
@@ -162,7 +163,7 @@ export function reviewPizza(order: Order, pizza: FinishedPizza): Review {
   return {
     mistakes: mistakesIn(slipEntries(order, pizza.toppings)),
     garnishMistakes: mistakesIn(garnishEntries(order, pizza.garnishes)),
-    stageHit: pizza.stage === order.stage,
+    stageHit: order.stage === null || pizza.stage === order.stage,
     piecesHit: pizza.pieces === order.pieces,
   };
 }

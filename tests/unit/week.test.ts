@@ -1,11 +1,22 @@
 import { describe, expect, test } from 'vitest';
 import { GARNISHES, INGREDIENTS, type Garnish, type Ingredient } from '../../src/core/ingredients';
+import type { Cue } from '../../src/core/cues';
 import { createChoice, createExtras, createOrder, type Order } from '../../src/core/order';
-import { STAGE_MS } from '../../src/core/oven';
+import { signalOf, STAGE_MS } from '../../src/core/oven';
 import { ENDLESS, type Plan } from '../../src/core/plan';
 import { Round } from '../../src/core/round';
 import { DAYS } from '../../src/core/story';
-import { bakeNext, giveDough, portions, run, seeded, sliceThrough } from './helpers';
+import {
+  bakeNext,
+  finish,
+  giveDough,
+  hang,
+  portions,
+  run,
+  seeded,
+  sliceThrough,
+  TWO_TOMATOES_ONE_CHEESE,
+} from './helpers';
 
 const [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY] = DAYS;
 
@@ -111,9 +122,9 @@ describe('Zutaten und Extras kommen nach und nach', () => {
 });
 
 describe('Montag zeigt den Grundablauf', () => {
-  test('alle wünschen klassisch, 4 Stücke und kein Extra', () => {
-    for (const { stage, pieces, garnishes } of ordersOf(MONDAY)) {
-      expect([stage, pieces, garnishes]).toEqual(['classic', 4, []]);
+  test('alle wünschen 4 Stücke und kein Extra', () => {
+    for (const { pieces, garnishes } of ordersOf(MONDAY)) {
+      expect([pieces, garnishes]).toEqual([4, []]);
     }
   });
 
@@ -177,9 +188,8 @@ describe('Wünsche wachsen mit', () => {
     },
   );
 
-  test('am Mittwoch wünschen alle klassisch und etwa 7 von 10 ein Extra', () => {
+  test('am Mittwoch wünschen etwa 7 von 10 ein Extra', () => {
     const orders = ordersOf(WEDNESDAY, 1000);
-    expect(count(orders, ({ stage }) => stage === 'classic')).toBe(1000);
     const extras = count(orders, ({ garnishes }) => garnishes.length > 0);
     expect(extras).toBeGreaterThan(650);
     expect(extras).toBeLessThan(750);
@@ -192,6 +202,71 @@ describe('Wünsche wachsen mit', () => {
       expect(share).toBeGreaterThan(280);
       expect(share).toBeLessThan(390);
     }
+  });
+});
+
+describe('Bräunung zählt ab Donnerstag', () => {
+  const EARLY = [MONDAY, TUESDAY, WEDNESDAY];
+  const ORDER: Order = { ...TWO_TOMATOES_ONE_CHEESE, stage: null };
+
+  test.each(EARLY)('am $id wünscht niemand eine Backstufe', (day) => {
+    expect(count(ordersOf(day), ({ stage }) => stage === null)).toBe(100);
+  });
+
+  test.each([THURSDAY, FRIDAY, SATURDAY, SUNDAY])('am $id wünschen alle eine', (day) => {
+    expect(count(ordersOf(day), ({ stage }) => stage === null)).toBe(0);
+  });
+
+  test.each(['light', 'classic', 'crisp'] as const)('%s bringt den vollen Preis', (stage) => {
+    const round = start(TUESDAY);
+    const { result } = finish(round, { order: ORDER, stage });
+    expect(result).toBe('hit');
+    expect(round.collect()).toMatchObject({ total: 11, tip: 3 });
+    expect(round.summary).toMatchObject({ perfect: 1, flawed: 0 });
+  });
+
+  test.each([
+    [5000, 'raw', null],
+    [5999, 'raw', null],
+    [6000, 'hit', 'go'],
+    [7000, 'hit', 'go'],
+    [13_000, 'hit', 'go'],
+    [20_999, 'hit', 'go'],
+    [21_000, 'hit', 'late'],
+    [22_000, 'hit', 'late'],
+    [24_000, 'burnt', null],
+  ] as const)('nach %i ms: %s, Meldung %s', (ms, result, signal) => {
+    const round = start(MONDAY);
+    hang(round, ORDER);
+    const pizza = bakeNext(round)!;
+    round.oven.advance(ms);
+    expect(signalOf(pizza)).toBe(signal);
+    expect(round.takeOut(pizza.id)).toBe(result);
+  });
+
+  test('die Glocke läutet einmal bei „zart“ und dann erst zum Alarm', () => {
+    const cues: [number, Cue][] = [];
+    let ms = 0;
+    const round = new Round(seeded(), (cue) => cues.push([ms, cue]), MONDAY);
+    hang(round, ORDER);
+    bakeNext(round);
+    cues.length = 0;
+    for (ms = 50; ms <= 24_000; ms += 50) round.oven.advance(50);
+    expect(cues).toEqual([
+      [6000, 'ready'],
+      [21_000, 'late'],
+      [24_000, 'burnt'],
+    ]);
+  });
+
+  test('am Donnerstag zahlt er bei falscher Backstufe 2 $ weniger und nur 1 $ Trinkgeld', () => {
+    const round = start(THURSDAY);
+    const { result } = finish(round, {
+      order: { ...ORDER, stage: 'crisp' },
+      stage: 'classic',
+    });
+    expect(result).toBe('early');
+    expect(round.collect()).toMatchObject({ total: 7, tip: 1 });
   });
 });
 
@@ -269,10 +344,10 @@ describe('Besondere Gäste', () => {
 
 describe('Tempo', () => {
   test.each([
-    [TUESDAY, 26_000, 34_000],
-    [WEDNESDAY, 23_000, 31_000],
-    [FRIDAY, 18_000, 26_000],
-    [SATURDAY, 16_000, 24_000],
+    [TUESDAY, 20_000, 28_000],
+    [WEDNESDAY, 16_000, 24_000],
+    [FRIDAY, 11_000, 19_000],
+    [SATURDAY, 10_000, 18_000],
   ])('$id', (day, min, max) => {
     const gaps = Array.from({ length: 20 }, (_, seed) => gapsOf(day, seed + 1)).flat();
     expect(gaps).toHaveLength(20 * (day.customers - 1));
@@ -293,23 +368,23 @@ describe('Tempo', () => {
     expect(second(7)).toBe(second(0));
   });
 
-  test('am Donnerstag kommen nach dem ersten Kunden drei Paare, etwa alle 48 Sekunden eins', () => {
+  test('am Donnerstag kommen nach dem ersten Kunden drei Paare, etwa alle 34 Sekunden eins', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const gaps = gapsOf(THURSDAY, seed);
       expect(gaps).toHaveLength(6);
       gaps.forEach((gap, index) => {
         if (index % 2) expect(gap).toBeCloseTo(2000, -2);
-        else expect(Math.abs(gap - (index ? 46_000 : 48_000))).toBeLessThanOrEqual(4050);
+        else expect(Math.abs(gap - (index ? 32_000 : 34_000))).toBeLessThanOrEqual(4050);
       });
       const round = start(THURSDAY, seed);
-      run(round, 55_000, 50);
+      run(round, 45_000, 50);
       expect(round.queue.waiting).toHaveLength(3);
     }
   });
 
   test('am Sonntag folgt auf zwei einzelne Kunden eine Gruppe von drei, und das zweimal', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const means = [28_000, 28_000, 2000, 2000, 56_000, 28_000, 28_000, 2000, 2000];
+      const means = [16_000, 16_000, 2000, 2000, 29_000, 16_000, 16_000, 2000, 2000];
       const gaps = gapsOf(SUNDAY, seed);
       expect(gaps).toHaveLength(means.length);
       gaps.forEach((gap, index) => {

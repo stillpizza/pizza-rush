@@ -78,7 +78,7 @@ test('Tageskarten zeigen Ort, Kunden, Neues, Ziele und das beste Ergebnis', asyn
   await page.waitForTimeout(SETTLE_MS);
   await openDay(page, '1.3');
   expect(await readState(page, 'card')).toMatch(
-    /^Tag 1\.3 · Mittwoch \| Am Skatepark \| 6 Kunden \| Neu: Extras nach dem Backen, Basilikum, Rucola, Parmesan \| 12\s\$ 21\s\$ 30\s\$$/,
+    /^Tag 1\.3 · Mittwoch \| Am Skatepark \| 6 Kunden \| Neu: Extras nach dem Backen, Basilikum, Rucola, Parmesan \| Herausforderung: Viele Kunden essen kein Fleisch \| 12\s\$ 21\s\$ 30\s\$$/,
   );
   await page.screenshot({ path: info.outputPath('offen.png') });
   await tap(page, BACK);
@@ -102,10 +102,19 @@ test('jede Tageskarte zeigt, was zum ersten Mal dabei ist, auch nach einem gesch
     '1.6': 'Brokkoli, Aubergine',
     '1.7': 'Mozzarella',
   } as const;
+  const challenges: Partial<Record<string, string>> = {
+    '1.3': 'Viele Kunden essen kein Fleisch',
+    '1.4': 'Kunden kommen zu zweit',
+    '1.7': 'Kunden kommen in Wellen',
+  };
   for (const [day, text] of Object.entries(news) as [keyof typeof news, string][]) {
     await openDay(page, day);
     const card = await readState(page, 'card');
     expect(card).toContain(` | Neu: ${text} | `);
+    const challenge = challenges[day];
+    if (challenge) expect(card).toContain(` | Herausforderung: ${challenge} | `);
+    else expect(card).not.toContain('Herausforderung');
+    if (day === '1.4') expect(card).toMatch(/ \| Bisher 1 Stern$/);
     if (day === '1.3') expect(card).toMatch(/ \| Bisher 2 Sterne$/);
     if (day === '1.7') expect(card).not.toContain('Bisher');
     await page.screenshot({ path: info.outputPath(`karte-${day}.png`) });

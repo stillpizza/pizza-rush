@@ -19,7 +19,7 @@ export type ImageName =
   | `entry-${'open' | 'done' | 'mistake'}`
   | `entry-wide-${'open' | 'done'}`
   | `face-${Mood}`
-  | `gauge-${WishStage}${'' | '-lit'}`
+  | `gauge-${WishStage | 'any'}${'' | '-lit'}`
   | `icon-${'counter' | 'oven'}`
   | `mood-${Mood}`
   | `need-${'open' | 'done'}`
@@ -50,7 +50,7 @@ export type ImageName =
   | 'nav'
   | 'needle'
   | 'oven'
-  | `panel${'' | '-day' | '-tall'}`
+  | `panel${'' | '-day' | '-day-tall' | '-tall'}`
   | 'pause'
   | 'plate'
   | 'pot'

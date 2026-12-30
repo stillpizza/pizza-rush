@@ -15,7 +15,7 @@ const CENTER = { x: WIDTH / 2, y: 300 };
 /** Alles zu einer Bestellung, über der Station. Das Spiel läuft dahinter weiter. */
 export class TicketDetails {
   ticket: Ticket | null = null;
-  /** Inhalt für Browser-Tests, etwa „2 happy tomato:2,cheese:1 classic 6 basil+chili oven“. */
+  /** Inhalt für Browser-Tests, etwa „2 happy tomato:2,cheese:1 classic 6 basil+chili oven“, ohne Backstufe „-“. */
   content = '';
   private readonly root: GameObjects.Container;
   private bar: PatienceBar | null = null;
@@ -52,7 +52,7 @@ export class TicketDetails {
     const station = round.stationOf(ticket);
     const kinds = items.map(({ kind, count }) => `${kind}:${count}`).join(',');
     const extras = garnishes.join('+') || '-';
-    const content = `${number} ${mood} ${kinds} ${stage} ${pieces} ${extras} ${station}`;
+    const content = `${number} ${mood} ${kinds} ${stage ?? '-'} ${pieces} ${extras} ${station}`;
     if (content !== this.content) {
       this.content = content;
       const { x, y } = CENTER;
@@ -75,8 +75,12 @@ export class TicketDetails {
           }),
           addText(scene, left + 22 + i * 64, y - 16, `×${count}`, 19, TEXT.dark),
         ]),
-        addImage(scene, `wish-${stage}`, x + 110, y - 54, 0.8),
-        addText(scene, x + 110, y - 16, t(`stage.${stage}`), 17, TEXT.dark),
+        ...(stage
+          ? [
+              addImage(scene, `wish-${stage}`, x + 110, y - 54, 0.8),
+              addText(scene, x + 110, y - 16, t(`stage.${stage}`), 17, TEXT.dark),
+            ]
+          : []),
         addImage(scene, 'wheel', left + 16, y + 25, 0.45),
         addText(scene, left + 36, y + 24, `${pieces} ${t('pieces')}`, 17, TEXT.dark, 0),
         // Untereinander, damit auch lange Namen in voller Größe passen.

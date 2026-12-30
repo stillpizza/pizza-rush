@@ -46,7 +46,8 @@ async function readOffer(page: Page) {
       const [kind, count] = item.split(':');
       return times(kind as Ingredient, Number(count));
     }),
-    stage: stage!,
+    // Ohne Wunsch ist jede Stufe recht, auch die erste.
+    stage: stage === '-' ? 'light' : stage!,
     cuts: Number(pieces) / 2,
     garnishes: (garnishes === '-' ? [] : garnishes!.split('+')) as Garnish[],
   };

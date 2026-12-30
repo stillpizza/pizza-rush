@@ -1,6 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import {
+  goodStages,
   signalOf,
   STAGE_MS,
   STAGES,
@@ -37,6 +38,9 @@ const SMOKE = { puffs: 7, riseMs: 2100, height: 112 };
 const angleOf = (progress: number) => -126 + (252 / STAGES.length) * progress;
 /** Phaser misst Bögen im Bogenmaß von rechts aus. */
 const radians = (progress: number) => ((angleOf(progress) - 90) * Math.PI) / 180;
+
+const gaugeOf = ({ ticket }: BakingPizza, lit = false): ImageName =>
+  `gauge-${ticket.customer.order.stage ?? 'any'}${lit ? '-lit' : ''}`;
 
 interface BakingView {
   root: GameObjects.Container;
@@ -127,9 +131,8 @@ export class OvenView {
     const late = signal === 'late';
     if (view.signal !== signal) {
       view.signal = signal;
-      const wish = pizza.ticket.customer.order.stage;
       view.glow.setVisible(signal !== null).setTexture(late ? 'glow-late' : 'glow');
-      view.gauge.setTexture(`gauge-${wish}${signal === 'go' ? '-lit' : ''}` satisfies ImageName);
+      view.gauge.setTexture(gaugeOf(pizza, signal === 'go'));
       for (const part of [view.halo, ...view.smoke]) part.setVisible(late);
     }
     if (!late) return;
@@ -156,13 +159,13 @@ export class OvenView {
     // Kleinere Schritte sieht man nicht, sie kosten aber Rechenzeit.
     if (Math.abs(progress - view.progress) < 0.02) return;
     view.progress = progress;
-    const wish = STAGES.indexOf(pizza.ticket.customer.order.stage);
-    const color = progress < wish ? ORANGE : progress < wish + 1 ? GREEN : RED;
+    const { first, last } = goodStages(pizza.ticket.customer.order);
+    const color = progress < first ? ORANGE : progress < last + 1 ? GREEN : RED;
     view.arc.clear().lineStyle(7, color);
-    // Die gewünschte Stufe bleibt frei, damit sie immer zu sehen ist.
+    // Was der Kunde möchte, bleibt frei, damit es immer zu sehen ist.
     for (const [from, to] of [
-      [0, Math.min(progress, wish)],
-      [wish + 1, progress],
+      [0, Math.min(progress, first)],
+      [last + 1, progress],
     ] as const) {
       if (to <= from) continue;
       view.arc.beginPath().arc(0, 0, ARC_RADIUS, radians(from), radians(to)).strokePath();
@@ -176,14 +179,13 @@ export class OvenView {
     const { ticket, slot } = pizza;
     const { x, y, angle } = SLOTS[slot]!;
     const { width } = sizeOf(angle);
-    const wish = ticket.customer.order.stage;
     const picture = new PizzaPicture(scene, angle);
     const glow = addImage(scene, 'glow', 0, 4, (width * 1.18) / 196).setVisible(false);
     const halo = addImage(scene, 'gauge-late', 0, 0).setVisible(false);
     const smoke = Array.from({ length: SMOKE.puffs }, () =>
       addImage(scene, 'smoke', 0, 0).setVisible(false),
     );
-    const gauge = addImage(scene, `gauge-${wish}`, 0, 0);
+    const gauge = addImage(scene, gaugeOf(pizza), 0, 0);
     const arc = scene.add.graphics();
     const needle = addImage(scene, 'needle', 0, 0);
     const offset = { x: width * 0.43, y: -width * 0.33 };

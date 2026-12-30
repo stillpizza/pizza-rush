@@ -100,7 +100,11 @@ export function bakeNext(round: Round, toppings: readonly Ingredient[] = FITTING
 /** Macht eine Pizza zu einer neuen Bestellung und holt sie bei dieser Backstufe heraus. */
 export function takeOut(
   round: Round,
-  { order = TWO_TOMATOES_ONE_CHEESE, toppings = FITTING, stage = order.stage as Stage } = {},
+  {
+    order = TWO_TOMATOES_ONE_CHEESE,
+    toppings = FITTING,
+    stage = (order.stage ?? 'classic') as Stage,
+  } = {},
 ) {
   const ticket = hang(round, order);
   const pizza = bakeNext(round, toppings)!;

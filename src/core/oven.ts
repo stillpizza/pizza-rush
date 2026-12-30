@@ -1,5 +1,6 @@
 import { SILENT, type OnCue } from './cues';
 import type { Ingredient } from './ingredients';
+import type { Order } from './order';
 import type { Ticket } from './tickets';
 
 export const OVEN_SLOTS = 3;
@@ -29,12 +30,18 @@ export function stageOf(pizza: BakingPizza): Stage {
 /** Zeit, bis die Pizza verbrennt. */
 export const timeLeft = (pizza: BakingPizza): number => Math.max(0, BURNT_MS - pizza.bakedMs);
 
+/** Die erste und die letzte Stufe, mit der ein Kunde zufrieden ist, als Platz in `STAGES`. */
+export function goodStages({ stage }: Order): { readonly first: number; readonly last: number } {
+  return { first: STAGES.indexOf(stage ?? 'light'), last: STAGES.indexOf(stage ?? 'crisp') };
+}
+
 /** Liefert null, solange sie noch backen soll, und wenn sie verbrannt ist. */
 export function signalOf(pizza: BakingPizza): Signal | null {
-  const past = STAGES.indexOf(stageOf(pizza)) - STAGES.indexOf(pizza.ticket.customer.order.stage);
+  const stage = STAGES.indexOf(stageOf(pizza));
+  const { first, last } = goodStages(pizza.ticket.customer.order);
   const left = timeLeft(pizza);
-  if (past < 0 || left === 0) return null;
-  return past > 0 || left <= WARNING_MS ? 'late' : 'go';
+  if (stage < first || left === 0) return null;
+  return stage > last || left <= WARNING_MS ? 'late' : 'go';
 }
 
 /** Backregeln ohne Darstellung. Jede Pizza backt für sich. */

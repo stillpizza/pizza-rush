@@ -20,6 +20,16 @@ const LESSON_Y = 325;
 /** Mitte der Bilder. Ohne den Satz darüber rücken sie höher. */
 const KINDS = { y: 362, yAlone: 350, step: 77, size: 40 };
 const KIND_NAME = { below: 35, size: 11.5 };
+/** Das Feld darunter. Dafür ist die Karte höher, und alles darüber rückt nach oben. */
+const CHALLENGE = {
+  y: 391,
+  title: 380,
+  text: 402,
+  height: 54,
+  color: 0xff6b35,
+  alpha: 0.2,
+  lift: 52,
+};
 const GOALS = { step: 104, stars: 446, dollars: 474, gap: 19, size: 20 / 68 };
 const BEST_KEYS = ['map.best.1', 'map.best.2', 'map.best.3'] as const;
 
@@ -43,15 +53,17 @@ export class DayCard {
     const line = (y: number, text: string, size: number, color: string) =>
       own(addText(scene, CENTER, y, text, size, color));
     const goals = goalsFor(day.customers);
+    const lift = day.challenge ? CHALLENGE.lift : 0;
     const customers = `${day.customers} ${t('map.customers')}`;
     const best = BEST_KEYS[stars - 1];
 
     own(scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.62));
-    own(addImage(scene, 'panel-day', CENTER, PANEL_Y));
-    line(212, t(`day.${day.id}`), 16, TEXT.muted);
-    line(240, t(`place.${day.id}`), 28, TEXT.dark).setFontFamily(TITLE_FONT.fontFamily);
-    line(269, customers, 18, TEXT.dark);
-    const news = this.addNews(own, day);
+    own(addImage(scene, lift ? 'panel-day-tall' : 'panel-day', CENTER, PANEL_Y - lift / 2));
+    line(212 - lift, t(`day.${day.id}`), 16, TEXT.muted);
+    line(240 - lift, t(`place.${day.id}`), 28, TEXT.dark).setFontFamily(TITLE_FONT.fontFamily);
+    line(269 - lift, customers, 18, TEXT.dark);
+    const news = this.addNews(own, day, lift);
+    const challenge = this.addChallenge(own, day);
     goals.forEach((goal, index) => {
       const x = CENTER + (index - 1) * GOALS.step;
       for (let star = 0; star <= index; star++) {
@@ -68,6 +80,7 @@ export class DayCard {
       t(`place.${day.id}`),
       customers,
       news,
+      challenge,
       goals.map((goal) => dollars(goal)).join(' '),
       best ? t(best) : '',
     ]
@@ -91,15 +104,15 @@ export class DayCard {
   }
 
   /** Zeigt, was neu ist, und liefert es als Text. */
-  private addNews(own: ReturnType<typeof onLayer>, { fresh, lesson }: Day): string {
+  private addNews(own: ReturnType<typeof onLayer>, { fresh, lesson }: Day, lift: number): string {
     const { scene } = this;
     const { y, width, height, corner, color, alpha } = NEWS;
-    own(scene.add.rectangle(CENTER, y, width, height, color, alpha).setRounded(corner));
-    const title = own(addText(scene, CENTER, NEWS_TITLE_Y, t('map.new'), 17, TEXT.dark));
+    own(scene.add.rectangle(CENTER, y - lift, width, height, color, alpha).setRounded(corner));
+    const title = own(addText(scene, CENTER, NEWS_TITLE_Y - lift, t('map.new'), 17, TEXT.dark));
     title.setFontFamily(TITLE_FONT.fontFamily);
     const text = lesson ? t(`map.new.${lesson}`) : '';
-    if (text) own(addText(scene, CENTER, LESSON_Y, text, 15, TEXT.dark));
-    const kindY = text ? KINDS.y : KINDS.yAlone;
+    if (text) own(addText(scene, CENTER, LESSON_Y - lift, text, 15, TEXT.dark));
+    const kindY = (text ? KINDS.y : KINDS.yAlone) - lift;
     const names = fresh.map((kind, index) => {
       const x = CENTER + (index - (fresh.length - 1) / 2) * KINDS.step;
       const name = t(isGarnish(kind) ? `garnish.${kind}` : `ingredient.${kind}`);
@@ -108,6 +121,19 @@ export class DayCard {
       return name;
     });
     return `${t('map.new')}: ${[text, ...names].filter(Boolean).join(', ')}`;
+  }
+
+  /** Zeigt, was nur diesen Tag besonders macht, und liefert es als Text. */
+  private addChallenge(own: ReturnType<typeof onLayer>, { challenge }: Day): string {
+    if (!challenge) return '';
+    const { scene } = this;
+    const { y, height, color, alpha } = CHALLENGE;
+    const text = t(`map.challenge.${challenge}`);
+    own(scene.add.rectangle(CENTER, y, NEWS.width, height, color, alpha).setRounded(NEWS.corner));
+    const title = addText(scene, CENTER, CHALLENGE.title, t('map.challenge'), 17, TEXT.dark);
+    own(title).setFontFamily(TITLE_FONT.fontFamily);
+    own(addText(scene, CENTER, CHALLENGE.text, text, 15, TEXT.dark));
+    return `${t('map.challenge')}: ${text}`;
   }
 
   private button(look: 'light' | 'green', key: 'map.back' | 'map.go', x: number, width: number) {

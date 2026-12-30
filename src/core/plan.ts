@@ -26,7 +26,7 @@ export interface Plan {
   readonly garnishes: readonly Garnish[];
   /** Was davon noch nie vorkam. Der erste Kunde bestellt etwas davon. */
   readonly fresh: readonly (Ingredient | Garnish)[];
-  /** Was Kunden wünschen. Was öfter dasteht, kommt öfter vor. */
+  /** Was Kunden wünschen. Was öfter dasteht, kommt öfter vor. Ohne Backstufen wünscht niemand eine. */
   readonly stages: readonly WishStage[];
   readonly pieces: readonly Pieces[];
   /** Diese Backstufe wünscht der erste Kunde. */

@@ -22,7 +22,7 @@ function bake(round: Round, stageOff = 0) {
   );
   const pizza = round.bake()!;
   const stages: Stage[] = ['raw', 'light', 'classic', 'crisp', 'burnt'];
-  let stage = stages.indexOf(order.stage) + stageOff;
+  let stage = stages.indexOf(order.stage ?? 'light') + stageOff;
   // Kross und eine Stufe später wäre verbrannt.
   if (stageOff === 1 && stages[stage] === 'burnt') stage -= 2;
   pizza.bakedMs = stage * 6000;
