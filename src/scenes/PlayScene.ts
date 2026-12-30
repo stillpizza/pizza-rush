@@ -3,7 +3,7 @@ import type { OnCue } from '../core/cues';
 import { profitOf, starsFor } from '../core/day';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { positionOf, type Point } from '../core/flight';
-import { forgottenOn, hintInSight, type Hint } from '../core/hints';
+import { forgottenOn, hintInSight, missingOn, type Hint } from '../core/hints';
 import { INGREDIENTS } from '../core/ingredients';
 import type { Order } from '../core/order';
 import { signalOf, stageOf, type Signal } from '../core/oven';
@@ -99,6 +99,11 @@ export class PlayScene extends Scene {
     this.counter = new CounterView(this, this.round);
     this.prep = new PrepView(this, this.round, {
       cut: () => this.startCutting(),
+      bake: () => {
+        const hint = day && missingOn(this.round, progress.seen);
+        if (hint) this.explain(hint, this.round.current!.customer.order);
+        return hint !== null;
+      },
     });
     this.cut = new CutView(this, this.round);
     this.oven = new OvenView(this, this.round);
@@ -138,7 +143,8 @@ export class PlayScene extends Scene {
   }
 
   override update(_time: number, delta: number): void {
-    this.round.advance(delta);
+    // Steht schon etwas zum Erklären an, bewegt sich vorher nichts mehr.
+    this.round.advance(this.hintInSight ? 0 : delta);
     for (const station of STATIONS) this.views[station].update(delta);
     this.cut.update();
     this.tickets.update();
@@ -150,9 +156,14 @@ export class PlayScene extends Scene {
     painter.advance();
     paintAhead(this, PAINTING_MS);
     if (this.round.over && this.overSince === null) this.end();
-    const hint = this.day && !this.round.over && hintInSight(this.round, this.day, progress.seen);
-    if (hint) this.explain(hint, null);
+    const hint = this.hintInSight;
+    if (hint) this.explain(hint, this.round.current?.customer.order ?? null);
     this.report();
+  }
+
+  private get hintInSight(): Hint | null {
+    const { day, round } = this;
+    return day && !round.over ? hintInSight(round, day, progress.seen) : null;
   }
 
   private end(): void {
@@ -224,7 +235,7 @@ export class PlayScene extends Scene {
   private explain(hint: Hint, order: Order | null): void {
     this.releaseAll();
     this.details.close();
-    this.hints.show(hint, order);
+    this.hints.show(hint, order, this.round.toppings);
     this.scene.pause();
   }
 

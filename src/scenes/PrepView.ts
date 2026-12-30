@@ -44,6 +44,8 @@ export class PrepView {
     private readonly on: {
       /** Der Spieler will Zutaten schneiden. */
       cut: () => void;
+      /** Die Pizza soll in den Ofen. Liefert, ob sie noch liegen bleibt, weil vorher ein Hinweis kommt. */
+      bake: () => boolean;
     },
   ) {
     this.layer = scene.add.layer();
@@ -105,6 +107,7 @@ export class PrepView {
   }
 
   bake(): void {
+    if (this.round.bakeState === 'ready' && this.on.bake()) return;
     if (!this.round.bake()) return;
     const pizza = this.work.lift();
     if (pizza) sendPizza(this.scene, pizza, navX('oven'));

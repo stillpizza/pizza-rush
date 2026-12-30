@@ -1,14 +1,84 @@
 import { describe, expect, test } from 'vitest';
-import { FIELD, positionOf } from '../../src/core/flight';
-import { forgottenOn, HINTS, hintInSight, type Hint } from '../../src/core/hints';
-import type { Garnish } from '../../src/core/ingredients';
+import { FIELD, ITEM_SIZE, positionOf } from '../../src/core/flight';
+import { forgottenOn, HINTS, hintInSight, missingOn, type Hint } from '../../src/core/hints';
+import type { Garnish, Ingredient } from '../../src/core/ingredients';
 import { Round } from '../../src/core/round';
 import { DAYS } from '../../src/core/story';
-import { bakeNext, flying, hang, seeded, takeOut, TWO_TOMATOES_ONE_CHEESE } from './helpers';
+import {
+  bakeNext,
+  flying,
+  giveDough,
+  hang,
+  seeded,
+  takeOut,
+  TWO_TOMATOES_ONE_CHEESE,
+} from './helpers';
 
 const [MONDAY, TUESDAY, WEDNESDAY, THURSDAY] = DAYS;
 const NONE = new Set<Hint>();
 const ALL = new Set(HINTS);
+const SLICING = new Set<Hint>(['slicing']);
+
+describe('Schneiden der Zutaten', () => {
+  test('beim ersten Öffnen der Seite, vor dem Schimmel', () => {
+    const round = new Round(seeded(), undefined, TUESDAY);
+    round.goTo('prep');
+    expect(hintInSight(round, TUESDAY, NONE)).toBeNull();
+    round.startCutting();
+    round.flying = [flying('mold')];
+    expect(hintInSight(round, TUESDAY, NONE)).toBe('slicing');
+    expect(hintInSight(round, TUESDAY, SLICING)).toBe('mold');
+  });
+
+  test('bevor eine Zutat zu sehen ist', () => {
+    const round = new Round(seeded(), undefined, TUESDAY);
+    round.startCutting();
+    round.advance(0);
+    expect(round.flying.length).toBeGreaterThan(0);
+    // Auch ihr oberer Rand ist noch hinter der Leiste.
+    for (const item of round.flying)
+      expect(positionOf(item).y).toBeGreaterThan(FIELD.bottom + ITEM_SIZE / 2);
+  });
+
+  test('am Montag gibt es nichts zu schneiden', () => {
+    const round = new Round(seeded(), undefined, MONDAY);
+    round.startCutting();
+    expect(hintInSight(round, MONDAY, NONE)).toBeNull();
+  });
+});
+
+describe('Belegen', () => {
+  const topped = (...toppings: Ingredient[]) => {
+    const round = new Round(seeded(), undefined, MONDAY);
+    hang(round);
+    giveDough(round);
+    round.goTo('prep');
+    round.toppings = toppings;
+    return round;
+  };
+
+  test.each<[string, Ingredient[], boolean, boolean]>([
+    ['leer', [], false, true],
+    ['eine Tomate fehlt', ['tomato', 'cheese'], false, true],
+    ['genau richtig', ['tomato', 'cheese', 'tomato'], false, false],
+    ['ein Käse zu viel', ['tomato', 'cheese', 'tomato', 'cheese'], true, false],
+    ['nicht bestellt', ['tomato', 'cheese', 'tomato', 'mushroom'], true, false],
+    ['zu viel und zu wenig', ['cheese', 'cheese'], true, true],
+  ])('%s', (_, toppings, surplus, missing) => {
+    const round = topped(...toppings);
+    expect(hintInSight(round, MONDAY, NONE)).toBe(surplus ? 'surplus' : null);
+    expect(missingOn(round, NONE)).toBe(missing ? 'missing' : null);
+    expect(hintInSight(round, MONDAY, ALL)).toBeNull();
+    expect(missingOn(round, ALL)).toBeNull();
+  });
+
+  test('ohne Bestellung ist nichts zu viel und nichts zu wenig', () => {
+    const round = giveDough(new Round(seeded(), undefined, MONDAY));
+    round.goTo('prep');
+    expect(hintInSight(round, MONDAY, NONE)).toBeNull();
+    expect(missingOn(round, NONE)).toBeNull();
+  });
+});
 
 describe('Schimmel', () => {
   const start = () => {
@@ -20,9 +90,9 @@ describe('Schimmel', () => {
   test('nur, solange er zu sehen ist, und nur beim ersten Mal', () => {
     const round = start();
     round.flying = [flying('tomato')];
-    expect(hintInSight(round, TUESDAY, NONE)).toBeNull();
+    expect(hintInSight(round, TUESDAY, SLICING)).toBeNull();
     round.flying = [flying('tomato'), flying('mold')];
-    expect(hintInSight(round, TUESDAY, NONE)).toBe('mold');
+    expect(hintInSight(round, TUESDAY, SLICING)).toBe('mold');
     expect(hintInSight(round, TUESDAY, ALL)).toBeNull();
   });
 
@@ -33,9 +103,9 @@ describe('Schimmel', () => {
     for (; positionOf(mold).y > FIELD.bottom; mold.age += 5) {
       const { x, y } = positionOf(mold);
       expect(round.slice({ x: x - 20, y }, { x: x + 20, y })).toEqual([]);
-      expect(hintInSight(round, TUESDAY, NONE)).toBeNull();
+      expect(hintInSight(round, TUESDAY, SLICING)).toBeNull();
     }
-    expect(hintInSight(round, TUESDAY, NONE)).toBe('mold');
+    expect(hintInSight(round, TUESDAY, SLICING)).toBe('mold');
   });
 });
 
