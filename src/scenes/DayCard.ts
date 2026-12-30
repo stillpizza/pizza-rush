@@ -1,23 +1,31 @@
 import type { GameObjects, Scene } from 'phaser';
 import { goalsFor } from '../core/day';
 import type { Point } from '../core/flight';
+import { isGarnish } from '../core/ingredients';
 import type { Day } from '../core/story';
 import { addImage } from '../images';
 import { HEIGHT, WIDTH } from '../screen';
 import { dollars, t } from '../texts';
 import type { SwitchTap } from './FinishView';
-import { addText, Button, onLayer, TEXT, TITLE_FONT } from './look';
+import { addKind, addText, Button, onLayer, TEXT, TITLE_FONT } from './look';
 
 const CENTER = WIDTH / 2;
+const PANEL_Y = 401;
 /** Weit unten, damit der Daumen die Knöpfe erreicht. */
-const PANEL_Y = 463;
 const BUTTON_Y = 575;
-const GOALS = { step: 104, stars: 424, dollars: 452, gap: 19, size: 20 / 68 };
+/** Das hellgelbe Feld mit allem, was es an diesem Tag zum ersten Mal gibt. */
+const NEWS = { y: 349, width: 304, height: 126, corner: 14, color: 0xffd23f, alpha: 0.28 };
+const NEWS_TITLE_Y = 302;
+const LESSON_Y = 325;
+/** Mitte der Bilder. Ohne den Satz darüber rücken sie höher. */
+const KINDS = { y: 362, yAlone: 350, step: 77, size: 40 };
+const KIND_NAME = { below: 35, size: 11.5 };
+const GOALS = { step: 104, stars: 446, dollars: 474, gap: 19, size: 20 / 68 };
 const BEST_KEYS = ['map.best.1', 'map.best.2', 'map.best.3'] as const;
 
 type Act = (tap: SwitchTap) => void;
 
-/** Die Tageskarte: was an diesem Tag wartet. */
+/** Die Tageskarte: was an diesem Tag wartet und was neu ist. */
 export class DayCard {
   /** Alles, was dort steht, für Browser-Tests. */
   readonly text: string;
@@ -39,10 +47,11 @@ export class DayCard {
     const best = BEST_KEYS[stars - 1];
 
     own(scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.62));
-    own(addImage(scene, 'panel', CENTER, PANEL_Y));
-    line(340, t(`day.${day.id}`), 16, TEXT.muted);
-    line(368, t(`place.${day.id}`), 28, TEXT.dark).setFontFamily(TITLE_FONT.fontFamily);
-    line(397, customers, 18, TEXT.dark);
+    own(addImage(scene, 'panel-day', CENTER, PANEL_Y));
+    line(212, t(`day.${day.id}`), 16, TEXT.muted);
+    line(240, t(`place.${day.id}`), 28, TEXT.dark).setFontFamily(TITLE_FONT.fontFamily);
+    line(269, customers, 18, TEXT.dark);
+    const news = this.addNews(own, day);
     goals.forEach((goal, index) => {
       const x = CENTER + (index - 1) * GOALS.step;
       for (let star = 0; star <= index; star++) {
@@ -51,13 +60,14 @@ export class DayCard {
       }
       own(addText(scene, x, GOALS.dollars, dollars(goal), 21, TEXT.dark));
     });
-    line(476, t('map.goal'), 14, TEXT.muted);
-    if (best) line(514, t(best), 16, TEXT.muted);
+    line(496, t('map.goal'), 14, TEXT.muted);
+    if (best) line(525, t(best), 16, TEXT.muted);
 
     this.text = [
       t(`day.${day.id}`),
       t(`place.${day.id}`),
       customers,
+      news,
       goals.map((goal) => dollars(goal)).join(' '),
       best ? t(best) : '',
     ]
@@ -78,6 +88,26 @@ export class DayCard {
     // Anders als bei einem Container zerstört `removeAll(true)` hier nichts.
     for (const child of [...this.layer.list]) child.destroy();
     this.layer.destroy();
+  }
+
+  /** Zeigt, was neu ist, und liefert es als Text. */
+  private addNews(own: ReturnType<typeof onLayer>, { fresh, lesson }: Day): string {
+    const { scene } = this;
+    const { y, width, height, corner, color, alpha } = NEWS;
+    own(scene.add.rectangle(CENTER, y, width, height, color, alpha).setRounded(corner));
+    const title = own(addText(scene, CENTER, NEWS_TITLE_Y, t('map.new'), 17, TEXT.dark));
+    title.setFontFamily(TITLE_FONT.fontFamily);
+    const text = lesson ? t(`map.new.${lesson}`) : '';
+    if (text) own(addText(scene, CENTER, LESSON_Y, text, 15, TEXT.dark));
+    const kindY = text ? KINDS.y : KINDS.yAlone;
+    const names = fresh.map((kind, index) => {
+      const x = CENTER + (index - (fresh.length - 1) / 2) * KINDS.step;
+      const name = t(isGarnish(kind) ? `garnish.${kind}` : `ingredient.${kind}`);
+      own(addKind(scene, kind, { x, y: kindY, size: KINDS.size }));
+      own(addText(scene, x, kindY + KIND_NAME.below, name, KIND_NAME.size, TEXT.dark));
+      return name;
+    });
+    return `${t('map.new')}: ${[text, ...names].filter(Boolean).join(', ')}`;
   }
 
   private button(look: 'light' | 'green', key: 'map.back' | 'map.go', x: number, width: number) {

@@ -1,9 +1,7 @@
-import { createOrder, type Order } from './order';
+import { createFirstOrder, createOrder, type Order } from './order';
+import { ENDLESS, GROUP_GAP_MS, type Plan } from './plan';
 
 export const MAX_WAITING = 4;
-export const FIRST_GAP_MS = 10_000;
-/** So viel Zeit liegt im Mittel zwischen zwei Kunden. Mit jeder verkauften Pizza wird es weniger. */
-const GAP_MS = { start: 22_000, end: 19_000, perSale: 150 };
 /** So viel kürzer oder länger kann ein Abstand zufällig sein. */
 const GAP_SPREAD_MS = 4000;
 /** Nach dieser Zeit ist die Zufriedenheit leer. */
@@ -41,33 +39,52 @@ export class Queue {
   /** Wer nur an der vollen Schlange vorbeikam. */
   missed = 0;
   private nextId = 0;
-  private untilNext = FIRST_GAP_MS;
+  private untilNext: number;
 
   /**
    * @param random liefert Werte von 0 bis unter 1 wie Math.random
+   * @param plan was es gibt, wie viele Kunden kommen und wann
    * @param others wer außerhalb der Schlange noch am Tresen steht
    * @param sold wie viele Pizzen schon verkauft sind
-   * @param limit so viele Kunden kommen insgesamt, auch die verpassten zählen mit
    */
   constructor(
     private readonly random: () => number,
+    private readonly plan: Plan = ENDLESS,
     private readonly others: () => readonly Customer[] = () => [],
     private readonly sold: () => number = () => 0,
-    private readonly limit = Infinity,
   ) {
     this.arrive();
+    this.untilNext = 'firstMs' in plan.pace ? plan.pace.firstMs : this.nextGap();
   }
 
   advance(ms: number): void {
     for (const customer of this.waiting) customer.waitedMs += ms;
-    if (this.nextId + this.missed >= this.limit) return;
+    const { pace, customers } = this.plan;
+    if (this.arrived >= customers) return;
+    // Kommen sie einzeln, beginnt der Abstand erst, wenn niemand mehr da ist.
+    if ('afterSaleMs' in pace && this.waiting.length + this.others().length > 0) return;
     this.untilNext -= ms;
     if (this.untilNext > 0) return;
-    const gap = Math.max(GAP_MS.end, GAP_MS.start - this.sold() * GAP_MS.perSale);
-    this.untilNext += gap + (this.random() * 2 - 1) * GAP_SPREAD_MS;
     // Bei voller Schlange geht der Kunde vorbei.
     if (this.waiting.length < MAX_WAITING) this.arrive();
     else this.missed++;
+    this.untilNext += this.nextGap();
+  }
+
+  /** So viele Kunden waren schon da. Auch die verpassten zählen mit. */
+  private get arrived(): number {
+    return this.nextId + this.missed;
+  }
+
+  /** Die Zeit vom letzten Kunden bis zum nächsten. */
+  private nextGap(): number {
+    const { pace } = this.plan;
+    if ('afterSaleMs' in pace) return pace.afterSaleMs;
+    const mean =
+      'gapsMs' in pace
+        ? pace.gapsMs[(this.arrived - 1) % pace.gapsMs.length]!
+        : Math.max(pace.endMs, pace.startMs - this.sold() * pace.perSaleMs);
+    return mean === GROUP_GAP_MS ? mean : mean + (this.random() * 2 - 1) * GAP_SPREAD_MS;
   }
 
   /** Der vorderste Kunde gibt seine Bestellung auf und verlässt die Schlange. */
@@ -77,7 +94,7 @@ export class Queue {
 
   private arrive(): void {
     const id = this.nextId++;
-    const order = createOrder(this.random);
+    const order = (id === 0 ? createFirstOrder : createOrder)(this.random, this.plan);
     // Reihum, aber nie wie jemand, der schon am Tresen steht.
     const looks = [...this.waiting, ...this.others()].map((customer) => customer.look);
     let look = id % LOOKS;

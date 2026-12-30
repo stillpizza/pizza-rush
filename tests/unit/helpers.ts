@@ -65,8 +65,9 @@ export const orderOf = (...items: [Ingredient, number][]): Order => ({
   items: items.map(([kind, count]) => ({ kind, count })),
 });
 
-/** Füllt oder leert Schalen auf diese Zahl. */
+/** Füllt oder leert Schalen auf diese Zahl. Am Montag sind sie immer voll. */
 export function fill({ stock }: Round, wanted: Partial<Record<Ingredient, number>>): void {
+  if (stock.endless) return;
   for (const kind of INGREDIENTS) {
     const count = wanted[kind];
     if (count === undefined) continue;

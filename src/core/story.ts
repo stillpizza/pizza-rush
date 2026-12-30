@@ -1,15 +1,97 @@
-/** Die Tage der ersten Woche, Montag bis Sonntag. Die Namen bleiben, unter ihnen ist gespeichert. */
-export const DAYS = [
-  { id: '1.1', customers: 5 },
-  { id: '1.2', customers: 6 },
-  { id: '1.3', customers: 6 },
-  { id: '1.4', customers: 7 },
-  { id: '1.5', customers: 8 },
-  { id: '1.6', customers: 8 },
-  { id: '1.7', customers: 10 },
-] as const;
-export type Day = (typeof DAYS)[number];
-export type DayId = Day['id'];
+import { isGarnish } from './ingredients';
+import { ENDLESS, GROUP_GAP_MS, type Plan } from './plan';
+
+/** Unter diesen Namen ist der Fortschritt gespeichert, sie bleiben. */
+export type DayId = `1.${1 | 2 | 3 | 4 | 5 | 6 | 7}`;
+
+/** Ein Arbeitstag. Was an ihm dazukommt, gibt es auch an allen Tagen danach. */
+export interface Day extends Plan {
+  readonly id: DayId;
+  /** Was der Spieler an diesem Tag zum ersten Mal tun muss. */
+  readonly lesson?: 'basics' | 'cutting' | 'extras' | 'stages';
+}
+
+/** Was sich an diesem Tag gegenüber dem Tag davor ändert. */
+function dayAfter(
+  before: Pick<Plan, 'ingredients' | 'garnishes' | 'stages' | 'pieces'>,
+  day: Pick<Day, 'id' | 'customers' | 'fresh' | 'pace'> & Partial<Day>,
+): Day {
+  return {
+    stages: before.stages,
+    pieces: before.pieces,
+    meatless: 0,
+    stock: ENDLESS.stock,
+    ...day,
+    ingredients: [...before.ingredients, ...day.fresh.filter((kind) => !isGarnish(kind))],
+    garnishes: [...before.garnishes, ...day.fresh.filter(isGarnish)],
+  };
+}
+
+/** Nichts gibt es schon, und alle wünschen dasselbe. */
+const START = { ingredients: [], garnishes: [], stages: ['classic'], pieces: [4] } as const;
+
+/** Die Kunden kommen einzeln, und die Schalen bleiben voll: Wer neu ist, lernt nur den Ablauf. */
+const MONDAY = dayAfter(START, {
+  id: '1.1',
+  customers: 4,
+  fresh: ['tomato', 'cheese', 'salami', 'mushroom'],
+  lesson: 'basics',
+  stock: 'endless',
+  pace: { afterSaleMs: 3000 },
+});
+/** Der Vorrat ist knapp, und das Neue fehlt: Schon die erste Pizza führt zum Schneiden. */
+const TUESDAY = dayAfter(MONDAY, {
+  id: '1.2',
+  customers: 5,
+  fresh: ['onion', 'pepper', 'bacon'],
+  lesson: 'cutting',
+  pieces: ENDLESS.pieces,
+  stock: { known: 1, fresh: 0 },
+  pace: { gapsMs: [30_000] },
+});
+const WEDNESDAY = dayAfter(TUESDAY, {
+  id: '1.3',
+  customers: 6,
+  fresh: ['basil', 'rocket', 'parmesan'],
+  lesson: 'extras',
+  // Mit denen, die nur zufällig keins nehmen, bestellen etwa 8 von 10 ohne Fleisch.
+  meatless: 0.61,
+  pace: { gapsMs: [27_000] },
+});
+/** Feuerwehrleute kommen zu zweit und mögen es kross. */
+const THURSDAY = dayAfter(WEDNESDAY, {
+  id: '1.4',
+  customers: 7,
+  fresh: ['corn', 'olive'],
+  lesson: 'stages',
+  stages: ['light', 'classic', 'crisp', 'crisp', 'crisp'],
+  firstStage: 'crisp',
+  // Alle 48 Sekunden beginnt ein neues Paar.
+  pace: { gapsMs: [48_000, GROUP_GAP_MS, 46_000, GROUP_GAP_MS, 46_000, GROUP_GAP_MS] },
+});
+const FRIDAY = dayAfter(THURSDAY, {
+  id: '1.5',
+  customers: 8,
+  fresh: ['chili-oil', 'garlic-oil', 'chili', 'oregano'],
+  stages: ENDLESS.stages,
+  pace: { gapsMs: [22_000] },
+});
+const SATURDAY = dayAfter(FRIDAY, {
+  id: '1.6',
+  customers: 8,
+  fresh: ['broccoli', 'eggplant'],
+  pace: { gapsMs: [20_000] },
+});
+/** Zweimal Stoßzeit: zwei einzelne Kunden, dann drei auf einmal, danach eine längere Pause. */
+const SUNDAY = dayAfter(SATURDAY, {
+  id: '1.7',
+  customers: 10,
+  fresh: ['mozzarella'],
+  pace: { gapsMs: [28_000, 28_000, GROUP_GAP_MS, GROUP_GAP_MS, 56_000] },
+});
+
+/** Die erste Woche, Montag bis Sonntag. */
+export const DAYS = [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY] as const;
 
 export const MAX_STARS = 3;
 

@@ -1,7 +1,8 @@
 import { INGREDIENTS, SPRIGS, type Ingredient, type Sprig } from '../core/ingredients';
+import { START_PORTIONS } from '../core/plan';
 import { seededRandom } from '../core/random';
 import { SHAPES, type Piece, type PieceKind, type Shred } from '../core/spread';
-import { BOWL_SIZE, START_PORTIONS } from '../core/stock';
+import { BOWL_SIZE } from '../core/stock';
 import { scatter, type Strewn } from '../core/strew';
 import {
   castShadow,

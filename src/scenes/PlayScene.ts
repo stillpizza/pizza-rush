@@ -1,9 +1,11 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
+import type { OnCue } from '../core/cues';
 import { profitOf, starsFor } from '../core/day';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { positionOf, type Point } from '../core/flight';
 import { INGREDIENTS } from '../core/ingredients';
 import { signalOf, stageOf, type Signal } from '../core/oven';
+import { ENDLESS } from '../core/plan';
 import { Round } from '../core/round';
 import { STATIONS, type Station } from '../core/stations';
 import type { Day } from '../core/story';
@@ -81,7 +83,8 @@ export class PlayScene extends Scene {
   create({ day, tap }: PlayData): void {
     useSharpCamera(this.cameras.main);
     this.day = day;
-    this.round = new Round(Math.random, (cue, detail) => speaker.play(cue, detail), day?.customers);
+    const onCue: OnCue = (cue, detail) => speaker.play(cue, detail);
+    this.round = new Round(Math.random, onCue, day ?? ENDLESS);
     this.doneSince = null;
     this.overSince = null;
     this.dayEnd = null;
@@ -260,7 +263,7 @@ export class PlayScene extends Scene {
       counts: cut.countTexts,
       kinds: [this.tickets, this.details, this.counter].map(({ kinds }) => kinds).join(' | '),
       bake: `${prep.bakeButton.look}: ${prep.bakeButton.text}`,
-      more: prep.moreButton.look,
+      more: prep.moreButton.text ? prep.moreButton.look : '',
       hint: round.cutting ? cut.text : notice.text,
       flame: cut.signal ?? '',
       oven: oven.pizzas

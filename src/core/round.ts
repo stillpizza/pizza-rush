@@ -23,6 +23,7 @@ import {
   type Review,
 } from './order';
 import { Oven, STAGES, stageOf, type BakingPizza } from './oven';
+import { ENDLESS, type Plan } from './plan';
 import { deriveRandom } from './random';
 import type { Station } from './stations';
 import { Stock } from './stock';
@@ -72,7 +73,7 @@ export class Round {
   readonly board: Board;
   readonly queue: Queue;
   readonly rail = new TicketRail();
-  readonly stock = new Stock();
+  readonly stock: Stock;
   /** Wo der Spieler gerade steht. */
   station: Station = 'counter';
   /** Schneidet er gerade Zutaten? Die Seite dafür gehört zum Zubereiten. */
@@ -101,21 +102,22 @@ export class Round {
 
   /**
    * @param random liefert Werte von 0 bis unter 1 wie Math.random
-   * @param customers so viele Kunden kommen insgesamt, ohne Angabe endet das Spiel nur mit der Pleite
+   * @param plan was es gibt und wer kommt, ohne Angabe das endlose Spiel
    */
   constructor(
     random: () => number,
     private readonly onCue: OnCue = SILENT,
-    private readonly customers = Infinity,
+    private readonly plan: Plan = ENDLESS,
   ) {
+    this.stock = new Stock(plan);
     this.dough = new Dough(onCue);
     this.oven = new Oven(onCue);
     this.board = new Board(onCue);
     this.queue = new Queue(
       deriveRandom(random),
+      plan,
       () => this.rail.tickets.map(({ customer }) => customer),
       () => this.sold,
-      customers,
     );
     this.thrower = new Thrower(deriveRandom(random));
     this.choiceRandom = deriveRandom(random);
@@ -129,7 +131,7 @@ export class Round {
 
   /** Haben alle Kunden des Tages bezahlt oder sind weitergegangen? */
   get done(): boolean {
-    return this.sold + this.queue.missed >= this.customers;
+    return this.sold + this.queue.missed >= this.plan.customers;
   }
 
   /** Reicht das Geld für keinen Boden und ist nichts mehr in Arbeit, ist der Spieler pleite. */
@@ -238,7 +240,7 @@ export class Round {
     const { current } = this;
     if (this.assigned || !current || !this.dough.ready) return;
     this.assigned = current;
-    this.choice = createChoice(current.customer.order, this.choiceRandom);
+    this.choice = createChoice(current.customer.order, this.choiceRandom, this.plan);
   }
 
   /** Wechselt die Station und hört dabei auf zu schneiden. */
@@ -250,6 +252,8 @@ export class Round {
 
   /** Öffnet die Seite zum Schneiden. Dort fliegt sofort etwas Neues hoch. */
   startCutting(): void {
+    // Bleiben die Schalen von selbst voll, gibt es nichts zu schneiden.
+    if (this.stock.endless) return;
     this.goTo('prep');
     this.cutting = true;
     this.thrower.restart();
@@ -353,7 +357,7 @@ export class Round {
       this.onCue('failed');
       return 'burnt';
     }
-    const extras = createExtras(order, this.extrasRandom);
+    const extras = createExtras(order, this.extrasRandom, this.plan);
     this.board.add({ ticket, stage, toppings, extras });
     this.onCue('out');
     if (stage === order.stage) return 'hit';

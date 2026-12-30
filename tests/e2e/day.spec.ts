@@ -8,6 +8,7 @@ import {
   COLLECT,
   DONE,
   expectState,
+  FIRST_CHOICE,
   goTo,
   makeDough,
   MODE,
@@ -85,7 +86,7 @@ async function serve(page: Page): Promise<void> {
   await tap(page, COLLECT);
 }
 
-test('ein perfekter Tag endet nach fünf Kunden mit drei Sternen', async ({
+test('ein perfekter Montag endet nach vier Kunden mit drei Sternen', async ({
   page,
   isMobile,
 }, info) => {
@@ -96,7 +97,7 @@ test('ein perfekter Tag endet nach fünf Kunden mit drei Sternen', async ({
   await expectState(page, 'money', '20');
   await expectState(page, 'waiting', '1');
   await expectState(page, 'tickets', '');
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 4; i++) {
     await expectState(page, 'day', '');
     await serve(page);
   }
@@ -106,14 +107,14 @@ test('ein perfekter Tag endet nach fünf Kunden mit drei Sternen', async ({
   await expectState(
     page,
     'day',
-    /^Tag 1\.1 · Montag \| 3 Voller Erfolg! \| Bestellungen: 5 \| Perfekt: 5 \|/,
+    /^Tag 1\.1 · Montag \| 3 Voller Erfolg! \| Bestellungen: 4 \| Perfekt: 4 \|/,
     3000,
   );
   const day = await readState(page, 'day');
   expect(day).toMatch(/Mit Fehlern: 0 \| Verpasst: 0 \| Verbrannte Pizzen: 0/);
-  expect(day).toMatch(/Davon Trinkgeld: 15\s\$/);
-  expect(day).toMatch(/Gewinn: 30\s\$$/);
-  await expectState(page, 'money', '50');
+  expect(day).toMatch(/Davon Trinkgeld: 12\s\$/);
+  expect(day).toMatch(/Gewinn: 24\s\$$/);
+  await expectState(page, 'money', '44');
   await expectState(page, 'track', 'silent');
   await expectState(page, 'sounds', /^(?!.*over.*over).* over$/);
   await page.waitForTimeout(300);
@@ -135,8 +136,8 @@ test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Karte', 
   page,
 }, info) => {
   test.slow();
-  await start(page, { order, day: '1.5' });
-  await skip(page, 180);
+  await start(page, { order: { ...order, garnishes: ['oregano'] }, day: '1.5' });
+  await skip(page, 240);
   await expectState(page, 'waiting', '4');
   for (let i = 0; i < 4; i++) {
     await expectState(page, 'day', '');
@@ -174,7 +175,11 @@ test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Karte', 
 
 test('pleite endet der Tag ohne Stern, und es geht zur Karte', async ({ page }, info) => {
   test.slow();
-  await start(page, { order, day: '1.1' });
+  await start(page, {
+    order: { ...order, garnishes: ['basil'] },
+    choice: FIRST_CHOICE,
+    day: '1.3',
+  });
   await accept(page);
   await accept(page);
   await bake(page, [...times('tomato', 3), ...times('cheese', 3), 'bacon', 'bacon']);
@@ -188,13 +193,13 @@ test('pleite endet der Tag ohne Stern, und es geht zur Karte', async ({ page }, 
   await expectState(
     page,
     'day',
-    /^Tag 1\.1 · Montag \| 0 Nicht geschafft \| Noch 29\s\$ bis zum ersten Stern \| Bestellungen: 0 .* Verbrannte Pizzen: 2 \| Eingenommen: 0\s\$ .* Ausgegeben: −19\s\$ \| Gewinn: −19\s\$$/,
+    /^Tag 1\.3 · Mittwoch \| 0 Nicht geschafft \| Noch 31\s\$ bis zum ersten Stern \| Bestellungen: 0 .* Verbrannte Pizzen: 2 \| Eingenommen: 0\s\$ .* Ausgegeben: −19\s\$ \| Gewinn: −19\s\$$/,
   );
   await page.waitForTimeout(LOCK_MS);
   await page.screenshot({ path: info.outputPath('pleite.png') });
   await tap(page, UPPER);
   await expectState(page, 'scene', 'map');
-  await expectState(page, 'days', /^1\.1:next 1\.2:closed /);
+  await expectState(page, 'days', /^1\.1:1 1\.2:1 1\.3:next 1\.4:closed /);
 });
 
 test('neu starten beginnt denselben Tag von vorn', async ({ page }) => {

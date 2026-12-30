@@ -1,19 +1,31 @@
-import { INGREDIENTS, type Ingredient } from './ingredients';
+import type { Ingredient } from './ingredients';
+import type { Plan } from './plan';
 
 export const BOWL_SIZE = 8;
-export const START_PORTIONS = 3;
 
-/** Der Vorrat an geschnittenen Zutaten, je Zutat eine Schale. */
+/** Der Vorrat an geschnittenen Zutaten, je Zutat eine Schale. Was es noch nicht gibt, hat keine. */
 export class Stock {
-  private readonly portions = new Map(INGREDIENTS.map((kind) => [kind, START_PORTIONS]));
+  /** Bleiben die Schalen voll, ohne dass jemand schneidet? */
+  readonly endless: boolean;
+  private readonly portions: Map<Ingredient, number>;
+
+  constructor({ ingredients, fresh, stock }: Pick<Plan, 'ingredients' | 'fresh' | 'stock'>) {
+    this.endless = stock === 'endless';
+    this.portions = new Map(
+      ingredients.map((kind) => [
+        kind,
+        stock === 'endless' ? BOWL_SIZE : fresh.includes(kind) ? stock.fresh : stock.known,
+      ]),
+    );
+  }
 
   /** Zutaten, deren Schale noch nicht voll ist. */
   get open(): Ingredient[] {
-    return INGREDIENTS.filter((kind) => this.count(kind) < BOWL_SIZE);
+    return [...this.portions.keys()].filter((kind) => this.count(kind) < BOWL_SIZE);
   }
 
   count(kind: Ingredient): number {
-    return this.portions.get(kind)!;
+    return this.portions.get(kind) ?? 0;
   }
 
   /** Füllt Portionen ein und liefert, wie viele davon noch Platz hatten. */
@@ -26,12 +38,12 @@ export class Stock {
   /** Nimmt eine Portion heraus. Liefert false, wenn die Schale leer ist. */
   take(kind: Ingredient): boolean {
     if (this.count(kind) === 0) return false;
-    this.portions.set(kind, this.count(kind) - 1);
+    if (!this.endless) this.portions.set(kind, this.count(kind) - 1);
     return true;
   }
 
   /** Schimmel: Jede Schale verliert eine Portion. */
   spoil(): void {
-    for (const kind of INGREDIENTS) this.take(kind);
+    for (const kind of this.portions.keys()) this.take(kind);
   }
 }

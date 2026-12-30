@@ -10,11 +10,12 @@ import {
   type FinishedPizza,
   type Order,
 } from '../../src/core/order';
+import { ENDLESS } from '../../src/core/plan';
 import { orderOf, seeded, TWO_TOMATOES_ONE_CHEESE as ORDER } from './helpers';
 
 test('100 Kunden bestellen zwei oder drei verschiedene Zutaten, je 1 oder 2 Stück', () => {
   const random = seeded();
-  const orders = Array.from({ length: 100 }, () => createOrder(random));
+  const orders = Array.from({ length: 100 }, () => createOrder(random, ENDLESS));
   for (const { items } of orders) {
     expect([2, 3]).toContain(items.length);
     expect(new Set(items.map((item) => item.kind)).size).toBe(items.length);
@@ -29,7 +30,7 @@ test('100 Kunden bestellen zwei oder drei verschiedene Zutaten, je 1 oder 2 Stü
 
 test('etwa 3 von 10 Kunden wünschen kein Extra, 4 eines und 3 zwei verschiedene', () => {
   const random = seeded();
-  const all = Array.from({ length: 1000 }, () => createOrder(random).garnishes);
+  const all = Array.from({ length: 1000 }, () => createOrder(random, ENDLESS).garnishes);
   const share = (count: number) => all.filter(({ length }) => length === count).length / all.length;
   expect(share(0)).toBeCloseTo(0.3, 1);
   expect(share(1)).toBeCloseTo(0.4, 1);
@@ -45,7 +46,7 @@ test('etwa 3 von 10 Kunden wünschen kein Extra, 4 eines und 3 zwei verschiedene
 test('etwa 8 von 10 Bestellungen enthalten genau einen der beiden Käse, beide gleich oft', () => {
   const random = seeded();
   const orders = Array.from({ length: 1000 }, () =>
-    createOrder(random).items.map(({ kind }) => kind),
+    createOrder(random, ENDLESS).items.map(({ kind }) => kind),
   );
   const [grated, mozzarella] = ['cheese', 'mozzarella'].map((cheese) =>
     orders.filter((kinds) => (kinds as string[]).includes(cheese)),
@@ -57,7 +58,7 @@ test('etwa 8 von 10 Bestellungen enthalten genau einen der beiden Käse, beide g
 });
 
 test.each([0, 0.999_999])('Zufallswert %d ergibt eine gültige Bestellung', (value) => {
-  const { items, stage, pieces } = createOrder(() => value);
+  const { items, stage, pieces } = createOrder(() => value, ENDLESS);
   expect(items.every((item) => item.kind && item.count > 0)).toBe(true);
   expect(stage).toBeDefined();
   expect(pieces).toBeDefined();
@@ -70,7 +71,7 @@ describe('Was zur Wahl steht', () => {
     const random = seeded();
     const wrong = new Set<string>();
     for (let i = 0; i < 100; i++) {
-      const choice = createChoice(order, random);
+      const choice = createChoice(order, random, ENDLESS);
       expect(new Set(choice).size).toBe(4);
       expect(choice).toEqual(expect.arrayContaining(['cheese', 'salami', 'pepper']));
       for (const kind of choice) wrong.add(kind);
@@ -80,12 +81,14 @@ describe('Was zur Wahl steht', () => {
   });
 
   test('bei zwei bestellten Zutaten sind es zwei falsche', () => {
-    expect(new Set(createChoice(ORDER, seeded())).size).toBe(4);
+    expect(new Set(createChoice(ORDER, seeded(), ENDLESS)).size).toBe(4);
   });
 
   test('100 Mal gemischt stand der Käse auf jedem Platz', () => {
     const random = seeded();
-    const places = Array.from({ length: 100 }, () => createChoice(order, random).indexOf('cheese'));
+    const places = Array.from({ length: 100 }, () =>
+      createChoice(order, random, ENDLESS).indexOf('cheese'),
+    );
     expect(new Set(places)).toEqual(new Set([0, 1, 2, 3]));
   });
 });
@@ -119,7 +122,9 @@ test('der Zettel an der Station Fertig zeigt das bestellte und jedes falsche Ext
 describe('Drei Extras stehen bereit', () => {
   const extrasFor = (garnishes: readonly Garnish[]) => {
     const random = seeded();
-    return Array.from({ length: 300 }, () => createExtras({ ...ORDER, garnishes }, random));
+    return Array.from({ length: 300 }, () =>
+      createExtras({ ...ORDER, garnishes }, random, ENDLESS),
+    );
   };
 
   test.each([[[]], [['basil']], [['rocket', 'garlic-oil']]] as const)(

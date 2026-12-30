@@ -3,8 +3,9 @@ import { Queue } from '../../src/core/customers';
 import { Thrower, type FlyingKind } from '../../src/core/flight';
 import { INGREDIENTS, type Garnish, type Ingredient } from '../../src/core/ingredients';
 import { createChoice, createExtras, type Order } from '../../src/core/order';
+import { ENDLESS } from '../../src/core/plan';
 import { deriveRandom } from '../../src/core/random';
-import type { DayId } from '../../src/core/story';
+import { DAYS, type DayId } from '../../src/core/story';
 import { openGame } from './open';
 
 export type Point = readonly [number, number];
@@ -114,18 +115,25 @@ function findSeed(fits: (random: () => number) => boolean): number {
   throw new Error('Kein passender Zufallswert');
 }
 
-function firstThrown(random: () => number, count: number): FlyingKind[] {
+function firstThrown(
+  random: () => number,
+  count: number,
+  ingredients: readonly Ingredient[],
+): FlyingKind[] {
   const thrower = new Thrower(random);
   const kinds: FlyingKind[] = [];
   while (kinds.length < count)
-    kinds.push(...thrower.advance(50, INGREDIENTS).map((item) => item.kind));
+    kinds.push(...thrower.advance(50, ingredients).map((item) => item.kind));
   return kinds;
 }
 
 interface Setup {
-  /** Was der erste Kunde bestellt. */
+  /** Was der erste Kunde bestellt. An einem Arbeitstag muss es das dort geben, mit etwas Neuem. */
   order?: Order;
-  /** Was zu seiner Pizza in den Schalen liegt. Alles Bestellte muss dabei sein. */
+  /**
+   * Was zu seiner Pizza in den Schalen liegt. Alles Bestellte muss dabei sein. Ohne Angabe ist es im
+   * endlosen Spiel `FIRST_CHOICE` und an einem Arbeitstag Zufall.
+   */
   choice?: readonly Ingredient[];
   /** Welche drei Extras zu ihr bereitstehen, ebenso. */
   extras?: readonly Garnish[];
@@ -138,20 +146,30 @@ interface Setup {
 /** Startet das Spiel am Tresen. Ohne Bestellung mit echtem Zufall. */
 export async function start(
   page: Page,
-  { order, choice = FIRST_CHOICE, extras = FIRST_EXTRAS, day, mold = false }: Setup = {},
+  {
+    order,
+    day,
+    choice = day ? undefined : FIRST_CHOICE,
+    extras = day ? undefined : FIRST_EXTRAS,
+    mold = false,
+  }: Setup = {},
 ): Promise<void> {
+  const plan = DAYS.find(({ id }) => id === day) ?? ENDLESS;
+  const matches = (kinds: readonly string[], wanted?: readonly string[]) =>
+    !wanted || kinds.join() === wanted.join();
   const seeds = order && [
     findSeed(
-      (random) => JSON.stringify(new Queue(random).waiting[0]!.order) === JSON.stringify(order),
+      (random) =>
+        JSON.stringify(new Queue(random, plan).waiting[0]!.order) === JSON.stringify(order),
     ),
     findSeed((random) => {
-      const kinds = firstThrown(random, 20);
+      const kinds = firstThrown(random, 20, plan.ingredients);
       if (mold) return kinds[13] === 'mold';
       const tomatoes = kinds.filter((kind) => kind === 'tomato').length;
       return !kinds.includes('mold') && kinds.indexOf('tomato') < 6 && tomatoes > 4;
     }),
-    findSeed((random) => createChoice(order, random).join() === choice.join()),
-    findSeed((random) => createExtras(order, random).join() === extras.join()),
+    findSeed((random) => matches(createChoice(order, random, plan), choice)),
+    findSeed((random) => matches(createExtras(order, random, plan), extras)),
   ];
   await page.addInitScript((seeds) => {
     const { random } = Math;

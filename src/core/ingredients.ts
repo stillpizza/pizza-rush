@@ -16,6 +16,7 @@ export type Ingredient = (typeof INGREDIENTS)[number];
 
 /** Geriebener Käse und Mozzarella. In einer Bestellung steht höchstens einer davon. */
 export const CHEESES: readonly Ingredient[] = ['cheese', 'mozzarella'];
+export const MEATS: readonly Ingredient[] = ['salami', 'bacon'];
 
 /** Extras aus einer Schale: Basilikum, Rucola und Parmesan. */
 export const SPRIGS = ['basil', 'rocket', 'parmesan'] as const;

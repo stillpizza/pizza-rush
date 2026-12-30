@@ -52,7 +52,9 @@ test('die Karte beginnt mit 1.1, geschlossene Tage öffnen keine Tageskarte', as
   await expectState(page, 'scene', 'map');
 });
 
-test('Tageskarten zeigen Ort, Kunden, Ziele und das beste Ergebnis', async ({ page }, info) => {
+test('Tageskarten zeigen Ort, Kunden, Neues, Ziele und das beste Ergebnis', async ({
+  page,
+}, info) => {
   await saveStory(page, { '1.1': 3, '1.2': 2 }, '1.2');
   await openGame(page);
   await openMap(page);
@@ -68,7 +70,7 @@ test('Tageskarten zeigen Ort, Kunden, Ziele und das beste Ergebnis', async ({ pa
   await expectState(
     page,
     'card',
-    /^Tag 1\.2 · Dienstag \| Am Waschsalon \| 6 Kunden \| 12\s\$ 21\s\$ 30\s\$ \| Bisher 2 Sterne$/,
+    /^Tag 1\.2 · Dienstag \| Am Waschsalon \| 5 Kunden \| Neu: Zutaten selbst schneiden, Zwiebel, Paprika, Speck \| 10\s\$ 18\s\$ 25\s\$ \| Bisher 2 Sterne$/,
   );
   await page.screenshot({ path: info.outputPath('geschafft.png') });
   await tap(page, BACK);
@@ -76,13 +78,41 @@ test('Tageskarten zeigen Ort, Kunden, Ziele und das beste Ergebnis', async ({ pa
   await page.waitForTimeout(SETTLE_MS);
   await openDay(page, '1.3');
   expect(await readState(page, 'card')).toMatch(
-    /^Tag 1\.3 · Mittwoch \| Am Skatepark \| 6 Kunden \| 12\s\$ 21\s\$ 30\s\$$/,
+    /^Tag 1\.3 · Mittwoch \| Am Skatepark \| 6 Kunden \| Neu: Extras nach dem Backen, Basilikum, Rucola, Parmesan \| 12\s\$ 21\s\$ 30\s\$$/,
   );
   await page.screenshot({ path: info.outputPath('offen.png') });
   await tap(page, BACK);
   await expectState(page, 'card', '');
   await expectState(page, 'truck', '1.2');
   await expectState(page, 'scene', 'map');
+});
+
+test('jede Tageskarte zeigt, was zum ersten Mal dabei ist, auch nach einem geschafften Tag', async ({
+  page,
+}, info) => {
+  await saveStory(page, { '1.1': 1, '1.2': 1, '1.3': 2, '1.4': 1, '1.5': 1, '1.6': 1 });
+  await openGame(page);
+  await openMap(page);
+  const news = {
+    '1.1': 'Belegen, backen, schneiden, kassieren, Tomate, Käse, Salami, Pilz',
+    '1.2': 'Zutaten selbst schneiden, Zwiebel, Paprika, Speck',
+    '1.3': 'Extras nach dem Backen, Basilikum, Rucola, Parmesan',
+    '1.4': 'Kunden wählen die Bräunung, Mais, Oliven',
+    '1.5': 'Chiliöl, Knoblauchöl, Chiliflocken, Oregano',
+    '1.6': 'Brokkoli, Aubergine',
+    '1.7': 'Mozzarella',
+  } as const;
+  for (const [day, text] of Object.entries(news) as [keyof typeof news, string][]) {
+    await openDay(page, day);
+    const card = await readState(page, 'card');
+    expect(card).toContain(` | Neu: ${text} | `);
+    if (day === '1.3') expect(card).toMatch(/ \| Bisher 2 Sterne$/);
+    if (day === '1.7') expect(card).not.toContain('Bisher');
+    await page.screenshot({ path: info.outputPath(`karte-${day}.png`) });
+    await tap(page, BACK);
+    await expectState(page, 'card', '');
+    await page.waitForTimeout(SETTLE_MS);
+  }
 });
 
 test('der Food Truck fährt zum Tag, danach steht er dort', async ({ page }, info) => {
