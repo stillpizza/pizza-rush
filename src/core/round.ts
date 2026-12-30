@@ -22,7 +22,7 @@ import {
   type FinishedPizza,
   type Review,
 } from './order';
-import { Oven, STAGES, stageOf, type BakingPizza } from './oven';
+import { goodStages, Oven, STAGES, stageOf, type BakingPizza } from './oven';
 import { ENDLESS, type Plan } from './plan';
 import { deriveRandom } from './random';
 import type { Station } from './stations';
@@ -360,8 +360,9 @@ export class Round {
     const extras = createExtras(order, this.extrasRandom, this.plan);
     this.board.add({ ticket, stage, toppings, extras });
     this.onCue('out');
-    if (stage === order.stage) return 'hit';
-    return STAGES.indexOf(stage) < STAGES.indexOf(order.stage) ? 'early' : 'late';
+    const { first, last } = goodStages(order);
+    const index = STAGES.indexOf(stage);
+    return index < first ? 'early' : index > last ? 'late' : 'hit';
   }
 
   /**

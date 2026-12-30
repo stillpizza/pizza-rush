@@ -9,6 +9,8 @@ export interface Day extends Plan {
   readonly id: DayId;
   /** Was der Spieler an diesem Tag zum ersten Mal tun muss. */
   readonly lesson?: 'basics' | 'cutting' | 'extras' | 'stages';
+  /** Was nur diesen Tag besonders macht. */
+  readonly challenge?: 'meatless' | 'pairs' | 'waves';
 }
 
 /** Was sich an diesem Tag gegenüber dem Tag davor ändert. */
@@ -27,8 +29,8 @@ function dayAfter(
   };
 }
 
-/** Nichts gibt es schon, und alle wünschen dasselbe. */
-const START = { ingredients: [], garnishes: [], stages: ['classic'], pieces: [4] } as const;
+/** Nichts gibt es schon, alle wünschen 4 Stücke, und die Bräunung ist ihnen gleich. */
+const START = { ingredients: [], garnishes: [], stages: [], pieces: [4] } as const;
 
 /** Die Kunden kommen einzeln, und die Schalen bleiben voll: Wer neu ist, lernt nur den Ablauf. */
 const MONDAY = dayAfter(START, {
@@ -47,16 +49,17 @@ const TUESDAY = dayAfter(MONDAY, {
   lesson: 'cutting',
   pieces: ENDLESS.pieces,
   stock: { known: 1, fresh: 0 },
-  pace: { gapsMs: [30_000] },
+  pace: { gapsMs: [24_000] },
 });
 const WEDNESDAY = dayAfter(TUESDAY, {
   id: '1.3',
   customers: 6,
   fresh: ['basil', 'rocket', 'parmesan'],
   lesson: 'extras',
+  challenge: 'meatless',
   // Mit denen, die nur zufällig keins nehmen, bestellen etwa 8 von 10 ohne Fleisch.
   meatless: 0.61,
-  pace: { gapsMs: [27_000] },
+  pace: { gapsMs: [20_000] },
 });
 /** Feuerwehrleute kommen zu zweit und mögen es kross. */
 const THURSDAY = dayAfter(WEDNESDAY, {
@@ -64,30 +67,32 @@ const THURSDAY = dayAfter(WEDNESDAY, {
   customers: 7,
   fresh: ['corn', 'olive'],
   lesson: 'stages',
+  challenge: 'pairs',
   stages: ['light', 'classic', 'crisp', 'crisp', 'crisp'],
   firstStage: 'crisp',
-  // Alle 48 Sekunden beginnt ein neues Paar.
-  pace: { gapsMs: [48_000, GROUP_GAP_MS, 46_000, GROUP_GAP_MS, 46_000, GROUP_GAP_MS] },
+  // Alle 34 Sekunden beginnt ein neues Paar.
+  pace: { gapsMs: [34_000, GROUP_GAP_MS, 32_000, GROUP_GAP_MS, 32_000, GROUP_GAP_MS] },
 });
 const FRIDAY = dayAfter(THURSDAY, {
   id: '1.5',
   customers: 8,
   fresh: ['chili-oil', 'garlic-oil', 'chili', 'oregano'],
   stages: ENDLESS.stages,
-  pace: { gapsMs: [22_000] },
+  pace: { gapsMs: [15_000] },
 });
 const SATURDAY = dayAfter(FRIDAY, {
   id: '1.6',
   customers: 8,
   fresh: ['broccoli', 'eggplant'],
-  pace: { gapsMs: [20_000] },
+  pace: { gapsMs: [14_000] },
 });
 /** Zweimal Stoßzeit: zwei einzelne Kunden, dann drei auf einmal, danach eine längere Pause. */
 const SUNDAY = dayAfter(SATURDAY, {
   id: '1.7',
   customers: 10,
   fresh: ['mozzarella'],
-  pace: { gapsMs: [28_000, 28_000, GROUP_GAP_MS, GROUP_GAP_MS, 56_000] },
+  challenge: 'waves',
+  pace: { gapsMs: [16_000, 16_000, GROUP_GAP_MS, GROUP_GAP_MS, 29_000] },
 });
 
 /** Die erste Woche, Montag bis Sonntag. */

@@ -128,7 +128,10 @@ function firstThrown(
 }
 
 interface Setup {
-  /** Was der erste Kunde bestellt. An einem Arbeitstag muss es das dort geben, mit etwas Neuem. */
+  /**
+   * Was der erste Kunde bestellt. An einem Arbeitstag muss es das dort geben, mit etwas Neuem. Die
+   * Backstufe entfällt, wenn sie dort noch niemand wünscht.
+   */
   order?: Order;
   /**
    * Was zu seiner Pizza in den Schalen liegt. Alles Bestellte muss dabei sein. Ohne Angabe ist es im
@@ -147,7 +150,7 @@ interface Setup {
 export async function start(
   page: Page,
   {
-    order,
+    order: wanted,
     day,
     choice = day ? undefined : FIRST_CHOICE,
     extras = day ? undefined : FIRST_EXTRAS,
@@ -155,6 +158,7 @@ export async function start(
   }: Setup = {},
 ): Promise<void> {
   const plan = DAYS.find(({ id }) => id === day) ?? ENDLESS;
+  const order = wanted && (plan.stages.length > 0 ? wanted : { ...wanted, stage: null });
   const matches = (kinds: readonly string[], wanted?: readonly string[]) =>
     !wanted || kinds.join() === wanted.join();
   const seeds = order && [

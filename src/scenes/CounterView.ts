@@ -170,7 +170,7 @@ export class CounterView {
     const { order } = customer ?? {};
     const kinds = order?.items.map(({ kind, count }) => `${kind}:${count}`).join(',');
     const offer = customer
-      ? `${customer.id} ${kinds} ${order!.stage} ${order!.pieces} ${order!.garnishes.join('+') || '-'}`
+      ? `${customer.id} ${kinds} ${order!.stage ?? '-'} ${order!.pieces} ${order!.garnishes.join('+') || '-'}`
       : 'nobody';
     if (offer === this.offer) return;
     this.offer = offer;
@@ -188,10 +188,18 @@ export class CounterView {
         ];
       }),
       scene.add.rectangle(LEFT.center, 466, 166, 1.5, 0xc9ced3),
-      addImage(scene, `wish-${order.stage}`, LEFT.x + 22, 481, 0.42),
-      addText(scene, LEFT.x + 37, 481, t(`stage.${order.stage}`), 13.5, TEXT.dark, 0),
-      addImage(scene, 'wheel', LEFT.x + 107, 481, 0.36),
-      addText(scene, LEFT.x + 119, 481, String(order.pieces), 16, TEXT.dark, 0),
+      ...(order.stage
+        ? [
+            addImage(scene, `wish-${order.stage}`, LEFT.x + 22, 481, 0.42),
+            addText(scene, LEFT.x + 37, 481, t(`stage.${order.stage}`), 13.5, TEXT.dark, 0),
+            addImage(scene, 'wheel', LEFT.x + 107, 481, 0.36),
+            addText(scene, LEFT.x + 119, 481, String(order.pieces), 16, TEXT.dark, 0),
+          ]
+        : [
+            // Ohne Backstufe ist links Platz für das ganze Wort.
+            addImage(scene, 'wheel', LEFT.x + 22, 481, 0.36),
+            addText(scene, LEFT.x + 37, 481, `${order.pieces} ${t('pieces')}`, 13.5, TEXT.dark, 0),
+          ]),
       ...order.garnishes.map((kind, i, { length }) =>
         addKind(scene, kind, { x: LEFT.x + 167 - (length - 1 - i) * 22, y: 480, size: 22 }),
       ),
