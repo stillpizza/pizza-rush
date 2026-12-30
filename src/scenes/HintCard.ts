@@ -2,8 +2,8 @@ import type { Scene } from 'phaser';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import type { Hint } from '../core/hints';
-import type { Garnish } from '../core/ingredients';
-import type { Order } from '../core/order';
+import type { Garnish, Ingredient } from '../core/ingredients';
+import { slipEntries, type Order, type SlipEntry } from '../core/order';
 import type { ImageName } from '../images';
 import { t } from '../texts';
 import type { SwitchTap } from './FinishView';
@@ -28,8 +28,42 @@ const garnishImage = (kind: Garnish) => ({
   label: t(`garnish.${kind}`),
 });
 
-function contentOf(hint: Hint, order: Order | null): Content {
+/** Die Zutat, wie sie in der Schale liegt, und wie viel davon auf der Pizza ist. */
+const entryImage = ({ kind, have, want }: SlipEntry) => ({
+  name: `cut-${kind}` as const,
+  scale: 1.5,
+  label: t(
+    want === 0 ? 'hint.surplus.wrong' : have > want ? 'hint.surplus.count' : 'hint.missing.count',
+  )
+    .replace('{have}', String(have))
+    .replace('{want}', String(want)),
+});
+
+function contentOf(hint: Hint, order: Order | null, toppings: readonly Ingredient[]): Content {
   switch (hint) {
+    case 'surplus':
+      return {
+        images: slipEntries(order!, toppings)
+          .filter(({ have, want }) => have > want)
+          .map(entryImage),
+        text: t('hint.surplus.text'),
+      };
+    case 'missing':
+      return {
+        images: slipEntries(order!, toppings)
+          .filter(({ have, want }) => have < want)
+          .map(entryImage),
+        text: t('hint.missing.text'),
+      };
+    case 'slicing':
+      return {
+        images: [
+          { name: 'tomato', scale: 0.75, label: t('hint.slicing.first') },
+          { name: 'mushroom', scale: 0.75, label: t('hint.slicing.next') },
+          { name: 'onion', scale: 0.75, label: t('hint.slicing.next') },
+        ],
+        text: t('hint.slicing.text'),
+      };
     case 'mold':
       return { images: [{ name: 'mold', scale: 1 }], text: t('hint.mold.text') };
     case 'baking':
@@ -67,9 +101,12 @@ export class HintCard {
     this.report('');
   }
 
-  /** @param order Bestellung der Pizza, um die es geht */
-  show(hint: Hint, order: Order | null): void {
-    const { images, text } = contentOf(hint, order);
+  /**
+   * @param order Bestellung der Pizza, um die es geht
+   * @param toppings was auf der Arbeitsfläche schon auf der Pizza liegt
+   */
+  show(hint: Hint, order: Order | null, toppings: readonly Ingredient[]): void {
+    const { images, text } = contentOf(hint, order, toppings);
     this.hint = hint;
     this.shownAt = performance.now();
     this.panel = new Panel<Act>(this.scene, t(`hint.${hint}`), DIM);
