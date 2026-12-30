@@ -7,21 +7,21 @@ Beschreibt, wie ein Arbeitstag in der Story abläuft, wann er endet, wie viele S
 ## Requirements
 
 ### Requirement: Arbeitstag spielen
-„Losfahren“ SHALL den gewählten Arbeitstag beginnen, mit 20 $ und einem Kunden am Tresen. Von Montag bis Sonntag SHALL es 5, 6, 6, 7, 8, 8 und 10 Kunden geben, im selben Tempo wie im endlosen Spiel. Wie viele noch kommen, SHALL nirgends stehen.
+„Losfahren“ SHALL den gewählten Arbeitstag beginnen, mit 20 $ und einem Kunden am Tresen. Von Montag bis Sonntag SHALL es 4, 5, 6, 7, 8, 8 und 10 Kunden geben. Wie viele noch kommen, SHALL nirgends stehen.
 
 #### Scenario: Tag beginnt
 - **WHEN** der Spieler auf einer Tageskarte „Losfahren“ antippt und der Food Truck angekommen ist
 - **THEN** ist der Tresen mit einem Kunden zu sehen, das Konto zeigt 20 $, und es hängt kein Bestellzettel
 
 #### Scenario: Nach dem letzten Kunden
-- **WHEN** am Tag 1.1 der fünfte Kunde bestellt hat und 60 Sekunden vergehen
+- **WHEN** am Tag 1.1 der vierte Kunde bestellt hat und 60 Sekunden vergehen
 - **THEN** kommt niemand mehr, und im Feld „Bestellen“ steht „Gerade niemand da“
 
 ### Requirement: Kunden verpassen
 Stehen links schon vier Kunden, wenn an einem Arbeitstag der nächste kommt, SHALL dieser gleich weitergehen und verpasst sein. Er SHALL zu den Kunden des Tages zählen und nicht wiederkommen.
 
 #### Scenario: Schlange voll
-- **WHEN** der Spieler am Tag 1.5 mit seinen 8 Kunden 3 Minuten lang keine Bestellung annimmt
+- **WHEN** der Spieler am Tag 1.5 mit seinen 8 Kunden 4 Minuten lang keine Bestellung annimmt
 - **THEN** stehen links vier Kunden, die anderen vier sind verpasst, und es kommt niemand mehr
 
 #### Scenario: Platz in der Schlange
@@ -52,7 +52,7 @@ Der Arbeitstag SHALL enden, wenn jeder Kunde des Tages bezahlt hat oder verpasst
 - **THEN** ist einmal der Schlussklang zu hören, und die Musik ist nach höchstens einer Sekunde verstummt
 
 ### Requirement: Sterne nach Gewinn
-Der Gewinn SHALL das Konto am Ende des Tages abzüglich der 20 $ vom Anfang sein. Für einen, zwei und drei Sterne SHALL er mindestens 10, 18 und 25 $ betragen bei 5 Kunden, 12, 21 und 30 $ bei 6, 14, 25 und 35 $ bei 7, 16, 28 und 40 $ bei 8 und 20, 35 und 50 $ bei 10 Kunden. Darunter SHALL der Tag nicht geschafft sein.
+Der Gewinn SHALL das Konto am Ende des Tages abzüglich der 20 $ vom Anfang sein. Für einen, zwei und drei Sterne SHALL er mindestens 8, 14 und 20 $ betragen bei 4 Kunden, 10, 18 und 25 $ bei 5, 12, 21 und 30 $ bei 6, 14, 25 und 35 $ bei 7, 16, 28 und 40 $ bei 8 und 20, 35 und 50 $ bei 10 Kunden. Darunter SHALL der Tag nicht geschafft sein.
 
 #### Scenario: Alles perfekt
 - **WHEN** am Tag 1.5 alle 8 Pizzen ohne Fehler verkauft sind und nichts verbrannt ist

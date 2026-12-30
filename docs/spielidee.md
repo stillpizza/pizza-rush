@@ -133,4 +133,4 @@ Kunden (NPCs) geben Bestellungen auf. Eine gute Pizza hat
 
 ## Offen
 
-- Wie wird es über das steigende Tempo hinaus schwerer: mehr Kunden am Tag, Stoßzeiten, mehr Zutaten je Pizza, mehr Schimmel?
+- Wie wird Woche 2 schwerer: mehr Zutaten je Pizza, mehr Schimmel, etwas ganz anderes?

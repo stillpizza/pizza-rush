@@ -151,7 +151,7 @@ Liegt an der Station Fertig keine Pizza mehr und steht am Tresen mindestens eine
 - **THEN** ist der Tresen zu sehen, und es ist noch nichts kassiert
 
 ### Requirement: Drei Extras stehen bereit
-Zu jeder Pizza an der Station Fertig SHALL drei verschiedene der sieben Extras bereitstehen: alle bestellten und dazu falsche, an gemischten Plätzen. Öle SHALL in Flaschen, Gewürze in Streuern und Basilikum, Rucola und Parmesan in Schalen stehen. Sie SHALL nie ausgehen.
+Zu jeder Pizza an der Station Fertig SHALL drei verschiedene der sieben Extras bereitstehen: alle bestellten und dazu falsche, an gemischten Plätzen. Öle SHALL in Flaschen, Gewürze in Streuern und Basilikum, Rucola und Parmesan in Schalen stehen. Sie SHALL nie ausgehen. An den Tagen 1.1 und 1.2 SHALL dort keine stehen.
 
 #### Scenario: Zwei bestellt
 - **WHEN** Rucola und Knoblauchöl bestellt sind

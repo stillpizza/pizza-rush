@@ -266,7 +266,9 @@ export function smallPictures(pixels: number): Map<PaintedName, Steps<Picture>> 
       pictures.set(`piece-${kind}-${shape}`, loose(load, field, field));
     }
   }
+  // Der erste Arbeitstag beginnt mit vollen Schalen.
+  heaps(BOWL_SIZE);
   for (let portions = START_PORTIONS - 1; portions > 0; portions--) heaps(portions);
-  for (let portions = START_PORTIONS + 1; portions <= BOWL_SIZE; portions++) heaps(portions);
+  for (let portions = START_PORTIONS + 1; portions < BOWL_SIZE; portions++) heaps(portions);
   return pictures;
 }
