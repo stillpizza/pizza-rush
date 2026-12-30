@@ -83,4 +83,60 @@ describe('Fortschritt', () => {
     // Der Food Truck steht nie an einem Tag, der noch zu ist.
     expect(progress.current).toBe(DAYS[0]);
   });
+
+  test('gelesene Hinweise bleiben, unbekannte zählen nicht', () => {
+    const progress = new Progress();
+    expect([...progress.seen]).toEqual([]);
+    progress.see('mold');
+    progress.see('cutting');
+    expect([...new Progress(progress.serialize()).seen]).toEqual(['mold', 'cutting']);
+    expect([...new Progress('{"hints":["extras","x",3]}').seen]).toEqual(['extras']);
+    expect([...new Progress('{"hints":"mold"}').seen]).toEqual([]);
+  });
+
+  test('ein Stand aus einer früheren Version behält seine Sterne und kennt noch keinen Hinweis', () => {
+    const progress = new Progress(saved({ '1.1': 3, '1.2': 1 }, '1.2'));
+    expect(progress.total).toBe(4);
+    expect([...progress.seen]).toEqual([]);
+  });
+
+  describe('neues Spiel', () => {
+    const played = () => {
+      const progress = new Progress(saved({ '1.1': 3, '1.2': 1 }, '1.2'));
+      progress.see('mold');
+      return progress;
+    };
+    const expectFresh = (progress: Progress) => {
+      expect(progress.total).toBe(0);
+      expect(progress.current).toBe(DAYS[0]);
+      expect([...progress.seen]).toEqual([]);
+    };
+
+    test('ist wie beim ersten Mal, auch nach dem Neuladen', () => {
+      const progress = played();
+      progress.restart();
+      expectFresh(progress);
+      expectFresh(new Progress(progress.serialize()));
+    });
+
+    test('ein alter Stand bringt nichts zurück', () => {
+      const [fresh, old] = [played(), played()];
+      fresh.restart();
+      expect(fresh.merge(old)).toBe(true);
+      expectFresh(fresh);
+    });
+
+    test('ein alter Tab übernimmt das neue Spiel ganz', () => {
+      const [fresh, old] = [played(), played()];
+      fresh.restart();
+      fresh.record(DAYS[0], 2);
+      fresh.see('cutting');
+      expect(old.merge(new Progress(fresh.serialize()))).toBe(false);
+      expect(old.total).toBe(2);
+      expect(old.current).toBe(DAYS[0]);
+      expect([...old.seen]).toEqual(['cutting']);
+      // Von da an ist es dasselbe Spiel.
+      expect(old.merge(fresh)).toBe(true);
+    });
+  });
 });

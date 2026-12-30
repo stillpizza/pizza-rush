@@ -12,8 +12,9 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 
 ## Story und endloses Spiel
 
-- Auf dem Startbildschirm wählt der Spieler „Story“ oder „Endloses Spiel“. Das endlose Spiel hört erst mit der Pleite auf.
-- „Story“ öffnet eine Straßenkarte von Brooklyn mit den sieben Tagen aus Woche 1, von 1.1 am Montag bis 1.7 am Sonntag. Ein Tipp auf einen Tag zeigt Ort, Kundenzahl, die Ziele für die Sterne und unter „Neu“, was dort zum ersten Mal vorkommt. Dann fährt der Food Truck hin.
+- Auf dem Startbildschirm wählt der Spieler „Neues Spiel starten“ oder „Endloses Spiel“. Hat er schon einen Stern, steht darüber „Story fortsetzen“, und ein neues Spiel gibt es erst nach einer Rückfrage: Sterne und geschaffte Tage gehen dabei verloren. Das endlose Spiel hört erst mit der Pleite auf.
+- Die Story beginnt auf einer Straßenkarte von Brooklyn mit den sieben Tagen aus Woche 1, von 1.1 am Montag bis 1.7 am Sonntag. Ein Tipp auf einen Tag zeigt Ort, Kundenzahl, die Ziele für die Sterne und unter „Neu“, was dort zum ersten Mal vorkommt. Dann fährt der Food Truck hin.
+- Vier Hinweise erklären etwas genau dann, wenn es zum ersten Mal vorkommt: Schimmel, Bräunung, vergessenes Schneiden und vergessene Extras. Das Spiel steht so lange still. Danach kommen sie erst in einem neuen Spiel wieder, im endlosen Spiel nie.
 - Schon ein Stern öffnet den nächsten Tag. Geschaffte Tage lassen sich wiederholen, es zählt immer das beste Ergebnis. Der Fortschritt bleibt auf dem Gerät gespeichert.
 - Jeder Arbeitstag beginnt mit 20 $. Er endet, wenn alle bezahlt haben oder verpasst sind, oder mit der Pleite. Wie viele noch kommen, steht nirgends.
 - Ist die Schlange voll, geht der nächste Kunde gleich weiter. Er ist verpasst und zählt wie eine nicht erfüllte Bestellung.

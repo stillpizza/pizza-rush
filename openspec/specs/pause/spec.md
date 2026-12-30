@@ -53,7 +53,7 @@ Auf jeder Station SHALL ganz oben links ein Pause-Knopf stehen, beim Schneiden n
 
 #### Scenario: Beenden
 - **WHEN** der Spieler im endlosen Spiel „Spiel beenden“ und „Ja, Spiel beenden“ antippt
-- **THEN** ist der Startbildschirm mit „Story“ und „Endloses Spiel“ zu sehen
+- **THEN** ist der Startbildschirm mit seinen Knöpfen zu sehen
 
 #### Scenario: Arbeitstag beenden
 - **WHEN** der Spieler am Tag 1.2 „Spiel beenden“ und „Ja, Spiel beenden“ antippt

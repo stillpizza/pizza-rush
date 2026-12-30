@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { Queue } from '../../src/core/customers';
 import { Thrower, type FlyingKind } from '../../src/core/flight';
+import { HINTS, type Hint } from '../../src/core/hints';
 import { INGREDIENTS, type Garnish, type Ingredient } from '../../src/core/ingredients';
 import { createChoice, createExtras, type Order } from '../../src/core/order';
 import { ENDLESS } from '../../src/core/plan';
@@ -10,8 +11,8 @@ import { openGame } from './open';
 
 export type Point = readonly [number, number];
 
-/** Die Knöpfe auf dem Startbildschirm. */
-export const MODE = { story: [104, 555], endless: [290, 555] } as const;
+/** Die Knöpfe auf dem Startbildschirm. „Story fortsetzen“ gibt es erst mit einem Stern. */
+export const MODE = { continue: [196, 497], new: [104, 555], endless: [290, 555] } as const;
 /** Die Tage auf der Karte. */
 export const DAY: Record<DayId, Point> = {
   '1.1': [96, 548],
@@ -144,6 +145,8 @@ interface Setup {
   day?: DayId;
   /** Schimmel schon nach 13 statt nach 20 Zutaten. */
   mold?: boolean;
+  /** Welche Hinweise der Spieler schon kennt. Ohne Angabe alle, damit keiner das Spiel anhält. */
+  seen?: readonly Hint[];
 }
 
 /** Startet das Spiel am Tresen. Ohne Bestellung mit echtem Zufall. */
@@ -155,6 +158,7 @@ export async function start(
     choice = day ? undefined : FIRST_CHOICE,
     extras = day ? undefined : FIRST_EXTRAS,
     mold = false,
+    seen,
   }: Setup = {},
 ): Promise<void> {
   const plan = DAYS.find(({ id }) => id === day) ?? ENDLESS;
@@ -218,7 +222,11 @@ export async function start(
       },
     });
   }, seeds);
-  if (day) await saveStory(page, Object.fromEntries(before(day).map((id) => [id, 1])), day);
+  if (day) {
+    const stars = Object.fromEntries(before(day).map((id) => [id, 1]));
+    // Ohne einen Stern begänne ein neues Spiel, und alle Hinweise kämen noch.
+    await saveStory(page, day === '1.1' && !seen ? { '1.1': 1 } : stars, day, seen);
+  }
   await openGame(page);
   if (day) {
     await openMap(page);
@@ -234,13 +242,15 @@ export const saveStory = (
   page: Page,
   stars: Partial<Record<DayId, number>>,
   current: DayId = '1.1',
+  hints: readonly Hint[] = HINTS,
 ) =>
   page.addInitScript((saved) => {
     if (localStorage.getItem('story') === null) localStorage.setItem('story', saved);
-  }, JSON.stringify({ stars, current }));
+  }, JSON.stringify({ stars, current, hints }));
 
 export async function openMap(page: Page): Promise<void> {
-  await tap(page, MODE.story);
+  const modes = await readState(page, 'modes');
+  await tap(page, modes.startsWith('continue') ? MODE.continue : MODE.new);
   await expectState(page, 'scene', 'map');
   await page.waitForTimeout(SETTLE_MS);
 }
