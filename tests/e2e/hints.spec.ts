@@ -11,6 +11,7 @@ import {
   doubleTap,
   expectState,
   goTo,
+  drag,
   driveTo,
   makeDough,
   MODE,
@@ -21,6 +22,7 @@ import {
   openMap,
   pack,
   readState,
+  ROLL_AREA,
   SETTLE_MS,
   skip,
   SLOTS,
@@ -121,7 +123,7 @@ test('die Leertaste schließt einen Hinweis, aber nicht sofort', async ({ page, 
 const missing = (what: string) =>
   `Zu wenig drauf | ${what} | Für jede fehlende Portion zahlt der Kunde 2 $ weniger, und du bekommst weniger Trinkgeld. Noch kannst du nachlegen.`;
 const surplus = (what: string) =>
-  `Zu viel drauf | ${what} | Für jede Portion zu viel zahlt der Kunde 2 $ weniger, und du bekommst weniger Trinkgeld. Herunternehmen geht nicht.`;
+  `Das wäre zu viel | ${what} | Für jede Portion zu viel zahlt der Kunde 2 $ weniger, und du bekommst weniger Trinkgeld. Diese hier kommt zurück in die Schale.`;
 
 /** Am Montag, mit fertigem Boden vor den vollen Schalen. */
 async function prepare(page: Page): Promise<void> {
@@ -176,28 +178,42 @@ test('und mit der Leertaste', async ({ page, isMobile }) => {
   await expectState(page, 'help', missing('1 von 2'));
 });
 
-test('Montag: zu viel meldet sich sofort, zu wenig danach', async ({ page }, info) => {
+/** Zieht eine Portion aus ihrer Schale auf die Pizza, ohne zu prüfen, ob sie dort landet. */
+async function dragTopping(page: Page, kind: string): Promise<void> {
+  const choice = (await readState(page, 'choice')).split(' ');
+  await drag(page, bowlAt(choice.indexOf(kind)), ROLL_AREA);
+}
+
+test('Montag: eine Portion zu viel bleibt beim ersten Mal in der Schale', async ({
+  page,
+}, info) => {
   await prepare(page);
   await addToppings(page, ['cheese']);
-  await nextFrame(page);
-  await expectState(page, 'help', '');
-  await addToppings(page, ['cheese']);
-  await expectState(page, 'help', surplus('2 statt 1'));
+  const money = await readState(page, 'money');
+  await dragTopping(page, 'cheese');
+  await expectState(page, 'help', surplus('nur 1 bestellt'));
   await page.waitForTimeout(SETTLE_MS);
   await page.screenshot({ path: info.outputPath('zu-viel.png') });
   await tap(page, OK);
   await expectState(page, 'help', '');
   await nextFrame(page);
-  await expectState(page, 'toppings', '2');
+  await expectState(page, 'toppings', '1');
+  await expectState(page, 'money', money);
   await expectState(page, 'help', '');
+  // Es fehlen noch die Tomaten.
   await page.waitForTimeout(SETTLE_MS);
   await tap(page, BAKE);
   await expectState(page, 'help', missing('0 von 2'));
   await confirm(page);
   expect(await savedHints(page)).toEqual(['surplus', 'missing']);
+  // Wer sie trotzdem will, bekommt sie jetzt auf die Pizza.
+  await page.waitForTimeout(SETTLE_MS);
+  await addToppings(page, ['cheese']);
+  await nextFrame(page);
+  await expectState(page, 'help', '');
 });
 
-test('eine nicht bestellte Zutat ist auch zu viel', async ({ page, hasTouch }, info) => {
+test('auch eine nicht bestellte Zutat bleibt in der Schale', async ({ page, hasTouch }, info) => {
   await prepare(page);
   await expectState(page, 'step', 'toppings');
   const choice = (await readState(page, 'choice')).split(' ');
@@ -206,6 +222,8 @@ test('eine nicht bestellte Zutat ist auch zu viel', async ({ page, hasTouch }, i
   await page.waitForTimeout(SETTLE_MS);
   await page.screenshot({ path: info.outputPath('nicht-bestellt.png') });
   await confirm(page);
+  await nextFrame(page);
+  await expectState(page, 'toppings', '0');
 });
 
 test('drei fehlende Zutaten passen nebeneinander', async ({ page }, info) => {
@@ -221,10 +239,12 @@ test('drei fehlende Zutaten passen nebeneinander', async ({ page }, info) => {
   await accept(page);
   await goTo(page, 'prep');
   await makeDough(page);
-  await addToppings(page, ['cheese']);
+  await expectState(page, 'step', 'toppings');
+  await dragTopping(page, 'cheese');
   await expectState(page, 'help', surplus('nicht bestellt'));
   await confirm(page);
   await page.waitForTimeout(SETTLE_MS);
+  await addToppings(page, ['cheese']);
   await tap(page, BAKE);
   await expectState(page, 'help', missing('0 von 2, 0 von 1, 0 von 2'));
   await page.waitForTimeout(SETTLE_MS);
@@ -240,12 +260,18 @@ test('Dienstag: das erste Schneiden ist erklärt, bevor etwas fliegt', async ({ 
   await expectState(
     page,
     'help',
-    'So schneidest du | +1, +2, +2 | Wische durch die Zutaten oder tippe sie doppelt an. Mehrere in einem Wisch bringen mehr. Sind alle Schalen voll, kommt nichts mehr.',
+    'So schneidest du | Wische durch die Zutaten oder tippe sie doppelt an. Mehrere in einem Wisch bringen mehr. Sind alle Schalen voll, kommt nichts mehr.',
   );
-  await page.waitForTimeout(SETTLE_MS);
-  await page.screenshot({ path: info.outputPath('schneiden-zutaten.png') });
+  // Die Bewegung läuft, obwohl das Spiel stillsteht, und beginnt immer wieder von vorn.
+  await expectState(page, 'demo', '+1');
+  await page.screenshot({ path: info.outputPath('schneiden-1.png') });
+  await expectState(page, 'demo', '+1 +1 +2');
+  await page.screenshot({ path: info.outputPath('schneiden-2.png') });
+  await expectState(page, 'demo', '');
+  await expectState(page, 'demo', '+1');
   await tap(page, OK);
   await expectState(page, 'help', '');
+  await expectState(page, 'demo', '');
   await waitForFlying(page);
   expect(await savedHints(page)).toEqual(['slicing']);
   await goTo(page, 'prep');

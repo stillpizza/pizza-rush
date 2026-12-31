@@ -1,11 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import { FIELD, ITEM_SIZE, positionOf } from '../../src/core/flight';
-import { forgottenOn, HINTS, hintInSight, missingOn, type Hint } from '../../src/core/hints';
+import {
+  forgottenOn,
+  HINTS,
+  hintInSight,
+  missingOn,
+  surplusOf,
+  type Hint,
+} from '../../src/core/hints';
 import type { Garnish, Ingredient } from '../../src/core/ingredients';
 import { Round } from '../../src/core/round';
 import { DAYS } from '../../src/core/story';
 import {
   bakeNext,
+  fill,
   flying,
   giveDough,
   hang,
@@ -52,30 +60,50 @@ describe('Belegen', () => {
     const round = new Round(seeded(), undefined, MONDAY);
     hang(round);
     giveDough(round);
-    round.goTo('prep');
     round.toppings = toppings;
     return round;
   };
 
-  test.each<[string, Ingredient[], boolean, boolean]>([
-    ['leer', [], false, true],
-    ['eine Tomate fehlt', ['tomato', 'cheese'], false, true],
-    ['genau richtig', ['tomato', 'cheese', 'tomato'], false, false],
-    ['ein Käse zu viel', ['tomato', 'cheese', 'tomato', 'cheese'], true, false],
-    ['nicht bestellt', ['tomato', 'cheese', 'tomato', 'mushroom'], true, false],
-    ['zu viel und zu wenig', ['cheese', 'cheese'], true, true],
-  ])('%s', (_, toppings, surplus, missing) => {
+  test.each<[string, Ingredient[], boolean]>([
+    ['leer', [], true],
+    ['eine Tomate fehlt', ['tomato', 'cheese'], true],
+    ['genau richtig', ['tomato', 'cheese', 'tomato'], false],
+    ['ein Käse zu viel', ['tomato', 'cheese', 'tomato', 'cheese'], false],
+    ['zu viel und zu wenig', ['cheese', 'cheese'], true],
+  ])('zu wenig: %s', (_, toppings, missing) => {
     const round = topped(...toppings);
-    expect(hintInSight(round, MONDAY, NONE)).toBe(surplus ? 'surplus' : null);
     expect(missingOn(round, NONE)).toBe(missing ? 'missing' : null);
-    expect(hintInSight(round, MONDAY, ALL)).toBeNull();
     expect(missingOn(round, ALL)).toBeNull();
+  });
+
+  test.each<[string, Ingredient[], Ingredient, boolean]>([
+    ['die erste Tomate', [], 'tomato', false],
+    ['die zweite Tomate', ['tomato'], 'tomato', false],
+    ['der zweite Käse', ['cheese'], 'cheese', true],
+    ['nicht bestellt', [], 'mushroom', true],
+    ['etwas Richtiges auf eine falsche Pizza', ['mushroom'], 'tomato', false],
+    ['auf eine volle Pizza passt ohnehin nichts', Array(8).fill('tomato'), 'cheese', false],
+    ['auch nichts zu viel', Array(8).fill('tomato'), 'tomato', false],
+  ])('zu viel: %s', (_, toppings, kind, surplus) => {
+    const round = topped(...toppings);
+    expect(surplusOf(kind, round, NONE)).toBe(surplus ? 'surplus' : null);
+    expect(surplusOf(kind, round, ALL)).toBeNull();
+    expect(round.toppings).toEqual(toppings);
+  });
+
+  test('eine leere Schale erklärt nichts', () => {
+    const round = new Round(seeded(), undefined, TUESDAY);
+    hang(round);
+    giveDough(round);
+    fill(round, { mushroom: 0 });
+    expect(surplusOf('mushroom', round, NONE)).toBeNull();
+    fill(round, { mushroom: 1 });
+    expect(surplusOf('mushroom', round, NONE)).toBe('surplus');
   });
 
   test('ohne Bestellung ist nichts zu viel und nichts zu wenig', () => {
     const round = giveDough(new Round(seeded(), undefined, MONDAY));
-    round.goTo('prep');
-    expect(hintInSight(round, MONDAY, NONE)).toBeNull();
+    expect(surplusOf('tomato', round, NONE)).toBeNull();
     expect(missingOn(round, NONE)).toBeNull();
   });
 });

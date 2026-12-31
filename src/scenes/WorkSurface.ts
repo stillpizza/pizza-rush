@@ -81,6 +81,8 @@ export class WorkSurface {
       broke: () => void;
       /** Doppeltipp auf die belegte Pizza. */
       pizza: () => void;
+      /** Eine Zutat soll auf die Pizza. Liefert, ob sie in der Schale bleibt, weil vorher ein Hinweis kommt. */
+      beforeTopping: (kind: Ingredient) => boolean;
       /** Eine Zutat liegt auf der Pizza oder bleibt aus diesem Grund in der Schale. */
       topping: (kind: Ingredient, result: ToppingResult, time: number) => void;
     },
@@ -230,7 +232,8 @@ export class WorkSurface {
   /** @param time wann der Finger aufgesetzt hat, oder null, wenn er die Zutat daneben losließ */
   private dropTopping(kind: Ingredient, view: GameObjects.Image, time: number | null): void {
     const index = this.round.toppings.length;
-    const result = time === null ? null : this.round.addTopping(kind);
+    const wanted = time !== null && !this.on.beforeTopping(kind);
+    const result = wanted ? this.round.addTopping(kind) : null;
     if (time !== null && result) this.on.topping(kind, result, time);
     if (result !== 'placed') {
       this.glide(view, this.bowls.centerOf(kind), () => view.destroy());

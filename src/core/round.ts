@@ -315,13 +315,19 @@ export class Round {
     });
   }
 
+  /** Was `addTopping` jetzt ergäbe. */
+  checkTopping(kind: Ingredient): ToppingResult {
+    if (!this.dough.ready) return 'noBase';
+    if (this.toppings.length >= MAX_TOPPINGS) return 'full';
+    return this.stock.count(kind) > 0 ? 'placed' : 'empty';
+  }
+
   /** Legt eine Portion aus der Schale auf die Pizza und bezahlt sie. */
   addTopping(kind: Ingredient): ToppingResult {
-    const { dough, toppings } = this;
-    if (!dough.ready) return 'noBase';
-    if (toppings.length >= MAX_TOPPINGS) return 'full';
-    if (!this.stock.take(kind)) return 'empty';
-    this.toppings = [...toppings, kind];
+    const result = this.checkTopping(kind);
+    if (result !== 'placed') return result;
+    this.stock.take(kind);
+    this.toppings = [...this.toppings, kind];
     this.money -= TOPPING_COST;
     this.onCue('topping');
     return 'placed';

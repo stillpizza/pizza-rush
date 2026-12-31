@@ -8,6 +8,7 @@ import type { ImageName } from '../images';
 import { t } from '../texts';
 import type { SwitchTap } from './FinishView';
 import { Panel } from './Panel';
+import { SliceDemo } from './SliceDemo';
 
 const DIM = 0.6;
 const BUTTON_Y = 431;
@@ -18,6 +19,8 @@ type Act = (tap: SwitchTap | null) => void;
 
 interface Content {
   readonly images: readonly { name: ImageName; scale: number; label?: string }[];
+  /** Statt der Bilder die Bewegung zum Schneiden. */
+  readonly demo?: boolean;
   readonly text: string;
 }
 
@@ -28,7 +31,7 @@ const garnishImage = (kind: Garnish) => ({
   label: t(`garnish.${kind}`),
 });
 
-/** Die Zutat, wie sie in der Schale liegt, und wie viel davon auf der Pizza ist. */
+/** Die Zutat, wie sie in der Schale liegt, und was mit ihrer Menge nicht stimmt. */
 const entryImage = ({ kind, have, want }: SlipEntry) => ({
   name: `cut-${kind}` as const,
   scale: 1.5,
@@ -57,11 +60,8 @@ function contentOf(hint: Hint, order: Order | null, toppings: readonly Ingredien
       };
     case 'slicing':
       return {
-        images: [
-          { name: 'tomato', scale: 0.75, label: t('hint.slicing.first') },
-          { name: 'mushroom', scale: 0.75, label: t('hint.slicing.next') },
-          { name: 'onion', scale: 0.75, label: t('hint.slicing.next') },
-        ],
+        images: [],
+        demo: true,
         text: t('hint.slicing.text'),
       };
     case 'mold':
@@ -92,6 +92,7 @@ function contentOf(hint: Hint, order: Order | null, toppings: readonly Ingredien
 export class HintCard {
   hint: Hint | null = null;
   private panel: Panel<Act> | null = null;
+  private demo: SliceDemo | null = null;
   private shownAt = -Infinity;
 
   constructor(
@@ -103,14 +104,15 @@ export class HintCard {
 
   /**
    * @param order Bestellung der Pizza, um die es geht
-   * @param toppings was auf der Arbeitsfläche schon auf der Pizza liegt
+   * @param toppings was auf der Pizza liegt, oder läge, wenn der Hinweis nicht käme
    */
   show(hint: Hint, order: Order | null, toppings: readonly Ingredient[]): void {
-    const { images, text } = contentOf(hint, order, toppings);
+    const { images, demo, text } = contentOf(hint, order, toppings);
     this.hint = hint;
     this.shownAt = performance.now();
     this.panel = new Panel<Act>(this.scene, t(`hint.${hint}`), DIM);
     this.panel.addImages(images);
+    if (demo) this.demo = new SliceDemo(this.scene, this.panel.own);
     this.panel.addText(TEXT_Y, text, TEXT_SIZE);
     this.panel.addButton(BUTTON_Y, 'green', t('hint.ok'), (tap) => this.close(tap));
     const names = images.flatMap(({ label }) => label ?? []).join(', ');
@@ -134,6 +136,8 @@ export class HintCard {
   private close(tap: SwitchTap | null): void {
     const { hint } = this;
     if (!hint) return;
+    this.demo?.destroy();
+    this.demo = null;
     this.panel?.destroy();
     this.panel = null;
     this.hint = null;

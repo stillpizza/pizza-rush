@@ -1,5 +1,6 @@
 import type { BakedPizza } from './board';
 import { FIELD, positionOf } from './flight';
+import type { Ingredient } from './ingredients';
 import { slipEntries } from './order';
 import type { Plan } from './plan';
 import type { Round } from './round';
@@ -20,7 +21,7 @@ type Seen = ReadonlySet<Hint>;
 
 /** Was dem Spieler gerade zum ersten Mal begegnet, ohne dass er etwas antippt. */
 export function hintInSight(
-  { cutting, flying, station, oven, current, toppings }: Round,
+  { cutting, flying, station, oven }: Round,
   { stages }: Plan,
   seen: Seen,
 ): Hint | null {
@@ -33,14 +34,16 @@ export function hintInSight(
     );
     return inSight ? 'mold' : null;
   }
-  if (station === 'prep') {
-    const surplus =
-      current !== null &&
-      slipEntries(current.customer.order, toppings).some(({ have, want }) => have > want);
-    return surplus && !seen.has('surplus') ? 'surplus' : null;
-  }
   const baking = station === 'oven' && oven.pizzas.length > 0 && stages.length > 0;
   return baking && !seen.has('baking') ? 'baking' : null;
+}
+
+/** Wäre diese Portion auf der Pizza zu viel, und der Spieler bekam das noch nie erklärt? */
+export function surplusOf(kind: Ingredient, round: Round, seen: Seen): Hint | null {
+  const { current, toppings } = round;
+  if (!current || seen.has('surplus') || round.checkTopping(kind) !== 'placed') return null;
+  const entries = slipEntries(current.customer.order, [...toppings, kind]);
+  return entries.some((entry) => entry.kind === kind && entry.have > entry.want) ? 'surplus' : null;
 }
 
 /** Fehlt auf der Pizza, die in den Ofen soll, etwas Bestelltes, und der Spieler bekam das noch nie erklärt? */
