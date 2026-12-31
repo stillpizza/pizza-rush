@@ -13,6 +13,7 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 ## Story und endloses Spiel
 
 - Auf dem Startbildschirm wählt der Spieler „Neues Spiel starten“ oder „Endloses Spiel“. Hat er schon einen Stern, steht darüber „Story fortsetzen“, und ein neues Spiel gibt es erst nach einer Rückfrage: Sterne und geschaffte Tage gehen dabei verloren. Das endlose Spiel hört erst mit der Pleite auf.
+- Am Tresen und auf dem Startbildschirm ist New York in Bewegung: Taxis, ein Bus, Passanten mit Hund und Wolken. Das ist nur Kulisse, ohne Ton und ohne Einfluss aufs Spiel.
 - Unter „Einstellungen“ auf dem Startbildschirm lassen sich Geräusche und Musik leiser stellen oder ausschalten. Die Tutorials, das sind die Hand am Anfang und die Hinweise, gibt es für Story und endloses Spiel getrennt an und aus, und sie lassen sich zurücksetzen, ohne Sterne zu verlieren.
 - Die Story beginnt auf einer Straßenkarte von Brooklyn mit den sieben Tagen aus Woche 1, von 1.1 am Montag bis 1.7 am Sonntag. Ein Tipp auf einen Tag zeigt Ort, Kundenzahl, die Ziele für die Sterne und unter „Neu“, was dort zum ersten Mal vorkommt. Dann fährt der Food Truck hin.
 - Neuen Spielern macht eine Hand den nächsten Handgriff vor, bis die erste Pizza verkauft ist. Das Spiel läuft dabei weiter, und die Hand kommt nur, wenn der Spieler kurz nichts tut.

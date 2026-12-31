@@ -27,12 +27,16 @@ export type ImageName =
   | `pack${'' | '-off' | '-collect'}`
   | `sign${'' | '-cut'}`
   | `station-${'on' | 'off' | 'late'}`
-  | `switch-${'on' | 'off'}`
+  | 'switch-off'
   | `ticket${'' | '-cut' | '-open' | '-short' | '-wide'}`
   | `wish-${WishStage}`
+  | `taxi${'' | '-left'}`
   | 'bar'
   | 'bench'
+  | 'bus'
+  | 'car'
   | 'carton'
+  | 'cloud'
   | 'counter'
   | `day-${'done' | 'next' | 'off' | 'glow' | 'stars'}`
   | 'done-go'
@@ -51,7 +55,7 @@ export type ImageName =
   | 'nav'
   | 'needle'
   | 'oven'
-  | `panel${'' | '-day' | '-day-tall' | '-tall'}`
+  | 'panel'
   | 'pause'
   | 'plate'
   | 'pot'
@@ -61,10 +65,11 @@ export type ImageName =
   | 'splash'
   | 'stand'
   | `star${'' | '-off'}`
-  | 'start'
-  | 'street'
+  | 'steam'
+  | `${'start' | 'street'}${'' | '-sky' | '-front'}`
   | 'tablet'
   | 'truck'
+  | `walker-${number | 'dog'}-${number}`
   | 'wall'
   | 'wheel';
 

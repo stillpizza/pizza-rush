@@ -2,19 +2,16 @@ import type { GameObjects, Scene } from 'phaser';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import { addImage } from '../images';
-import { HEIGHT, WIDTH } from '../screen';
-import { t, type TextKey } from '../texts';
-import { actionAt, addText, Button, clearLayer, onLayer, TEXT, type ButtonLook } from './look';
+import { WIDTH } from '../screen';
+import { t } from '../texts';
+import { HALF, Panel } from './Panel';
 import { createSoundSwitches } from './soundSwitches';
 import { HEADER_BOTTOM } from './TicketBar';
 import type { SwitchTap } from './Taps';
 
 const BUTTON = { x: 36, y: 44, right: 70 };
-const CENTER = WIDTH / 2;
-const PANEL_Y = 330;
-/** Zwei Knöpfe nebeneinander. */
-const HALF = { width: 146, left: CENTER - 78, right: CENTER + 78 };
-const FULL_WIDTH = 302;
+/** Mitte der Zeilen. Der letzte Knopf liegt auf jeder Seite an derselben Stelle. */
+const ROWS = { title: 222, text: 284, switches: 288, yes: 358, others: 354, last: 428 };
 
 /** Das Menü selbst oder eine der beiden Rückfragen. */
 type Page = 'menu' | 'restart' | 'quit';
@@ -24,8 +21,7 @@ type Act = (tap: SwitchTap | null) => void;
 export class PauseMenu {
   page: Page | null = null;
   private readonly button: GameObjects.Image;
-  private readonly layer: GameObjects.Layer;
-  private buttons: { button: Button; act: Act }[] = [];
+  private panel: Panel<Act> | null = null;
   private switched: (point: Point) => boolean = () => false;
   /** Seit wann diese Seite eine andere ersetzt hat. */
   private turnedAt = -Infinity;
@@ -37,7 +33,6 @@ export class PauseMenu {
     private readonly inStory: boolean,
   ) {
     this.button = addImage(scene, 'pause', BUTTON.x, BUTTON.y).setDepth(12);
-    this.layer = scene.add.layer().setDepth(40);
     this.report();
   }
 
@@ -70,7 +65,7 @@ export class PauseMenu {
   tapAt(point: Point, time: number): Act | null {
     // Nach dem Umblättern liegt ein anderer Knopf unter dem Finger. Ein Doppeltipp soll ihn nicht treffen.
     if (time - this.turnedAt <= DOUBLE_TAP_MS) return null;
-    return actionAt(this.buttons, point) ?? (() => this.switched(point));
+    return this.panel?.tapAt(point) ?? (() => this.switched(point));
   }
 
   private turn(page: Page): void {
@@ -79,59 +74,34 @@ export class PauseMenu {
   }
 
   private show(page: Page): void {
-    const { scene, layer, inStory } = this;
+    const { scene, inStory } = this;
     this.clear();
     this.page = page;
-    const own = onLayer(layer);
-    own(scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.72));
-    own(addImage(scene, 'panel', CENTER, PANEL_Y));
-    const menu = page === 'menu';
-    own(addText(scene, CENTER, 222, t(menu ? 'pause.title' : 'pause.sure'), 'title', TEXT.dark));
-    if (menu) {
-      this.switched = createSoundSwitches(scene, CENTER, 288, {
-        width: 146,
-        gap: 10,
-        own,
-      });
-      this.add('light', 'pause.restart', HALF.left, 354, HALF.width, () => this.turn('restart'));
-      this.add('light', 'pause.quit', HALF.right, 354, HALF.width, () => this.turn('quit'));
-      this.add('green', 'pause.resume', CENTER, 428, FULL_WIDTH, this.on.resume);
+    const { title, last } = ROWS;
+    if (page === 'menu') {
+      const panel = new Panel<Act>(scene, t('pause.title'), { first: title, last });
+      this.panel = panel;
+      const { width, gap } = HALF;
+      const look = { width, gap, own: panel.own };
+      this.switched = createSoundSwitches(scene, WIDTH / 2, ROWS.switches, look);
+      const restart = () => this.turn('restart');
+      const quit = () => this.turn('quit');
+      panel.addButton(ROWS.others, 'light', t('pause.restart'), restart, 'left');
+      panel.addButton(ROWS.others, 'light', t('pause.quit'), quit, 'right');
+      panel.addButton(last, 'green', t('pause.resume'), this.on.resume);
     } else {
-      own(
-        addText(
-          scene,
-          CENTER,
-          284,
-          t(`pause.${page}.${inStory ? 'day' : 'text'}`),
-          'normal',
-          TEXT.dark,
-        )
-          .setAlign('center')
-          .setWordWrapWidth(270),
-      );
-      this.add('red', `pause.${page}.yes`, CENTER, 358, FULL_WIDTH, this.on[page]);
-      this.add('light', 'pause.no', CENTER, 428, FULL_WIDTH, () => this.turn('menu'));
+      const panel = new Panel<Act>(scene, t('pause.sure'), { first: title, last });
+      this.panel = panel;
+      panel.addText(ROWS.text, t(`pause.${page}.${inStory ? 'day' : 'text'}`), 'normal');
+      panel.addButton(ROWS.yes, 'red', t(`pause.${page}.yes`), this.on[page]);
+      panel.addButton(last, 'light', t('pause.no'), () => this.turn('menu'));
     }
     this.report();
   }
 
-  private add(
-    look: ButtonLook,
-    text: TextKey,
-    x: number,
-    y: number,
-    width: number,
-    act: Act,
-  ): void {
-    const button = new Button(this.scene, x, y, width);
-    button.show(look, t(text));
-    this.layer.add(button.root);
-    this.buttons.push({ button, act });
-  }
-
   private clear(): void {
-    clearLayer(this.layer);
-    this.buttons = [];
+    this.panel?.destroy();
+    this.panel = null;
     this.switched = () => false;
   }
 

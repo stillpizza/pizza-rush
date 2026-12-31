@@ -22,7 +22,7 @@ import { FIELD } from '../pizza/relief';
 import { WIDTH } from '../screen';
 import { t } from '../texts';
 import { ExtraShelf } from './ExtraShelf';
-import { addText, LIGHT, onLayer, TEXT, YELLOW, type Own } from './look';
+import { addText, CUT, LIGHT, onLayer, TEXT, YELLOW, type Own } from './look';
 import { Notice } from './Notice';
 import { sendPizza } from './pizzaMoves';
 import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
@@ -355,8 +355,8 @@ export class FinishView {
     const length = PIZZA.radius * 2 - 3;
     const cut = scene.add
       .container(0, 0, [
-        scene.add.rectangle(0, 0, 5, length, 0xf0c07c, 0.75),
-        scene.add.rectangle(0, 0, 2.6, length, 0x23262d),
+        scene.add.rectangle(0, 0, 5, length, CUT.dough, 0.75),
+        scene.add.rectangle(0, 0, 2.6, length, CUT.tray),
       ])
       .setAngle(angle);
     picture.add([cut], ({ cuts = [] }) => cuts.includes(angle));

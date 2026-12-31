@@ -4,11 +4,7 @@ import { addWideImage } from '../images';
 import { music } from '../music';
 import { speaker } from '../sound';
 import { t } from '../texts';
-import { addText, TEXT, type Own } from './look';
-
-const HEIGHT = 52;
-/** Rand und Schatten um den Schalter herum. */
-const MARGIN = { width: 8, height: 10, corner: 20 };
+import { addText, BUTTON, TEXT, type Own } from './look';
 
 const SWITCHES = [
   { name: 'sound', target: speaker },
@@ -30,13 +26,12 @@ interface Look {
   gap: number;
   own?: Own;
 }
-const USUAL: Look = { width: 176, gap: 12 };
 
 /**
  * Schalter für Geräusche und Musik nebeneinander, `x` und `y` sind die Mitte zwischen beiden.
  * Liefert eine Prüfung, die bei einem Treffer umschaltet.
  */
-export function createSoundSwitches(scene: Scene, x: number, y: number, look = USUAL): Hit {
+export function createSoundSwitches(scene: Scene, x: number, y: number, look: Look): Hit {
   const hits = SWITCHES.map((item, index) =>
     createSwitch(scene, x + (index - 0.5) * (look.width + look.gap), y, item, look),
   );
@@ -50,25 +45,25 @@ export function createSwitch(
   { name, target }: { name: SwitchName; target: { readonly enabled: boolean; toggle(): void } },
   { width, own }: Look,
 ): SwitchControl {
-  const paper = addWideImage(scene, 'switch-on', {
+  const paper = addWideImage(scene, 'button-yellow', {
     x,
-    y: y + 1,
-    width: width + MARGIN.width,
-    height: HEIGHT + MARGIN.height,
-    corner: MARGIN.corner,
+    y: y + 1.5,
+    width,
+    ...BUTTON,
   }).setDepth(41);
   const label = addText(scene, x, y, '', 'strong', TEXT.dark).setDepth(41);
   own?.(paper);
   own?.(label);
   const show = () => {
     const { enabled } = target;
-    paper.setTexture(enabled ? 'switch-on' : 'switch-off');
-    label.setText(t(`${name}.${enabled ? 'on' : 'off'}`)).setColor(enabled ? TEXT.dark : '#c3c9ce');
+    paper.setTexture(enabled ? 'button-yellow' : 'switch-off');
+    label.setText(t(`${name}.${enabled ? 'on' : 'off'}`)).setColor(enabled ? TEXT.dark : TEXT.soft);
     document.documentElement.dataset[name] = enabled ? 'on' : 'off';
   };
   show();
   const hit = (point: Point) => {
-    if (Math.abs(point.x - x) > width / 2 || Math.abs(point.y - y) > HEIGHT / 2) return false;
+    if (Math.abs(point.x - x) > width / 2 || Math.abs(point.y - y) > BUTTON.height / 2)
+      return false;
     target.toggle();
     show();
     return true;

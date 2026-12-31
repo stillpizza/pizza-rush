@@ -4,7 +4,7 @@ import type { Point } from '../core/flight';
 import { isGarnish } from '../core/ingredients';
 import type { Day } from '../core/story';
 import { addImage } from '../images';
-import { HEIGHT, WIDTH } from '../screen';
+import { WIDTH } from '../screen';
 import { dollars, t } from '../texts';
 import {
   actionAt,
@@ -18,14 +18,14 @@ import {
   type Own,
   type TextSize,
 } from './look';
+import { addField, addPaper } from './Panel';
 import type { SwitchTap } from './Taps';
 
 const CENTER = WIDTH / 2;
-const PANEL_Y = 401;
 /** Weit unten, damit der Daumen die Knöpfe erreicht. */
 const BUTTON_Y = 575;
 /** Das hellgelbe Feld mit allem, was es an diesem Tag zum ersten Mal gibt. */
-const NEWS = { y: 349, width: 304, height: 126, corner: 14, color: 0xffd23f, alpha: 0.28 };
+const NEWS = { y: 349, height: 126 };
 const NEWS_TITLE_Y = 302;
 const LESSON_Y = 325;
 /** Mitte der Bilder. Ohne den Satz darüber rücken sie höher. */
@@ -37,8 +37,6 @@ const CHALLENGE = {
   title: 380,
   text: 402,
   height: 54,
-  color: 0xff6b35,
-  alpha: 0.2,
   lift: 52,
 };
 const GOALS = { step: 104, stars: 446, dollars: 474, gap: 19, size: 20 / 68 };
@@ -68,8 +66,7 @@ export class DayCard {
     const customers = `${day.customers} ${t('map.customers')}`;
     const best = BEST_KEYS[stars - 1];
 
-    own(scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.62));
-    own(addImage(scene, lift ? 'panel-day-tall' : 'panel-day', CENTER, PANEL_Y - lift / 2));
+    addPaper(scene, own, { first: 212 - lift, size: 'normal', last: BUTTON_Y });
     line(212 - lift, t(`day.${day.id}`), 'normal', TEXT.muted);
     line(240 - lift, t(`place.${day.id}`), 'title', TEXT.dark);
     line(269 - lift, customers, 'strong', TEXT.dark);
@@ -98,8 +95,8 @@ export class DayCard {
       .filter(Boolean)
       .join(' | ');
     this.buttons = [
-      { button: this.button('light', 'map.back', 106, 124), act: on.back },
-      { button: this.button('green', 'map.go', 260, 168), act: on.go },
+      { button: this.button('light', 'map.back', 107.5, 124), act: on.back },
+      { button: this.button('green', 'map.go', 263.5, 168), act: on.go },
     ];
   }
 
@@ -116,8 +113,7 @@ export class DayCard {
   /** Zeigt, was neu ist, und liefert es als Text. */
   private addNews(own: Own, { fresh, lesson }: Day, lift: number): string {
     const { scene } = this;
-    const { y, width, height, corner, color, alpha } = NEWS;
-    own(scene.add.rectangle(CENTER, y - lift, width, height, color, alpha).setRounded(corner));
+    addField(scene, own, 'news', NEWS.y - lift, NEWS.height);
     own(addText(scene, CENTER, NEWS_TITLE_Y - lift, t('map.new'), 'heading', TEXT.dark));
     const text = lesson ? t(`map.new.${lesson}`) : '';
     if (text) own(addText(scene, CENTER, LESSON_Y - lift, text, 'normal', TEXT.dark));
@@ -136,9 +132,8 @@ export class DayCard {
   private addChallenge(own: Own, { challenge }: Day): string {
     if (!challenge) return '';
     const { scene } = this;
-    const { y, height, color, alpha } = CHALLENGE;
     const text = t(`map.challenge.${challenge}`);
-    own(scene.add.rectangle(CENTER, y, NEWS.width, height, color, alpha).setRounded(NEWS.corner));
+    addField(scene, own, 'challenge', CHALLENGE.y, CHALLENGE.height);
     own(addText(scene, CENTER, CHALLENGE.title, t('map.challenge'), 'heading', TEXT.dark));
     own(addText(scene, CENTER, CHALLENGE.text, text, 'normal', TEXT.dark));
     return `${t('map.challenge')}: ${text}`;

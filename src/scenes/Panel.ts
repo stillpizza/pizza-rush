@@ -7,6 +7,8 @@ import {
   addText,
   Button,
   clearLayer,
+  DIM,
+  FIELD,
   onLayer,
   TEXT,
   type ButtonLook,
@@ -15,14 +17,49 @@ import {
 } from './look';
 
 const CENTER = WIDTH / 2;
-const PANEL_Y = 330;
-const TITLE = { y: 220, width: 296 };
+/** Alle Tafeln sind gleich breit und haben ringsum denselben Rand, siehe docs/stil.md. */
+const PAPER = { width: 340, corner: 40, shadow: 3.5 };
+const TITLE_WIDTH = 296;
 const TEXT_WIDTH = 292;
-const BUTTON_WIDTH = 302;
-const CORNER = 40;
+/** Vom oberen Rand bis zur Mitte der ersten Zeile, je nach ihrer Größe. */
+const ABOVE = { title: 44, shout: 54, normal: 34 };
+/** Von der Mitte des letzten Knopfs bis zum unteren Rand. */
+const BELOW = 44;
 
-/** Eine Tafel in eigener Größe. `y` ist ihre Mitte, `title` die Höhe der Überschrift. */
-type Box = Record<'y' | 'width' | 'height' | 'title', number> & { titleSize?: TextSize };
+/** Was in einer Tafel die ganze Breite füllt, und wie sich zwei Knöpfe diese Breite teilen. */
+export const FULL_WIDTH = 302;
+export const HALF = { width: 146, gap: 10, left: CENTER - 78, right: CENTER + 78 };
+
+interface Size {
+  /** Mitte der ersten Zeile und ihre Größe. */
+  readonly first: number;
+  readonly size?: keyof typeof ABOVE;
+  /** Mitte des letzten Knopfs. */
+  readonly last: number;
+}
+
+/** Das Papier einer Tafel, dahinter ist es dunkel. Die Größe folgt aus dem, was darauf steht. */
+export function addPaper(scene: Scene, own: Own, { first, size = 'title', last }: Size): void {
+  const top = first - ABOVE[size];
+  const height = last + BELOW + PAPER.shadow - top;
+  const { width, corner } = PAPER;
+  own(scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0, DIM.stopped));
+  own(
+    addWideImage(scene, 'panel', { x: CENTER, y: top + height / 2, width, height, corner }, true),
+  );
+}
+
+/** Ein farbiges Feld über die ganze Breite der Tafel. */
+export function addField(
+  scene: Scene,
+  own: Own,
+  kind: 'news' | 'challenge' | 'good' | 'bad',
+  y: number,
+  height: number,
+): void {
+  const { color, alpha } = FIELD[kind];
+  own(scene.add.rectangle(CENTER, y, FULL_WIDTH, height, color, alpha).setRounded(FIELD.corner));
+}
 
 /** Eine Tafel in der Mitte. Alles dahinter ist abgedunkelt. */
 export class Panel<Act> {
@@ -33,22 +70,14 @@ export class Panel<Act> {
   constructor(
     private readonly scene: Scene,
     title: string,
-    dim: number,
-    box?: Box,
+    { first, size = 'title', last }: Size & { readonly size?: 'title' | 'shout' },
   ) {
     this.layer = scene.add.layer().setDepth(50);
     this.own = onLayer(this.layer);
     const { own } = this;
-    own(scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, dim));
-    own(
-      box
-        ? addWideImage(scene, 'panel', { x: CENTER, corner: CORNER, ...box }, true)
-        : addImage(scene, 'panel', CENTER, PANEL_Y),
-    );
-    const heading = own(
-      addText(scene, CENTER, box?.title ?? TITLE.y, title, box?.titleSize ?? 'title', TEXT.dark),
-    );
-    heading.setScale(Math.min(1, TITLE.width / heading.width));
+    addPaper(scene, own, { first, size, last });
+    const heading = own(addText(scene, CENTER, first, title, size, TEXT.dark));
+    heading.setScale(Math.min(1, TITLE_WIDTH / heading.width));
   }
 
   addText(y: number, text: string, size: TextSize): void {
@@ -74,8 +103,10 @@ export class Panel<Act> {
     });
   }
 
-  addButton(y: number, look: ButtonLook, text: string, act: Act): Button {
-    const button = new Button(this.scene, CENTER, y, BUTTON_WIDTH);
+  /** Ein Knopf über die ganze Breite oder, mit `half`, die linke oder rechte Hälfte. */
+  addButton(y: number, look: ButtonLook, text: string, act: Act, half?: 'left' | 'right'): Button {
+    const [x, width] = half ? [HALF[half], HALF.width] : [CENTER, FULL_WIDTH];
+    const button = new Button(this.scene, x, y, width);
     button.show(look, text);
     this.own(button.root);
     this.buttons.push({ button, act });

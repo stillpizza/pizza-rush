@@ -2,13 +2,12 @@ import { Core, type GameObjects, type Scene } from 'phaser';
 import { DEMO_ITEMS, demoAt, STROKES } from '../core/sliceDemo';
 import { addImage } from '../images';
 import { t } from '../texts';
-import { addText, TEXT, type Own } from './look';
+import { addText, TEXT, TRAIL_ON_PAPER, type Own } from './look';
 
 const Y = 263;
 const LABEL_Y = 307;
 const SCALE = 0.7;
 /** Kräftiger als das Gelb der Knöpfe, damit die Spur auf der hellen Tafel zu sehen ist. */
-const TRAIL = 0xf5a800;
 const TRAIL_WIDTH = { start: 1.5, end: 6.5 };
 /** Der Wisch steigt etwas an. */
 const RISE = 12;
@@ -89,8 +88,8 @@ export class SliceDemo {
       const { x, y } = pointAt(part);
       const { start, end } = TRAIL_WIDTH;
       const width = start + ((end - start) * share * part) / PARTS;
-      this.trail.lineStyle(width, TRAIL).lineBetween(before.x, before.y, x, y);
-      this.trail.fillStyle(TRAIL).fillCircle(x, y, width / 2);
+      this.trail.lineStyle(width, TRAIL_ON_PAPER).lineBetween(before.x, before.y, x, y);
+      this.trail.fillStyle(TRAIL_ON_PAPER).fillCircle(x, y, width / 2);
     }
   }
 

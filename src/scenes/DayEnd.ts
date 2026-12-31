@@ -3,9 +3,20 @@ import { goalsFor, profitOf, type DaySummary } from '../core/day';
 import type { Point } from '../core/flight';
 import { MAX_STARS, type Day } from '../core/story';
 import { addImage } from '../images';
-import { HEIGHT, WIDTH } from '../screen';
+import { WIDTH } from '../screen';
 import { dollars, t, type TextKey } from '../texts';
-import { actionAt, addText, Button, TEXT, type Actions, type TextSize } from './look';
+import {
+  actionAt,
+  addText,
+  Button,
+  LINE,
+  onLayer,
+  TEXT,
+  type Actions,
+  type Own,
+  type TextSize,
+} from './look';
+import { addField, addPaper, FULL_WIDTH } from './Panel';
 import type { SwitchTap } from './Taps';
 
 const CENTER = WIDTH / 2;
@@ -16,7 +27,6 @@ const STARS = [
   { x: CENTER, y: 164, scale: 1.2 },
   { x: 276, y: 168, scale: 1 },
 ];
-const BUTTON_WIDTH = 299;
 const OTHER = { look: 'light', y: 530 } as const;
 const MAIN = { look: 'green', y: 587 } as const;
 const STAR_KEYS = ['day.star.1', 'day.star.2', 'day.star.3'] as const;
@@ -28,6 +38,7 @@ export class DayEnd {
   /** Alles, was dort steht, für Browser-Tests. */
   text: string;
   private readonly buttons: Actions<Act>;
+  private readonly own: Own;
 
   constructor(
     private readonly scene: Scene,
@@ -36,6 +47,7 @@ export class DayEnd {
     stars: number,
     on: { again: Act; leave: () => void },
   ) {
+    this.own = onLayer(scene.add.layer().setDepth(DEPTH));
     const { perfect, flawed, missed, burnt, income, tips, spent } = summary;
     const profit = profitOf(summary);
     const title = stars === 0 ? 'day.failed' : stars === MAX_STARS ? 'day.perfect' : 'day.passed';
@@ -45,8 +57,7 @@ export class DayEnd {
         ? ''
         : `${t('day.missing')} ${dollars(goal - profit)} ${t(STAR_KEYS[stars]!)}`;
 
-    scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.72).setDepth(DEPTH);
-    addImage(scene, 'panel-tall', CENTER, 331).setDepth(DEPTH);
+    addPaper(scene, this.own, { first: 72, size: 'normal', last: MAIN.y });
     this.line(72, t(`day.${day.id}`), 'normal', TEXT.muted);
     this.line(102, t(title), 'title', TEXT.dark);
     STARS.forEach(({ x, y, scale }, index) =>
@@ -70,7 +81,7 @@ export class DayEnd {
     ]
       .filter(Boolean)
       .join(' | ');
-    scene.add.rectangle(CENTER, 370, ROW.right - ROW.left, 1.5, 0xc5ccd2).setDepth(DEPTH);
+    scene.add.rectangle(CENTER, 370, ROW.right - ROW.left, 1.5, LINE).setDepth(DEPTH);
 
     // Unten und grün steht immer, was als Nächstes naheliegt: weiter oder noch ein Versuch.
     const [leave, again] = stars > 0 ? ([MAIN, OTHER] as const) : ([OTHER, MAIN] as const);
@@ -110,10 +121,7 @@ export class DayEnd {
 
   private profit(profit: number): string {
     const lost = profit < 0;
-    this.scene.add
-      .rectangle(CENTER, 474, 297, 44, lost ? 0xfbe3e1 : 0xe4f3e6)
-      .setRounded(12)
-      .setDepth(DEPTH);
+    addField(this.scene, this.own, lost ? 'bad' : 'good', 474, 44);
     const value = dollars(profit);
     addText(this.scene, ROW.left, 474, t('day.profit'), 'heading', TEXT.dark, 0).setDepth(DEPTH);
     addText(this.scene, ROW.right, 474, value, 'heading', lost ? TEXT.bad : TEXT.good, 1).setDepth(
@@ -123,7 +131,7 @@ export class DayEnd {
   }
 
   private button(look: 'light' | 'green', key: TextKey, y: number): Button {
-    const button = new Button(this.scene, CENTER, y, BUTTON_WIDTH);
+    const button = new Button(this.scene, CENTER, y, FULL_WIDTH);
     button.show(look, t(key));
     button.root.setDepth(DEPTH);
     return button;

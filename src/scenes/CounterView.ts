@@ -8,7 +8,18 @@ import { WIDTH } from '../screen';
 import { dollars, t } from '../texts';
 import { Figure, type Spot } from './Figure';
 import { MoneyView } from './MoneyView';
-import { addKind, addNumber, addText, Button, kindsIn, onLayer, TEXT, type Own } from './look';
+import { STREET, StreetLife } from './StreetLife';
+import {
+  addKind,
+  addNumber,
+  addText,
+  Button,
+  kindsIn,
+  LINE,
+  onLayer,
+  TEXT,
+  type Own,
+} from './look';
 
 /** Links steht, wer bestellen will, der vorderste zuerst. */
 const QUEUE: readonly Spot[] = [
@@ -46,6 +57,7 @@ export class CounterView {
   bill = '';
   private shownBill = '';
   private readonly own: Own;
+  private readonly street: StreetLife;
   private readonly figures = new Map<Customer, Figure>();
   /** Der Karton auf dem Tresen. */
   private carton: { pizza: ReadyPizza; root: GameObjects.Container } | null = null;
@@ -65,7 +77,7 @@ export class CounterView {
     this.layer = scene.add.layer();
     this.own = onLayer(this.layer);
     const { own } = this;
-    own(addImage(scene, 'street', WIDTH / 2, 227));
+    this.street = new StreetLife(scene, STREET, own);
     // Steht vor den Kunden und verdeckt ihre Beine.
     own(addImage(scene, 'counter', WIDTH / 2, 455.5).setDepth(20));
     const card = (name: ImageName, { x }: typeof LEFT, title: string) => {
@@ -114,7 +126,8 @@ export class CounterView {
     return kindsIn(this.orderCard);
   }
 
-  update(): void {
+  update(ms: number): void {
+    if (this.layer.visible) this.street.update(ms);
     this.updatePeople();
     this.updateCarton();
     this.money.update();
@@ -198,17 +211,17 @@ export class CounterView {
       ...order.items.flatMap(({ kind, count }, i) => {
         const x = LEFT.center + (i - (order.items.length - 1) / 2) * 58;
         return [
-          addKind(scene, kind, { x: x - 13, y: 447, size: 32 }),
-          addText(scene, x + 4, 448, `×${count}`, 'normal', TEXT.dark, 0),
+          addKind(scene, kind, { x: x - 14, y: 447, size: 29 }),
+          addText(scene, x + 5, 448, `×${count}`, 'normal', TEXT.dark, 0),
         ];
       }),
-      scene.add.rectangle(LEFT.center, 466, 166, 1.5, 0xc9ced3),
+      scene.add.rectangle(LEFT.center, 466, 166, 1.5, LINE),
       ...(order.stage
         ? [
-            addImage(scene, `wish-${order.stage}`, LEFT.x + 22, 481, 0.42),
-            addText(scene, LEFT.x + 35, 481, t(`stage.${order.stage}`), 'small', TEXT.dark, 0),
+            addImage(scene, `wish-${order.stage}`, LEFT.x + 20, 481, 0.4),
+            addText(scene, LEFT.x + 36, 481, t(`stage.${order.stage}`), 'small', TEXT.dark, 0),
             addImage(scene, 'wheel', LEFT.x + 109, 481, 0.36),
-            addText(scene, LEFT.x + 121, 481, String(order.pieces), 'normal', TEXT.dark, 0),
+            addText(scene, LEFT.x + 122, 481, String(order.pieces), 'normal', TEXT.dark, 0),
           ]
         : [
             // Ohne Backstufe ist links Platz für das ganze Wort.
