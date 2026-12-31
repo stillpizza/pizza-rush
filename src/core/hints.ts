@@ -21,7 +21,11 @@ export const HINTS = [
 ] as const;
 export type Hint = (typeof HINTS)[number];
 
-type Seen = ReadonlySet<Hint>;
+/** Was der Spieler schon kennt: Hinweise und die Hand, die ihm die erste Pizza vormacht. */
+export const LESSONS = [...HINTS, 'firstSteps'] as const;
+export type Lesson = (typeof LESSONS)[number];
+
+type Seen = ReadonlySet<Lesson>;
 
 /** Was dem Spieler gerade zum ersten Mal begegnet, ohne dass er etwas antippt. */
 export function hintInSight(

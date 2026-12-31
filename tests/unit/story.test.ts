@@ -94,10 +94,12 @@ describe('Fortschritt', () => {
     expect([...new Progress('{"hints":"mold"}').seen]).toEqual([]);
   });
 
-  test('ein Stand aus einer früheren Version behält seine Sterne und kennt noch keinen Hinweis', () => {
+  test('ein Stand aus einer früheren Version behält seine Sterne, kennt keinen Hinweis und braucht die Hand nicht', () => {
     const progress = new Progress(saved({ '1.1': 3, '1.2': 1 }, '1.2'));
     expect(progress.total).toBe(4);
-    expect([...progress.seen]).toEqual([]);
+    expect([...progress.seen]).toEqual(['firstSteps']);
+    // Ohne Stern ist der Spieler noch neu.
+    expect([...new Progress(saved({}, '1.1')).seen]).toEqual([]);
   });
 
   describe('neues Spiel', () => {
@@ -134,7 +136,7 @@ describe('Fortschritt', () => {
       expect(old.merge(new Progress(fresh.serialize()))).toBe(false);
       expect(old.total).toBe(2);
       expect(old.current).toBe(DAYS[0]);
-      expect([...old.seen]).toEqual(['cutting']);
+      expect([...old.seen]).toEqual(['cutting', 'firstSteps']);
       // Von da an ist es dasselbe Spiel.
       expect(old.merge(fresh)).toBe(true);
     });

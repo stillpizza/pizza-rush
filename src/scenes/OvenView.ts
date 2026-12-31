@@ -22,7 +22,7 @@ import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
 import { navX } from './StationNav';
 
 /** Plätze im Ofen. Der erste liegt vorne und ist deshalb größer. */
-const SLOTS = [
+export const SLOTS = [
   { x: 168, y: 434, angle: { width: 164, squash: 0.52, edge: 7 } },
   { x: 110, y: 310, angle: { width: 138, squash: 0.5, edge: 6 } },
   { x: 274, y: 310, angle: { width: 138, squash: 0.5, edge: 6 } },

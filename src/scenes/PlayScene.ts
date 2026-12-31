@@ -2,16 +2,18 @@ import { Scene, Scenes, type GameObjects } from 'phaser';
 import type { OnCue } from '../core/cues';
 import { profitOf, starsFor } from '../core/day';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
+import { nextStep } from '../core/firstSteps';
 import type { Point } from '../core/flight';
 import {
   burntIn,
   forgottenOn,
-  HINTS,
+  LESSONS,
   hintInSight,
   missingOn,
   mistimed,
   surplusOf,
   type Hint,
+  type Lesson,
 } from '../core/hints';
 import { ENDLESS } from '../core/plan';
 import { Round } from '../core/round';
@@ -28,6 +30,8 @@ import { CutView } from './CutView';
 import { DayEnd } from './DayEnd';
 import { FinishView } from './FinishView';
 import { showGameOver, type GameOver } from './gameOver';
+import { gestureFor } from './gestures';
+import { GuidingHand } from './GuidingHand';
 import { HintCard, type Subject } from './HintCard';
 import { OvenView } from './OvenView';
 import { DOUGH, painter, SAUCED } from './PizzaPicture';
@@ -63,7 +67,7 @@ interface StationView {
   update(ms: number): void;
 }
 
-const EVERY_HINT: ReadonlySet<Hint> = new Set(HINTS);
+const EVERYTHING: ReadonlySet<Lesson> = new Set(LESSONS);
 
 export class PlayScene extends Scene {
   private day: Day | null = null;
@@ -79,6 +83,7 @@ export class PlayScene extends Scene {
   private details!: TicketDetails;
   private pause!: PauseMenu;
   private hints!: HintCard;
+  private hand!: GuidingHand;
   private taps!: Taps;
   /** Der letzte Tipp auf „Zur Pizza“, „Abkassieren“ oder „Weiter“. Dort liegt danach etwas anderes. */
   private switchTap: SwitchTap | null = null;
@@ -159,6 +164,10 @@ export class PlayScene extends Scene {
       day !== null,
     );
     this.hints = new HintCard(this, (hint, tap) => this.hintRead(hint, tap));
+    const { counter, prep, finish } = this;
+    this.hand = new GuidingHand(this, (step) =>
+      gestureFor(step, this.round, { counter, prep, finish }),
+    );
     this.goTo('counter');
     this.listen();
     music.start();
@@ -179,9 +188,19 @@ export class PlayScene extends Scene {
     painter.advance();
     paintAhead(this, PAINTING_MS);
     if (this.round.over && this.overSince === null) this.end();
+    this.guide(delta);
     const hint = this.hintInSight;
     if (hint) this.explain(hint, { pizza: burntIn(this.round.oven) });
     this.report();
+  }
+
+  /** Macht den Weg zur ersten verkauften Pizza vor. */
+  private guide(ms: number): void {
+    const { hand, round, seen } = this;
+    // Wer ohne Tutorials schon verkauft hat, braucht sie danach auch nicht mehr.
+    if (round.sold > 0 && !progress.seen.has('firstSteps')) markSeen('firstSteps');
+    const guiding = !seen.has('firstSteps') && round.sold === 0 && !this.details.ticket;
+    hand.update(ms, guiding ? nextStep(round) : null);
   }
 
   private get hintInSight(): Hint | null {
@@ -190,8 +209,8 @@ export class PlayScene extends Scene {
   }
 
   /** Was nicht mehr erklärt wird. Sind die Tutorials für diesen Modus aus, ist es alles. */
-  private get seen(): ReadonlySet<Hint> {
-    return tutorials[this.day ? 'story' : 'endless'].enabled ? progress.seen : EVERY_HINT;
+  private get seen(): ReadonlySet<Lesson> {
+    return tutorials[this.day ? 'story' : 'endless'].enabled ? progress.seen : EVERYTHING;
   }
 
   private end(): void {
@@ -299,6 +318,7 @@ export class PlayScene extends Scene {
     this.cut.releaseAll();
     this.finish.releaseAll();
     this.taps.releaseAll();
+    this.hand.releaseAll();
   }
 
   /** Für Browser-Tests, siehe StartScene. */
@@ -312,6 +332,7 @@ export class PlayScene extends Scene {
         mode: this.day?.id ?? 'endless',
         over: overSince === null ? '' : `sold:${round.sold}`,
         day: this.dayEnd?.text ?? '',
+        hand: this.hand.text,
       },
     );
   }
@@ -379,6 +400,7 @@ export class PlayScene extends Scene {
     const listeners = new AbortController();
     const { signal } = listeners;
     const release = (event: PointerEvent) => {
+      this.hand.release(event.pointerId);
       // Nur ein echtes Loslassen zählt, ein Abbruch durch das System nicht.
       const point = event.type === 'pointerup' ? toField(this.scale, event) : null;
       this.taps.release(event.pointerId, point);
@@ -394,6 +416,7 @@ export class PlayScene extends Scene {
       }
       // Ein neuer erster Finger heißt: Kein anderer liegt mehr auf, auch wenn sein Loslassen fehlt.
       if (event.isPrimary) this.releaseAll();
+      this.hand.press(event.pointerId);
       this.press(event, point);
     };
     const move = (event: PointerEvent) => {

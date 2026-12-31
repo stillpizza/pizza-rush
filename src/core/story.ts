@@ -1,4 +1,4 @@
-import { HINTS, type Hint } from './hints';
+import { LESSONS, type Lesson } from './hints';
 import { isGarnish } from './ingredients';
 import { ENDLESS, GROUP_GAP_MS, type Plan } from './plan';
 
@@ -104,7 +104,7 @@ export const MAX_STARS = 3;
 /** Wie weit der Spieler in der Story ist. */
 export class Progress {
   private readonly best = new Map<DayId, number>();
-  private readonly hints = new Set<Hint>();
+  private readonly hints = new Set<Lesson>();
   /** Das wievielte Spiel es auf diesem Gerät ist. So überschreibt ein altes nie ein neueres. */
   private game = 0;
   /** Wie oft die Hinweise in diesem Spiel zurückgesetzt sind. So bringt ein alter Tab keine zurück. */
@@ -123,9 +123,11 @@ export class Progress {
     }
     this.game = asCount(data.game);
     this.resets = asCount(data.resets);
-    for (const hint of HINTS) {
+    for (const hint of LESSONS) {
       if (Array.isArray(data.hints) && data.hints.includes(hint)) this.hints.add(hint);
     }
+    // Wer schon vor der Hand gespielt hat, braucht sie nicht mehr.
+    if (this.best.size > 0 && this.resets === 0) this.hints.add('firstSteps');
     const current = DAYS.find(({ id }) => id === data.current);
     if (current && this.isOpen(current)) this.current = current;
   }
@@ -139,12 +141,12 @@ export class Progress {
     return DAYS.reduce((sum, day) => sum + this.starsOf(day), 0);
   }
 
-  /** Diese Hinweise hat der Spieler schon gelesen. */
-  get seen(): ReadonlySet<Hint> {
+  /** Was dem Spieler schon erklärt ist. */
+  get seen(): ReadonlySet<Lesson> {
     return this.hints;
   }
 
-  see(hint: Hint): void {
+  see(hint: Lesson): void {
     this.hints.add(hint);
   }
 

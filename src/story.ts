@@ -1,4 +1,4 @@
-import type { Hint } from './core/hints';
+import type { Lesson } from './core/hints';
 import { Progress, type Day } from './core/story';
 import { read, save } from './storage';
 
@@ -39,9 +39,9 @@ export function resetTutorials(): void {
   saveProgress();
 }
 
-/** Der Spieler hat diesen Hinweis gelesen. */
-export function markSeen(hint: Hint): void {
+/** Der Spieler hat diesen Hinweis gelesen oder die erste Pizza geschafft. */
+export function markSeen(lesson: Lesson): void {
   catchUp();
-  progress.see(hint);
+  progress.see(lesson);
   saveProgress();
 }
