@@ -23,7 +23,8 @@ Ziel: Der PO entscheidet genau einmal, beim Vorschlag. Alles andere läuft durch
 ## 3. Umsetzung
 - Skill `openspec-apply-change`. Jedes Scenario bekommt einen Test: Spielregeln als Unit-Test in `tests/unit/`, Bedienung in `tests/e2e/`.
 - Selbst spielen: im eingebauten Browser in Handygröße und am Desktop, Screenshot ansehen, Konsole prüfen.
-- `npm run check` und `npm run test:e2e` müssen grün sein.
+- `npm run check` und die betroffenen Browser-Tests müssen lokal grün sein. Den vollen Lauf macht GitHub: Pull Request früh anlegen, Review währenddessen.
+- Ändert sich die Optik an mehreren Stellen, `/vergleich` ansehen und dem PO zeigen.
 
 ## 4. Review
 - `/code-review medium` auf den Branch. Echte Fehler beheben, Stilfragen ignorieren.
