@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { Queue } from '../../src/core/customers';
 import { Thrower, type FlyingKind } from '../../src/core/flight';
-import { HINTS, type Hint } from '../../src/core/hints';
+import { LESSONS, type Lesson } from '../../src/core/hints';
 import { INGREDIENTS, type Garnish, type Ingredient } from '../../src/core/ingredients';
 import { createChoice, createExtras, type Order } from '../../src/core/order';
 import { ENDLESS } from '../../src/core/plan';
@@ -160,8 +160,8 @@ interface Setup {
   day?: DayId;
   /** Schimmel schon nach 13 statt nach 20 Zutaten. */
   mold?: boolean;
-  /** Welche Hinweise der Spieler schon kennt. Ohne Angabe alle, damit keiner das Spiel anhält. */
-  seen?: readonly Hint[];
+  /** Was dem Spieler schon erklärt ist. Ohne Angabe alles, damit nichts das Spiel anhält. */
+  seen?: readonly Lesson[];
 }
 
 /** Startet das Spiel am Tresen. Ohne Bestellung mit echtem Zufall. */
@@ -256,7 +256,7 @@ export const saveStory = (
   page: Page,
   stars: Partial<Record<DayId, number>>,
   current: DayId = '1.1',
-  hints: readonly Hint[] = HINTS,
+  hints: readonly Lesson[] = LESSONS,
 ) =>
   page.addInitScript((saved) => {
     if (localStorage.getItem('story') === null) localStorage.setItem('story', saved);

@@ -208,6 +208,10 @@ export class Button {
     this.root.setVisible(false);
   }
 
+  get center(): Point {
+    return { x: this.x, y: this.y };
+  }
+
   contains(x: number, y: number): boolean {
     return (
       this.root.visible &&

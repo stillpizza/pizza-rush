@@ -12,6 +12,7 @@ import {
 } from '../core/board';
 import { DOUBLE_TAP_MS, DoubleTap, Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
+import type { Garnish } from '../core/ingredients';
 import type { Round } from '../core/round';
 import type { Ticket } from '../core/tickets';
 import { CRUST_RADIUS } from '../core/spread';
@@ -31,14 +32,14 @@ import { Trails } from './Trails';
 import type { SwitchTap } from './Taps';
 
 /** Die Pizza von oben. So groß, dass man sie mit dem Daumen gut durchschneiden kann. */
-const PIZZA: Circle = { x: WIDTH / 2, y: 262, radius: CRUST_RADIUS };
+export const PIZZA: Circle = { x: WIDTH / 2, y: 262, radius: CRUST_RADIUS };
 const FROM_ABOVE = { width: FIELD, squash: 1, edge: 0 };
 const FADE_MS = 140;
 /** Die Markierungen liegen außerhalb der Pizza auf dem Blech. */
 const MARK = { from: 153, to: 162, width: 7 };
 const NOTICE = { x: PIZZA.x, y: 215 };
 
-const PACK = { x: 328, y: 495, width: 124, height: 94 };
+export const PACK = { x: 328, y: 495, width: 124, height: 94 };
 
 /** Mitte des Rads im Bild des Pizzarollers, von der Bildmitte aus gemessen. */
 const WHEEL = 8.25;
@@ -71,7 +72,7 @@ const isOnPizza = ({ x, y }: Point, margin = 0) =>
   Math.hypot(x - PIZZA.x, y - PIZZA.y) <= PIZZA.radius + margin;
 
 /** Punkt in dieser Richtung ab der Senkrechten, so weit von der Mitte der Pizza entfernt. */
-function toward(angle: number, distance: number): Point {
+export function toward(angle: number, distance: number): Point {
   const turned = (angle * Math.PI) / 180;
   return {
     x: PIZZA.x + Math.sin(turned) * distance,
@@ -237,6 +238,11 @@ export class FinishView {
   blinkExtras(): void {
     const order = this.round.board.current?.ticket.customer.order;
     if (order) this.shelf.blink(order.garnishes);
+  }
+
+  /** Dort steht dieses Extra, wenn es gerade zur Wahl steht. */
+  homeOf(kind: Garnish): Point | null {
+    return this.shelf.homeOf(kind);
   }
 
   /** Welche Extras gerade blinken, für Browser-Tests. */

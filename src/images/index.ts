@@ -42,6 +42,7 @@ export type ImageName =
   | 'fire'
   | 'gauge-late'
   | `glow${'' | '-late'}`
+  | 'hand'
   | 'header'
   | 'ladle'
   | 'ledge'

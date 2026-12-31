@@ -18,7 +18,7 @@ const HELD = { scale: 1.22, angle: -40, tiltMs: 90 };
 /** Blätter und Hobel hält die Hand als Büschel, dort, wo sie herausfallen. */
 const BUNCH = { x: -20, y: -18, scale: 1.55 };
 /** Vom Finger aus landet dort das Extra. So verdeckt er es nicht. */
-const TIP = { x: -36, y: -33 };
+export const TIP = { x: -36, y: -33 };
 /** So nah an der Mitte der Pizza kippt die Hand die Flasche. */
 const NEAR = 150;
 /** Von selbst: so schnell ist die Hand über der Pizza und einmal darüber hinweg. */

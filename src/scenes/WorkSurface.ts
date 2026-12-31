@@ -14,6 +14,8 @@ import { painter, PizzaPicture, type Loose } from './PizzaPicture';
 
 /** Mitte der Kelle, wenn sie im Topf steht. */
 export const POT = { x: 292, y: 419 };
+/** Der Griff ragt nach rechts oben, so weit liegt die Bildmitte neben der Kelle. */
+export const LADLE_OFFSET = { x: 17, y: -19 };
 export const DOUGH_BOX = { x: 104, y: 424 };
 /** Links von hier greift man in die Teigbox, rechts davon nach der Kelle. */
 const BETWEEN = 198;
@@ -87,9 +89,10 @@ export class WorkSurface {
       topping: (kind: Ingredient, result: ToppingResult, time: number) => void;
     },
   ) {
-    // Der Griff ragt nach rechts oben, die Mitte liegt in der Kelle.
     this.ladle = own(
-      scene.add.container(POT.x, POT.y, [addImage(scene, 'ladle', 17, -19)]).setDepth(5),
+      scene.add
+        .container(POT.x, POT.y, [addImage(scene, 'ladle', LADLE_OFFSET.x, LADLE_OFFSET.y)])
+        .setDepth(5),
     );
   }
 

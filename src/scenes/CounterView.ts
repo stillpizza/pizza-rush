@@ -54,7 +54,7 @@ export class CounterView {
   private readonly billPaper: GameObjects.Image;
   readonly money: MoneyView;
   readonly accept: Button;
-  private readonly collect: Button;
+  readonly collect: Button;
   /** Wann der letzte Tipp auf diesen Knopf gewirkt hat. */
   private readonly usedAt = { accept: -Infinity, collect: -Infinity };
 

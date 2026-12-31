@@ -63,8 +63,13 @@ async function confirm(page: Page): Promise<void> {
   await expectState(page, 'help', '');
 }
 
-const savedHints = (page: Page) =>
-  page.evaluate(() => (JSON.parse(localStorage.getItem('story')!) as { hints: string[] }).hints);
+/** Welche Hinweise gelesen sind. Die Hand mit den ersten Schritten prüft first-steps.spec.ts. */
+const savedHints = async (page: Page) => {
+  const { hints } = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('story')!) as { hints: string[] },
+  );
+  return hints.filter((hint) => hint !== 'firstSteps');
+};
 
 test('Montag: der Hinweis zum Schneiden hält alles an und kommt nur einmal', async ({
   page,

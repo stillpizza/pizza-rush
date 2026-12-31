@@ -26,7 +26,7 @@ test('Sterne und Hinweise zweier Tabs kommen zusammen', async () => {
   second.markSeen('mold');
   const { progress } = await openTab();
   expect(progress.total).toBe(2);
-  expect([...progress.seen].sort()).toEqual(['cutting', 'mold']);
+  expect([...progress.seen].sort()).toEqual(['cutting', 'firstSteps', 'mold']);
 });
 
 test('ein Tag aus dem alten Spiel zählt nach einem neuen Spiel nicht mehr', async () => {
