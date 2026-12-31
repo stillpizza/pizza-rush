@@ -15,7 +15,7 @@ import { Panel } from './Panel';
 import { SliceDemo } from './SliceDemo';
 import type { SwitchTap } from './Taps';
 
-const DIM = 0.6;
+const TITLE_Y = 220;
 const BUTTON_Y = 431;
 const TEXT_Y = 353;
 /** Der Tacho, darunter Stufe und Wunsch. Der Text rückt dafür etwas tiefer. */
@@ -143,7 +143,7 @@ export class HintCard {
     const { scene } = this;
     this.hint = hint;
     this.shownAt = performance.now();
-    const panel = new Panel<Act>(scene, t(`hint.${hint}`), DIM);
+    const panel = new Panel<Act>(scene, t(`hint.${hint}`), { first: TITLE_Y, last: BUTTON_Y });
     this.panel = panel;
     panel.addImages(images);
     if (special === 'slicing') this.special = new SliceDemo(scene, panel.own);

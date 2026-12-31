@@ -43,6 +43,8 @@ export const TEXT = {
   dark: '#1a1b20',
   light: '#ffffff',
   muted: '#6b7078',
+  /** Nebensätze auf dunklem Grund. */
+  soft: '#c5ccd2',
   yellow: '#ffd84a',
   outline: '#141519',
   /** Auf Papier. */
@@ -52,6 +54,23 @@ export const TEXT = {
   goodLight: '#7be08a',
   badLight: '#ff9a8c',
 };
+/** Leuchtröhre um den Namen des Spiels, sonst nur im Hintergrund. */
+export const NEON = '#ff2f7d';
+/** Trennlinien auf Papier. */
+export const LINE = 0xc5ccd2;
+/** Farbige Felder auf Papier: was neu ist, was schwer ist, Gewinn und Verlust. */
+export const FIELD = {
+  news: { color: 0xffd23f, alpha: 0.28 },
+  challenge: { color: 0xff6b35, alpha: 0.2 },
+  good: { color: 0xe4f3e6, alpha: 1 },
+  bad: { color: 0xfbe3e1, alpha: 1 },
+  corner: 14,
+};
+/**
+ * Wie dunkel es hinter einer Tafel ist. Steht das Spiel still, ist es dunkel, läuft es weiter,
+ * bleibt es gut zu sehen.
+ */
+export const DIM = { stopped: 0.72, running: 0.5 };
 /** Wischspur und Treffer. */
 export const LIGHT = 0xffffff;
 export const YELLOW = 0xffc81e;
@@ -61,6 +80,10 @@ export const GREEN = 0x43b84c;
 export const ORANGE = 0xf59324;
 export const RED = 0xff3b30;
 export const EMPTY_GREY = 0xd3d8dc;
+/** Wischspur auf Papier, wo Weiß nicht zu sehen wäre. */
+export const TRAIL_ON_PAPER = 0xf5a800;
+/** Ein frischer Schnitt durch die Pizza: außen heller Teig, innen das Blech. */
+export const CUT = { dough: 0xf0c07c, tray: 0x23262d };
 
 const PULSE_MS = 800;
 /** Gleichmäßiges Pulsieren für den Alarm am Ofen, zwischen 0 und 1. */
@@ -153,7 +176,8 @@ export function addNumber(
   ];
 }
 
-const BUTTON = { height: 51, corner: 16 };
+/** Knöpfe und Schalter sind gleich hoch und gleich rund. */
+export const BUTTON = { height: 51, corner: 16 };
 
 export type ButtonLook = 'yellow' | 'green' | 'red' | 'light' | 'off';
 

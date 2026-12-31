@@ -1,6 +1,20 @@
-# Stil
+# Designkonzept
 
-Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
+Gilt für alles Neue, bis der PO es ändert. „Ton“, „Optik“ und „Bedienung“ hat er in `/varianten` oder nach dem Spielen entschieden. „Leitidee“, „Farben und ihre Bedeutung“, „Bausteine“, „Abstände“ und „Bewegung“ fassen zusammen, was daraus für jede Ansicht folgt.
+
+## Leitidee
+
+**Ein Food Truck mitten in New York: Draußen ist die Stadt in Bewegung, drinnen ist alles aufgeräumt und griffbereit.**
+
+Daraus folgen drei Ebenen. Jede hat ihre Aufgabe, und keine übernimmt die einer anderen.
+
+| Ebene | Was dort ist | Wie sie aussieht |
+| --- | --- | --- |
+| Hintergrund | Straße, Himmel, Häuser, Verkehr | bunt und lebendig, nie antippbar, nie wichtig |
+| Arbeitsplatz | Pizza, Zutaten, Ofen, Kunden | plastisch und groß, die Pizza am größten |
+| Bedienung | Knöpfe, Zettel, Tafeln, Leiste unten | Papier, Weiß und Fast-Schwarz, wenige feste Bausteine |
+
+Im Zweifel gewinnt die untere Zeile: Stört der Hintergrund die Bedienung, wird er ruhiger.
 
 ## Ton
 
@@ -15,7 +29,7 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 - **Stil: plastisch.** Weiches Licht von links oben, runde Formen, Glanz, Verläufe und weiche Schatten. Keine Umrisslinien, keine flachen Farbflächen. „Comic“ und „Retro-Plakat“ standen zur Wahl.
 - **Ort: Food Truck in New York.** Urban mit etwas Punk. Am Tresen die Straße, drinnen Edelstahl und dunkles Blech, dazu gelb-schwarzes Taxi-Karo. Die warme Backstube von vorher ist abgelöst.
 - **Karte:** eine Straße von oben, an der die Tage liegen, mit Häusern, Bäumen und Fluss am Rand. Die ganze Woche ist ohne Wischen zu sehen. Gelb pulsiert, was dran ist, Schwarz ist geschafft, Grau noch zu. Linienplan und Straßenzug standen zur Wahl.
-- **Farben:** Fast-Schwarz `#141519` als Grund, helles Papier für Zettel und Felder. Taxi-Gelb für alles, was gewählt ist oder man antippt. Grün heißt Geld oder „jetzt richtig“, Rot heißt „In den Ofen“ oder Fehler, pulsierendes Rot „sofort handeln“, Pink bleibt Akzent im Hintergrund.
+- **Farben:** siehe „Farben und ihre Bedeutung“.
 - **Schrift:** Fredoka in sieben festen Größen, siehe „Schrift“.
 - **Die Pizza ist das Herzstück.** Sie soll in jedem Schritt Appetit machen, am meisten, wenn sie fertig ist: große, ordentlich verteilte Stücke unter zerlaufenem Käse. „Gestreut“ mit vielen kleinen Stücken stand zur Wahl. Nur was klein ist, also Mais und Oliven, liegt einzeln über die ganze Pizza verstreut, nie in Häufchen.
 - **Käse** ist nur zu sehen, wenn welcher aufgelegt wurde. Eine, zwei und drei Portionen sehen deutlich verschieden aus, und auch unter der dichtesten Decke schauen Zutaten heraus. Geriebener ist gelb und läuft über alles, Mozzarella ist weiß und bleibt in Fladen liegen.
@@ -24,6 +38,21 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 - **Behälter** zeigen, was man damit macht: Blätter und Hobel liegen in Schalen, Öle stehen in Flaschen, Gewürze in Streuern. Schalen werden für mehr Auswahl nicht kleiner.
 - **Backstufen** zeigt ein Tacho mit Zeiger und grünem Wunschbereich. Der letzte Abschnitt ist rot-schwarz gestreift und wird ganz rot, wenn die Pizza verbrannt ist. Eine Flamme am Ende eines kürzeren Rings stand zur Wahl. Nie eine Skala aus Brauntönen.
 - **Bilder** sind SVG-Dateien in `src/images/`. Die Zeichenfläche jeder Datei ist ihre Größe im Spiel. Pizza, geschnittene Zutaten und Extras malt das Spiel selbst (`src/pizza/`), weil es zu viele Beläge für fertige Bilder gibt.
+
+## Farben und ihre Bedeutung
+
+Eine Farbe heißt überall dasselbe. Alle Farben der Bedienung stehen in `src/scenes/look.ts`.
+
+| Farbe | Bedeutung | Beispiele |
+| --- | --- | --- |
+| Taxi-Gelb | der nächste Handgriff im Spiel, oder: ist gewählt, ist an | „Annehmen“, „Zur Pizza“, gewählte Station, „Musik: an“ |
+| Grün | Geld, gut, oder: weiter geht es | „2 $ kassieren“, „Weiter“, „Losfahren“, „passt“ |
+| Rot | in den Ofen, Fehler, oder: lässt sich nicht zurücknehmen | „In den Ofen“, „passt nicht“, „Ja, neu starten“ |
+| Rot, pulsierend | sofort handeln | Ofen-Alarm |
+| Hell | geht auch, ist aber nicht der Hauptweg | „Mehr Zutaten“, „Zurück“, „Einstellungen“ |
+| Fast-Schwarz | Grund, Leisten, ausgeschaltet | Leiste unten, „Musik: aus“ |
+| Grau | gerade nichts zu tun, Nebensache | „Alles voll“, „Noch nichts fertig“ |
+| Pink | nur Leuchtschrift und Hintergrund, nie Bedienung | „Pizza Rush“, Ladenschild, Irokese |
 
 ## Schrift
 
@@ -42,6 +71,34 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 3. Größen kommen nur aus dieser Liste (`addText` in `src/scenes/look.ts`). Eine freie Zahl fällt schon bei der Typprüfung auf.
 4. Einzige Ausnahme sind die Ziffern in runden Nummern, sie füllen den Kreis.
 
+## Bausteine
+
+Neues wird aus diesen Teilen gebaut. Fehlt eines, kommt es erst hierher und dann ins Spiel.
+
+- **Knopf** (`Button`): 48 hoch, runde Ecken, weißer Rand, Schrift „Betont“, ein bis drei Wörter. Schalter sehen genauso aus und sind genauso groß.
+- **Tafel** (`Panel`): helles Papier mit gelbem Rand, 340 breit. Ihre Höhe folgt aus dem Inhalt: Titel 44 unter dem oberen Rand, mit kleiner Zeile darüber 34, und 20 frei unter dem letzten Knopf. Der wichtigste Knopf ist grün und steht ganz unten, bei zwei nebeneinander rechts. Wird etwas gelöscht, ist er rot, und ganz unten steht „Abbrechen“.
+- **Abdunkeln:** Steht das Spiel still, ist es hinter der Tafel dunkel. Läuft es weiter wie beim Bestellzettel, bleibt es gut zu sehen.
+- **Farbiges Feld** (`addField`): hebt in einer Tafel genau eine Sache hervor, etwa „Neu“ oder den Gewinn.
+- **Runde Nummer** (`addNumber`): gehört zu einer Bestellung und sieht überall gleich aus.
+- **Zahl auf Schwarz:** sagt, wie viele warten oder übrig sind.
+- **Leiste unten:** vier Stationen, immer an derselben Stelle. Ihre Symbole haben dieselben Farben wie die Dinge im Spiel, der Food Truck ist also schwarz mit gelb-schwarzer Markise.
+
+## Abstände
+
+1. Inhalt einer Tafel ist 302 breit, links und rechts bleiben 19 frei.
+2. Zwischen zwei Knöpfen nebeneinander sind 10 frei, untereinander mindestens 10.
+3. Ein Bild und seine Zahl berühren sich nicht.
+4. Was man antippt, ist mindestens 44 hoch und breit.
+
+## Bewegung
+
+1. **Der Hintergrund lebt, aber leise.** Wolken ziehen, Taxis, ein Bus und Autos fahren, Passanten gehen, manchmal mit Hund. Alles ohne Ton.
+2. **Ruhig:** nie mehr als zwei Fahrzeuge je Spur, dazwischen ist die Straße auch einmal leer. Nichts blinkt, nichts hält an.
+3. **Immer dahinter:** Der Verkehr fährt hinter Kunden, Tresen und Knöpfen. Niemand davon sieht aus wie ein Kunde, der bestellen will: klein, auf der anderen Straßenseite, ohne Gesicht zum Spieler.
+4. **Nur dort, wo die Straße ist:** am Tresen und auf dem Startbildschirm. Beim Zubereiten, Schneiden, Backen und Anrichten bleibt der Grund still.
+5. **Bewegung in der Bedienung hat einen Grund:** Etwas ist angekommen, fertig oder dringend. Sie dauert höchstens eine halbe Sekunde. Nur ein Alarm pulsiert weiter.
+6. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht ein stehendes Straßenbild.
+
 ## Aufräumen
 
 1. Neben einer Aktion steht keine Deko, weder neben Knöpfen noch neben Dingen zum Ziehen oder Antippen.
@@ -54,3 +111,14 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 - **Ein Handgriff je Schritt.** Alles, was in einem Schritt zur Wahl steht, funktioniert gleich, auch wenn es verschieden aussieht.
 - Alles Wichtige liegt in Reichweite des Daumens. Zwischen den Stationen wechselt ein einziger Tipp unten.
 - Verschiedene Aufgaben sehen verschieden aus und haben getrennte Felder. Der Spieler entscheidet, was er zuerst macht.
+
+## Prüfliste für jede neue Ansicht
+
+1. Ist in zwei Sekunden klar, was der nächste Handgriff ist? Es gibt höchstens einen gelben, grünen oder roten Hauptknopf je Aufgabe.
+2. Heißt jede Farbe das, was in der Tabelle steht?
+3. Besteht alles aus den Bausteinen oben?
+4. Steht etwas doppelt oder ohne Bedeutung da? Dann weg damit.
+5. Erreicht der Daumen alles Wichtige?
+6. Passt es neben die anderen Ansichten? `/vergleich` zeigt alle auf einen Blick.
+
+Einen Teil prüft `npm run check` von selbst (`tests/unit/design.test.ts`): keine Farbe außerhalb der Liste, keine freie Schriftgröße, keine selbst gebaute Tafel, alle Knöpfe in derselben Form.

@@ -1,16 +1,17 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
 import { audioOutput } from '../audioOutput';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
-import { addImage, loadImages } from '../images';
+import { loadImages } from '../images';
 import { music } from '../music';
-import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
+import { toField, useSharpCamera, WIDTH } from '../screen';
 import { catchUp, progress, startNewGame } from '../story';
 import { t } from '../texts';
-import { addText, Button, loadFonts, TEXT, type ButtonLook } from './look';
+import { addText, Button, loadFonts, NEON, TEXT, type ButtonLook } from './look';
 import { Panel } from './Panel';
 import { prepareGame } from './PizzaPicture';
 import type { PlayData } from './PlayScene';
 import { SettingsPanel } from './SettingsPanel';
+import { START, StreetLife } from './StreetLife';
 import type { SwitchTap } from './Taps';
 
 /** Erlaubt der Browser den Ton doch sofort, soll der Hinweis zum Öffnen nicht erst aufblitzen. */
@@ -39,12 +40,16 @@ const WITH_PROGRESS: readonly ModeButton[] = [
   { mode: 'endless', look: 'light', x: 290, ...HALF },
 ];
 /** Die Rückfrage vor einem neuen Spiel. */
-const QUESTION = { dim: 0.72, text: 284, yes: 358, no: 428 };
+const QUESTION = { title: 220, text: 284, yes: 358, no: 428 };
+/** Unter dem Namen steht anfangs noch, wie man öffnet. Danach rückt er in die Mitte des Schilds. */
+const NAME = { closed: 109, open: 121 };
 const SETTINGS = { y: 613, width: 362 };
 
 /** Browser geben den Ton erst nach einer Berührung frei. Damit Musik zu hören ist, öffnet die erste nur. */
 export class StartScene extends Scene {
+  private name!: GameObjects.Text;
   private hint!: GameObjects.Text;
+  private street!: StreetLife;
   private opened = false;
   private modes: { mode: Mode; button: Button }[] = [];
   private question: Panel<() => void> | null = null;
@@ -72,14 +77,14 @@ export class StartScene extends Scene {
     this.question = null;
     this.settings = null;
     useSharpCamera(this.cameras.main);
-    addImage(this, 'start', WIDTH / 2, HEIGHT / 2);
+    this.street = new StreetLife(this, START, (child) => child);
     // Leuchtschrift: innen hell, der Rand in der Farbe der Röhre.
-    addText(this, WIDTH / 2, 124, t('title'), 'name', TEXT.light)
-      .setStroke('#ff2f7d', 9)
+    this.name = addText(this, WIDTH / 2, NAME.closed, t('title'), 'name', TEXT.light)
+      .setStroke(NEON, 9)
       .setPadding(12, 10);
-    this.hint = addText(this, WIDTH / 2, 184, t('start.open'), 'strong', TEXT.yellow).setAlpha(0);
+    this.hint = addText(this, WIDTH / 2, 151, t('start.open'), 'strong', TEXT.yellow).setAlpha(0);
     this.tweens.add({ targets: this.hint, alpha: 1, delay: OPEN_HINT_DELAY_MS, duration: 200 });
-    addText(this, WIDTH / 2, 651, `${t('start.version')} ${__VERSION__}`, 'small', '#4a4d55');
+    addText(this, WIDTH / 2, 651, `${t('start.version')} ${__VERSION__}`, 'small', TEXT.dark);
 
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -142,7 +147,8 @@ export class StartScene extends Scene {
     if (!audioOutput.blocked || !music.enabled) this.open();
   }
 
-  override update(): void {
+  override update(_time: number, delta: number): void {
+    this.street.update(delta);
     if (!this.opened && !audioOutput.blocked) this.open();
     // Gemalte Bilder braucht erst das Spiel, sie entstehen hier nebenher.
     prepareGame(this, PAINTING_MS);
@@ -169,7 +175,10 @@ export class StartScene extends Scene {
 
   /** Fragt nach, bevor der Fortschritt verloren geht. */
   private ask(): void {
-    const question = new Panel<() => void>(this, t('pause.sure'), QUESTION.dim);
+    const question = new Panel<() => void>(this, t('pause.sure'), {
+      first: QUESTION.title,
+      last: QUESTION.no,
+    });
     question.addText(QUESTION.text, t('start.new.text'), 'normal');
     question.addButton(QUESTION.yes, 'red', t('start.new.yes'), () => this.startNew());
     question.addButton(QUESTION.no, 'light', t('pause.no'), () => this.closeQuestion());
@@ -218,6 +227,7 @@ export class StartScene extends Scene {
     this.opened = true;
     this.tweens.killTweensOf(this.hint);
     this.hint.setVisible(false);
+    this.name.setY(NAME.open);
     this.showModes();
     this.settingsButton = new Button(this, WIDTH / 2, SETTINGS.y, SETTINGS.width);
     this.settingsButton.show('light', t('settings.title'));

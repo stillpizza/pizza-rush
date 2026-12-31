@@ -62,7 +62,7 @@ export class MapScene extends Scene {
     const total = `${progress.total}/${DAYS.length * MAX_STARS}`;
     addText(this, 376, 35, total, 'strong', TEXT.light, 1);
     addText(this, 309, 96, t('map.nextWeek'), 'small', TEXT.light);
-    addText(this, 309, 112, t('map.soon'), 'small', '#c5ccd2');
+    addText(this, 309, 112, t('map.soon'), 'small', TEXT.soft);
     for (const day of DAYS) this.addDay(day);
     this.truck = addImage(this, 'truck', 0, 0).setOrigin(0.5, 0.963);
     this.placeTruck(STOPS[progress.current.id].length);
@@ -96,7 +96,7 @@ export class MapScene extends Scene {
     if (next) this.glow = addImage(this, 'day-glow', x, y);
     // Das Bild hat unten Platz für den Schatten.
     addImage(this, next ? 'day-next' : stars > 0 ? 'day-done' : 'day-off', x, y);
-    const color = next ? TEXT.dark : stars > 0 ? TEXT.light : '#dfe3e6';
+    const color = next ? TEXT.dark : stars > 0 ? TEXT.light : TEXT.soft;
     addText(this, x, y, day.id, 'heading', color);
     if (stars === 0) return;
     addImage(this, 'day-stars', x, y + SMALL_STAR.y);

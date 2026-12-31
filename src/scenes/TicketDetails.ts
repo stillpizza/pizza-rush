@@ -5,7 +5,7 @@ import type { Ticket } from '../core/tickets';
 import { addImage } from '../images';
 import { WIDTH } from '../screen';
 import { t } from '../texts';
-import { addKind, addNumber, addText, kindsIn, TEXT } from './look';
+import { addKind, addNumber, addText, DIM, kindsIn, TEXT } from './look';
 import { PatienceBar } from './PatienceBar';
 import { NAV_TOP } from './StationNav';
 import { HEADER_BOTTOM } from './TicketBar';
@@ -62,7 +62,7 @@ export class TicketDetails {
       this.bar = new PatienceBar(scene, left, y + 90, 290, mood);
       root.removeAll(true);
       root.add([
-        scene.add.rectangle(x, HEADER_BOTTOM + height / 2, WIDTH, height, 0x000000, 0.5),
+        scene.add.rectangle(x, HEADER_BOTTOM + height / 2, WIDTH, height, 0, DIM.running),
         addImage(scene, 'panel', x, y),
         title,
         ...addNumber(scene, ticket, left + title.width + 28, y - 114, 38),
