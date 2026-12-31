@@ -5,6 +5,7 @@ import {
   bake,
   bakeAndTakeOut,
   COLLECT,
+  COUNTER_LOCK_MS,
   expectState,
   goTo,
   pack,
@@ -14,6 +15,7 @@ import {
   start,
   takeOut,
   tap,
+  tapAtTimes,
   TWO_TOMATOES_ONE_CHEESE as order,
   WITH_TWO_EXTRAS,
 } from './game';
@@ -51,10 +53,56 @@ test('annehmen hängt einen Zettel auf, und der Nächste rückt vor', async ({ p
   await expectState(page, 'tickets', '1:happy');
   await expectState(page, 'waiting', '1');
   await expectState(page, 'offer', /^1 /);
+  await page.waitForTimeout(COUNTER_LOCK_MS);
   await tap(page, ACCEPT);
   await expectState(page, 'tickets', '1:happy 2:happy');
   await expectState(page, 'offer', 'nobody');
   await expectState(page, 'accept', '');
+});
+
+test('„Annehmen“ doppelt getippt nimmt nur eine Bestellung an, zügig nacheinander beide', async ({
+  page,
+}) => {
+  await start(page, { order });
+  await skip(page, 60);
+  await expectState(page, 'waiting', '4');
+  await tapAtTimes(page, [
+    { point: ACCEPT, ms: 0 },
+    { point: ACCEPT, ms: 150 },
+    { point: ACCEPT, ms: 290 },
+  ]);
+  await page.waitForTimeout(COUNTER_LOCK_MS);
+  await expectState(page, 'waiting', '3');
+  await tapAtTimes(page, [
+    { point: ACCEPT, ms: 0 },
+    { point: ACCEPT, ms: 350 },
+  ]);
+  await expectState(page, 'waiting', '1');
+});
+
+test('Kassieren doppelt getippt bringt eine Pizza, Annehmen direkt davor stört nicht', async ({
+  page,
+}) => {
+  test.slow();
+  await start(page, { order });
+  for (let i = 0; i < 2; i++) await accept(page);
+  await bake(page);
+  await bake(page);
+  await skip(page, 8);
+  await takeOut(page, 0, '(light|classic|crisp)');
+  await takeOut(page, 1, '(light|classic|crisp)');
+  await pack(page);
+  await pack(page);
+  await goTo(page, 'counter');
+  await expectState(page, 'bill', /^1 \|/);
+  await expectState(page, 'accept', 'Annehmen');
+  await tapAtTimes(page, [
+    { point: ACCEPT, ms: 0 },
+    { point: COLLECT, ms: 100 },
+    { point: COLLECT, ms: 250 },
+  ]);
+  await expectState(page, 'tickets', /^2:\w+ 3:\w+$/);
+  await expectState(page, 'bill', /^2 \|/);
 });
 
 test('bei vier Zetteln ändert ein Tipp nichts', async ({ page }) => {

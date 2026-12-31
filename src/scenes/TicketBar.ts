@@ -92,7 +92,7 @@ export class TicketBar {
 
   /**
    * Zettel für Browser-Tests, etwa „1:happy 2:angry:tomato:1/2,cheese:0/1“, beim Schneiden
-   * „1:happy:tomato:2,cheese:1:ok“ und an der Station Fertig „1:happy:cuts:1/3,basil:0/1“.
+   * „1:happy:tomato:2,cheese:1:ok“ und an der Station Anrichten „1:happy:cuts:1/3,basil:0/1“.
    */
   get key(): string {
     return this.round.rail.tickets

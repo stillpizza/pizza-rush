@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Beschreibt, wie die Pizza beim Belegen, im Ofen und an der Station Fertig aussieht und was man ihr dabei ansieht.
+Beschreibt, wie die Pizza beim Belegen, im Ofen und an der Station Anrichten aussieht und was man ihr dabei ansieht.
 
 ## Requirements
 

@@ -134,7 +134,7 @@ describe('Kunden warten auf ihre Pizza', () => {
       pizzas[slot]!.bakedMs = 2 * STAGE_MS;
       round.takeOut(pizzas[slot]!.id);
     }
-    // An der Station Fertig hilft noch nicht, erst der Karton zählt.
+    // An der Station Anrichten hilft noch nicht, erst der Karton zählt.
     expect(numbers(round)).toEqual([1, 2, 3, 4]);
     round.pack();
     expect(numbers(round)).toEqual([3, 1, 2, 4]);

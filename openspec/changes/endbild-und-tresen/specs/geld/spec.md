@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Spielende
-Liegt das Konto unter 2 $ und ist weder ein Teig im Ausrollbereich noch eine Pizza im Ofen, an der Station Fertig oder zum Abholen bereit, ist der Spieler pleite. Im endlosen Spiel SHALL es damit vorbei sein und zeigen, wie viele Pizzen verkauft wurden, dazu die Knöpfe „Noch einmal“ und „Zum Start“.
+Liegt das Konto unter 2 $ und ist weder ein Teig im Ausrollbereich noch eine Pizza im Ofen, an der Station Anrichten oder zum Abholen bereit, ist der Spieler pleite. Im endlosen Spiel SHALL es damit vorbei sein und zeigen, wie viele Pizzen verkauft wurden, dazu die Knöpfe „Noch einmal“ und „Zum Start“.
 
 #### Scenario: Kein Geld mehr
 - **WHEN** das Konto 1 $ zeigt und der Spieler die letzte Pizza verbrannt wegwirft
@@ -11,7 +11,7 @@ Liegt das Konto unter 2 $ und ist weder ein Teig im Ausrollbereich noch eine Piz
 
 #### Scenario: Noch eine Pizza im Ofen
 - **WHEN** das Konto −2 $ zeigt und noch eine Pizza im Ofen liegt
-- **THEN** geht das Spiel weiter, auch während sie an der Station Fertig liegt oder zum Abholen bereitsteht, bis sie abkassiert oder weggeworfen ist
+- **THEN** geht das Spiel weiter, auch während sie an der Station Anrichten liegt oder zum Abholen bereitsteht, bis sie abkassiert oder weggeworfen ist
 
 #### Scenario: Pizza verloren
 - **WHEN** das Konto 1 $ zeigt, noch Zutaten in den Schalen liegen und der Spieler die letzte Pizza verbrannt wegwirft

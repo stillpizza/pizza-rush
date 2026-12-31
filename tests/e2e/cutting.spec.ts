@@ -113,14 +113,14 @@ test.describe('Kommen und Gehen', () => {
     await expectState(page, 'stock', stockOf(3));
     await page.waitForTimeout(700);
     await page.screenshot({ path: info.outputPath('schneiden.png') });
-    // Neben „Fertig“, wo sonst die Knöpfe der Stationen sind.
+    // Neben „Zur Pizza“, wo sonst die Knöpfe der Stationen sind.
     await tap(page, STATION.counter);
     await tap(page, STATION.finish);
     await page.waitForTimeout(100);
     await expectState(page, 'cutting', 'true');
   });
 
-  test('„Fertig“ führt zum unveränderten Teig zurück, aber erst beim Loslassen', async ({
+  test('„Zur Pizza“ führt zum unveränderten Teig zurück, aber erst beim Loslassen', async ({
     page,
   }) => {
     await start(page, { order });
@@ -143,7 +143,7 @@ test.describe('Kommen und Gehen', () => {
     await expectState(page, 'toppings', '1');
   });
 
-  test('ein Doppeltipp auf „Fertig“ führt nicht gleich weiter in den Ofen', async ({ page }) => {
+  test('ein Doppeltipp auf „Zur Pizza“ führt nicht gleich weiter in den Ofen', async ({ page }) => {
     await start(page);
     await startCutting(page);
     const right: Point = [DONE[0] + 40, DONE[1]];
@@ -156,7 +156,7 @@ test.describe('Kommen und Gehen', () => {
     await expectState(page, 'station', 'oven');
   });
 
-  test('ein Wisch darf auf „Fertig“ beginnen', async ({ page }) => {
+  test('ein Wisch darf auf „Zur Pizza“ beginnen', async ({ page }) => {
     await start(page, { order });
     await startCutting(page);
     await waitForFlying(page, 'tomato', { swipe: true, from: DONE });
@@ -227,7 +227,7 @@ test.describe('Kommen und Gehen', () => {
     expect(Math.min(...(await ids()))).toBeGreaterThan(last);
   });
 
-  test('ist die Pizza im Ofen so weit, leuchtet eine Flamme an „Fertig“, danach kommt der Alarm', async ({
+  test('ist die Pizza im Ofen so weit, leuchtet eine Flamme an „Zur Pizza“, danach kommt der Alarm', async ({
     page,
   }, info) => {
     test.slow();

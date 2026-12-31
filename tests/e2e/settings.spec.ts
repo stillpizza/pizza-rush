@@ -78,7 +78,7 @@ test('die Einstellungen öffnen und schließen, dahinter passiert nichts', async
   await page.waitForTimeout(200);
   await expectState(page, 'modes', 'settings');
   await expectState(page, 'scene', 'start');
-  // Unter „Fertig“ liegt „Story fortsetzen“. Ein Doppeltipp trifft es nicht.
+  // Unter „Schließen“ liegt „Story fortsetzen“. Ein Doppeltipp trifft es nicht.
   const [x, y] = await at(page, SETTING.done);
   await page.mouse.dblclick(x, y);
   await expectState(page, 'modes', 'continue new endless');

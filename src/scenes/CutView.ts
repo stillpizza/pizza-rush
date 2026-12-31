@@ -20,7 +20,7 @@ const COUNT_FADE_MS = 200;
 /** Zutaten auf Vorrat schneiden. Was fehlt, steht auf den Zetteln, der neue Vorrat am Treffer. */
 export class CutView {
   readonly layer: GameObjects.Layer;
-  /** Was an „Fertig“ über den Ofen steht. */
+  /** Was an „Zur Pizza“ über den Ofen steht. */
   signal: Signal | null = null;
   private readonly air: AirSpace;
   private readonly combo: Notice;

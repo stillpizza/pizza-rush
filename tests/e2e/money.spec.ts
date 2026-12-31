@@ -1,8 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   ACCEPT,
   accept,
   addToppings,
+  AGAIN,
   at,
   bake,
   doubleTap,
@@ -13,7 +14,7 @@ import {
   makeDough,
   POT,
   ROLL_AREA,
-  SETTLE_MS,
+  LEAVE,
   skip,
   SLOTS,
   start,
@@ -47,6 +48,35 @@ test('Boden und Zutaten kosten, am Tresen zeigt das Tablet den neuen Stand', asy
   await page.screenshot({ path: info.outputPath('tablet.png') });
 });
 
+/** Gibt alles für zwei Pizzen aus, die danach im Ofen liegen. */
+async function spendAll(page: Page): Promise<void> {
+  await accept(page);
+  await accept(page);
+  await bake(page, [...times('tomato', 3), ...times('cheese', 3), 'bacon', 'bacon']);
+  await bake(page, 7);
+  await expectState(page, 'money', '1');
+}
+
+test('„Zum Start“ führt vom Endbild zum Startbildschirm, ein Doppeltipp nicht weiter', async ({
+  page,
+}, info) => {
+  test.slow();
+  await start(page, { order });
+  await spendAll(page);
+  await goTo(page, 'oven');
+  await skip(page, 30);
+  await tap(page, SLOTS[0]!);
+  await tap(page, SLOTS[1]!);
+  await expectState(page, 'over', 'sold:0');
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: info.outputPath('endbild.png') });
+  await tap(page, LEAVE, 2);
+  await expectState(page, 'scene', 'start');
+  await expectState(page, 'modes', 'new endless');
+  await page.waitForTimeout(200);
+  await expectState(page, 'scene', 'start');
+});
+
 test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', async ({
   page,
   hasTouch,
@@ -54,11 +84,7 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   test.slow();
   await recordTracks(page);
   await start(page, { order });
-  await accept(page);
-  await accept(page);
-  await bake(page, [...times('tomato', 3), ...times('cheese', 3), 'bacon', 'bacon']);
-  await bake(page, 7);
-  await expectState(page, 'money', '1');
+  await spendAll(page);
 
   // Für einen Boden reicht es nicht mehr: Der Ballen kehrt in die Box zurück.
   await expectState(page, 'step', 'dough');
@@ -72,18 +98,24 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await expectState(page, 'money', '1');
 
   // Tippt sofort beim Spielende und merkt sich, ob das Spiel danach noch vorbei ist.
-  await page.evaluate(() => {
-    new MutationObserver((_, observer) => {
-      const { dataset } = document.documentElement;
-      if (!dataset.over) return;
-      observer.disconnect();
-      const press = () =>
-        window.dispatchEvent(new PointerEvent('pointerdown', { isPrimary: true, buttons: 1 }));
-      press();
-      setTimeout(press, 400);
-      setTimeout(() => (dataset.early = dataset.over ? 'ignored' : 'restarted'), 700);
-    }).observe(document.documentElement, { attributeFilter: ['data-over'] });
-  });
+  await page.evaluate(
+    ([clientX, clientY]) => {
+      new MutationObserver((_, observer) => {
+        const { dataset } = document.documentElement;
+        if (!dataset.over) return;
+        observer.disconnect();
+        const press = () => {
+          const touch = { clientX, clientY, isPrimary: true };
+          window.dispatchEvent(new PointerEvent('pointerdown', { ...touch, buttons: 1 }));
+          window.dispatchEvent(new PointerEvent('pointerup', touch));
+        };
+        press();
+        setTimeout(press, 400);
+        setTimeout(() => (dataset.early = dataset.over ? 'ignored' : 'restarted'), 700);
+      }).observe(document.documentElement, { attributeFilter: ['data-over'] });
+    },
+    await at(page, AGAIN),
+  );
   await goTo(page, 'oven');
   await skip(page, 30);
   await tap(page, SLOTS[0]!);
@@ -115,38 +147,23 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
     else await tap(page, point);
   };
   for (const [name, x] of [
-    ['sound', 103],
-    ['music', 291],
+    ['sound', 118],
+    ['music', 274],
   ] as const) {
     for (const state of ['off', 'on']) {
-      await press([x, 440]);
+      await press([x, 322]);
       await expectState(page, name, state);
       await expectState(page, 'over', 'sold:0');
       await expectState(page, 'track', 'silent');
     }
   }
   if (await hasAudio(page)) expect(await readTracks(page)).toHaveLength(1);
-  if (hasTouch) {
-    // Ein Doppeltipp dort, wo gleich „Annehmen“ liegt, beginnt nur das neue Spiel.
-    // Im Browser, weil der zweite Tipp auf langsamen Rechnern sonst zu spät käme.
-    await page.evaluate(
-      async ([clientX, clientY]) => {
-        const tap = () => {
-          for (const type of ['pointerdown', 'pointerup']) {
-            const buttons = type === 'pointerdown' ? 1 : 0;
-            const touch = { clientX, clientY, buttons, pointerId: 99, isPrimary: true };
-            window.dispatchEvent(new PointerEvent(type, touch));
-          }
-        };
-        tap();
-        const { dataset } = document.documentElement;
-        while (dataset.over) await new Promise((resolve) => requestAnimationFrame(resolve));
-        tap();
-      },
-      await at(page, ACCEPT),
-    );
-    await page.waitForTimeout(SETTLE_MS);
-  } else await page.keyboard.press('Space');
+  // Neben den Knöpfen passiert nichts, auch nicht dort, wo gleich „Annehmen“ liegt.
+  for (const point of [ACCEPT, [196, 100]] as const) await press(point);
+  await page.waitForTimeout(100);
+  await expectState(page, 'over', 'sold:0');
+  if (hasTouch) await tap(page, AGAIN, 2);
+  else await page.keyboard.press('Space');
   await expectState(page, 'over', '');
   await expectState(page, 'track', 'playing');
   if (await hasAudio(page)) {

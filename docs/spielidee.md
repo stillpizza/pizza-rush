@@ -4,7 +4,7 @@ Stand: 30.12.2026. Der Spielkern ist beschrieben, die offenen Punkte unten klär
 
 ## Spielkern
 
-- Der Spieler führt einen Food Truck in New York: Bestellungen annehmen, Pizzen zubereiten, backen, fertig machen und abkassieren. Mehrere Bestellungen laufen gleichzeitig, und er entscheidet, was als Nächstes dran ist.
+- Der Spieler führt einen Food Truck in New York: Bestellungen annehmen, Pizzen zubereiten, backen, anrichten und abkassieren. Mehrere Bestellungen laufen gleichzeitig, und er entscheidet, was als Nächstes dran ist.
 - Es gibt zwölf Zutaten: Pilz, Tomate, Paprika, Zwiebel, Brokkoli, Mais, Oliven, Aubergine, Speck, Salami, geriebenen Käse und Mozzarella. Neue kommen nur noch als Gemüse dazu, und bei zwei Käsesorten bleibt es. Er schneidet sie auf Vorrat: Sie fliegen in Bögen durchs Bild, und er wischt hindurch. Geschnitten liegen sie beim Belegen in Schalen bereit.
 - Ab und zu fliegt Schimmel mit. Wer ihn trifft, verliert von jeder Zutat eine Portion.
 
@@ -45,7 +45,7 @@ Nur neue Zutaten je Tag wären zu wenig. Jeder Tag bringt etwas Neues, fühlt si
 
 ## Stationen
 
-- Auf ein Handy passt nicht alles auf einmal. Deshalb gibt es Stationen, zwischen denen man unten mit einem Tipp wechselt: Tresen, Zubereiten, Ofen, Fertig.
+- Auf ein Handy passt nicht alles auf einmal. Deshalb gibt es Stationen, zwischen denen man unten mit einem Tipp wechselt: Tresen, Zubereiten, Ofen, Anrichten.
 - An den Knöpfen steht, wie viel dort wartet. Kunden warten und Pizzen backen auch dann weiter, wenn man woanders ist. Teig und Vorrat bleiben, wie sie sind.
 - Oben hängen die Bestellzettel mit Nummer und Stimmung des Kunden. Ein Tipp zeigt die ganze Bestellung.
 
@@ -71,11 +71,11 @@ Nur neue Zutaten je Tag wären zu wenig. Jeder Tag bringt etwas Neues, fühlt si
 
 ## Zutaten schneiden
 
-- „Mehr Zutaten“ oder ein Tipp auf eine leere Schale öffnet eine eigene Seite, „Fertig“ führt zurück. Hier ist fast das ganze Bild zum Wischen frei.
+- „Mehr Zutaten“ oder ein Tipp auf eine leere Schale öffnet eine eigene Seite, „Zur Pizza“ führt zurück. Hier ist fast das ganze Bild zum Wischen frei.
 - Von jeder Zutat passen 8 Portionen in den Vorrat, das endlose Spiel beginnt mit 3. Ein Treffer bringt eine Portion, ab der zweiten Zutat im selben Zug zwei. Der neue Stand steht kurz am Treffer.
 - Es fliegt nur, was noch in den Vorrat passt, und was den offenen Bestellungen fehlt, öfter.
 - Die Zettel oben zeigen, was den offenen Bestellungen noch fehlt, grün, sobald der Vorrat reicht.
-- Schneiden kostet nichts außer Zeit: Kunden warten, und Pizzen backen weiter. Ist eine genau richtig, leuchtet eine Flamme an „Fertig“. Backt sie zu lange, wird der Knopf rot.
+- Schneiden kostet nichts außer Zeit: Kunden warten, und Pizzen backen weiter. Ist eine genau richtig, leuchtet eine Flamme an „Zur Pizza“. Backt sie zu lange, wird der Knopf rot.
 
 ## Ofen
 
@@ -85,7 +85,7 @@ Nur neue Zutaten je Tag wären zu wenig. Jeder Tag bringt etwas Neues, fühlt si
 - Backt sie zu lange, gibt der Ofen Alarm, spätestens 3 Sekunden vor dem Verbrennen: Sie leuchtet rot und raucht, die Glocke läutet doppelt, und der Ofen-Knopf wird auf den anderen Stationen rot. Bis sie verbrennt, lässt sie sich noch mit Abzug verkaufen, eine krosse sogar ohne.
 - Ein Tipp holt sie heraus. Eine rohe bleibt liegen, eine verbrannte kommt weg, und ihre Bestellung ist wieder offen.
 
-## Fertig
+## Anrichten
 
 - Die gebackene Pizza liegt groß von oben da, belegt wie im Ofen. Kommen mehrere aus dem Ofen, ist die erste zuerst dran.
 - Markierungen am Rand zeigen, wo die Schnitte für 4, 6 oder 8 Stücke liegen. Ein Wisch quer durch die Mitte schneidet und rastet an der nächsten Markierung ein. Ein Doppeltipp setzt den nächsten Schnitt.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Beschreibt, wie der Spieler an der Station Fertig gebackene Pizzen in Stücke schneidet, Extras darüberstreut und sie für den Kunden einpackt.
+Beschreibt, wie der Spieler an der Station Anrichten gebackene Pizzen in Stücke schneidet, Extras darüberstreut und sie für den Kunden einpackt.
 
 ## Requirements
 

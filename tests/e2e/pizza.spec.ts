@@ -92,7 +92,7 @@ test('im Ofen wechselt das Bild mit jeder Backstufe, bis die Pizza verbrannt ist
   }
 });
 
-test('an der Station Fertig liegt dieselbe Pizza wie im Ofen', async ({ page }) => {
+test('an der Station Anrichten liegt dieselbe Pizza wie im Ofen', async ({ page }) => {
   await startOrder(page);
   await bake(page, ['tomato', 'cheese', 'mushroom']);
   await goTo(page, 'oven');

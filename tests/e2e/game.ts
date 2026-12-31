@@ -65,14 +65,14 @@ export const BOWL = {
 } as const;
 export const MORE = [104, 521] as const;
 export const BAKE = [292, 521] as const;
-/** „Fertig“ beim Schneiden. */
+/** „Zur Pizza“ beim Schneiden. */
 export const DONE = [196, 623] as const;
 export const SLOTS: readonly Point[] = [
   [168, 436],
   [110, 312],
   [274, 312],
 ];
-/** Mitte der Pizza an der Station Fertig. */
+/** Mitte der Pizza an der Station Anrichten. */
 export const PIZZA = [196, 262] as const;
 /** Mitte eines Platzes für Extras, von links gezählt. */
 export const extraAt = (place: number): Point => [42 + place * 76, 485];
@@ -89,6 +89,11 @@ export const RESTART = [118, 354] as const;
 export const QUIT = [274, 354] as const;
 export const YES = [196, 358] as const;
 export const NO = RESUME;
+/** Die Knöpfe auf dem Endbild des endlosen Spiels. */
+export const AGAIN = [196, 462] as const;
+export const LEAVE = [196, 393] as const;
+/** So lange zählt ein zweiter Tipp auf denselben Knopf am Tresen nicht, mit etwas Luft. */
+export const COUNTER_LOCK_MS = 350;
 /** Mitte eines schmalen Zettels, von links gezählt. */
 export const ticketAt = (index: number): Point => [98 + index * 58.5, 45];
 
@@ -318,6 +323,28 @@ export async function tap(page: Page, point: Point, count = 1): Promise<void> {
 }
 
 /** Doppeltipp, wie ihn der Browser auf diesem Gerät meldet. */
+/** Tippt im Browser genau zu diesen Zeiten, weil Tipps von außen auf langsamen Rechnern zu spät kämen. */
+export async function tapAtTimes(
+  page: Page,
+  taps: readonly { point: Point; ms: number }[],
+): Promise<void> {
+  const list = await Promise.all(
+    taps.map(async ({ point, ms }) => ({ at: await at(page, point), ms })),
+  );
+  await page.evaluate((entries) => {
+    const start = performance.now();
+    entries.forEach(({ at: [clientX, clientY], ms }) => {
+      for (const type of ['pointerdown', 'pointerup']) {
+        const buttons = type === 'pointerdown' ? 1 : 0;
+        const touch = { clientX, clientY, buttons, pointerId: 99, isPrimary: true };
+        const event = new PointerEvent(type, touch);
+        Object.defineProperty(event, 'timeStamp', { value: start + ms });
+        window.dispatchEvent(event);
+      }
+    });
+  }, list);
+}
+
 export async function doubleTap(page: Page, point: Point, hasTouch: boolean): Promise<void> {
   const [x, y] = await at(page, point);
   if (!hasTouch) return page.mouse.dblclick(x, y);
@@ -470,6 +497,7 @@ export async function accept(page: Page): Promise<void> {
   await expectState(page, 'accept', 'Annehmen');
   await tap(page, ACCEPT);
   await expectState(page, 'tickets', new RegExp(`^(\\S+ ?){${before + 1}}$`));
+  await page.waitForTimeout(COUNTER_LOCK_MS);
 }
 
 /** Belegt eine Pizza für die Bestellung, die gerade dran ist, und bringt sie in den Ofen. */
@@ -493,7 +521,7 @@ export async function takeOut(page: Page, slot: number, stage: string): Promise<
   await tap(page, SLOTS[slot]!);
 }
 
-/** Bäckt eine Pizza und holt sie bei dieser Backstufe heraus, bis sie an der Station Fertig liegt. */
+/** Bäckt eine Pizza und holt sie bei dieser Backstufe heraus, bis sie an der Station Anrichten liegt. */
 export async function bakeAndTakeOut(
   page: Page,
   kinds: readonly Ingredient[] = ['tomato', 'cheese', 'tomato'],
@@ -537,7 +565,7 @@ export async function strew(
   if (letGo) await page.mouse.up();
 }
 
-/** Schneidet die Pizza an der Station Fertig per Doppeltipp, verteilt Extras und packt sie ein. */
+/** Schneidet die Pizza an der Station Anrichten per Doppeltipp, verteilt Extras und packt sie ein. */
 export async function pack(
   page: Page,
   { cuts = 0, garnishes = [] }: { cuts?: number; garnishes?: readonly Garnish[] } = {},

@@ -32,6 +32,12 @@ const RIGHT = { x: 201, center: 294 };
 /** Platz der Rechnung zwischen Kopf und Knopf. Fünf Zeilen rücken enger zusammen als vier. */
 const LINES = { center: 458.5, space: 72, height: 17, size: 14 };
 
+/**
+ * So lange zählt ein weiterer Tipp auf denselben Knopf nicht. Kürzer als ein Doppeltipp sonst: Wer
+ * zügig mehrere Kunden bedient, soll nicht vergeblich tippen.
+ */
+const REPEAT_LOCK_MS = 300;
+
 /** Der Tresen: Kunden auf der Straße, links annehmen, rechts abkassieren. */
 export class CounterView {
   readonly layer: GameObjects.Layer;
@@ -49,6 +55,8 @@ export class CounterView {
   readonly money: MoneyView;
   readonly accept: Button;
   private readonly collect: Button;
+  /** Wann der letzte Tipp auf diesen Knopf gewirkt hat. */
+  private readonly usedAt = { accept: -Infinity, collect: -Infinity };
 
   constructor(
     private readonly scene: Scene,
@@ -77,10 +85,17 @@ export class CounterView {
   }
 
   /** Was ein Tipp an dieser Stelle bewirkt. */
-  tapAt({ x, y }: Point): (() => void) | null {
-    if (this.accept.contains(x, y)) return () => this.round.accept();
-    if (this.collect.contains(x, y)) return () => this.round.collect();
+  tapAt({ x, y }: Point, time: number): (() => void) | null {
+    if (this.accept.contains(x, y)) return () => this.use('accept', time);
+    if (this.collect.contains(x, y)) return () => this.use('collect', time);
     return null;
+  }
+
+  /** Ein Doppeltipp soll nicht auch den nächsten Kunden treffen, der sofort nachrückt. */
+  private use(button: 'accept' | 'collect', time: number): void {
+    if (time - this.usedAt[button] <= REPEAT_LOCK_MS) return;
+    this.usedAt[button] = time;
+    this.round[button]();
   }
 
   /** Wer wo steht, für Browser-Tests: etwa „3@50 0#1@343“, also Aussehen, Nummer und Ort. */

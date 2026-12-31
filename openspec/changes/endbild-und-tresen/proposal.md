@@ -7,7 +7,7 @@ Vier Kleinigkeiten aus der Qualitätsprüfung stören im Alltag: Vom Endbild des
 ## What Changes
 
 - **Endbild mit zwei Knöpfen:** „Noch einmal“ und „Zum Start“, wie beim Tagesabschluss. Daneben zu tippen startet nichts mehr. Die Zeile „Tippen oder Leertaste …“ entfällt, die Schalter für Geräusche und Musik passen auf die Tafel.
-- **Eindeutige Namen:** Nur die Station heißt noch „Fertig“. Beim Schneiden steht „Zur Pizza“, in den Einstellungen „Schließen“.
+- **Eindeutige Namen:** „Fertig“ steht auf keinem Knopf mehr. Die Station heißt „Anrichten“, beim Schneiden steht „Zur Pizza“, in den Einstellungen „Schließen“. Der offene Zettel sagt „Wird angerichtet“.
 - **Tresen:** Nach „Annehmen“ zählt ein zweiter Tipp darauf 0,3 Sekunden lang nicht, beim Kassieren genauso. Danach geht sofort die nächste Bestellung oder Pizza.
 
 **Nicht dabei:** Ergebnisseite und neues Spielende (#108), Tagesabschluss, Pause-Menü, Schriftgrößen, Einführung (#123).
@@ -23,6 +23,7 @@ Keine.
 - `geld`: Das Endbild hat Knöpfe.
 - `tresen`: Ein Doppeltipp zählt einmal.
 - `einstellungen`: „Schließen“ statt „Fertig“.
+- `stationen`, `bestellung`, `hinweise`, `pizza-aussehen`, `pizza-backen`, `pizza-fertigmachen`: Die Station heißt „Anrichten“, sonst ändert sich dort nichts.
 - `zutaten-schneiden`: „Zur Pizza“ statt „Fertig“.
 
 ## Impact

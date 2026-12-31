@@ -90,7 +90,7 @@ const recipeOf = ({ ticket, stage, toppings, cuts, strokes }: BakedPizza): Recip
   strewn: strokes.filter(({ landed, visible }) => landed && visible),
 });
 
-/** Fertig: die Pizza von oben schneiden, Extras darüberstreuen und einpacken. */
+/** Anrichten: die Pizza von oben schneiden, Extras darüberstreuen und einpacken. */
 export class FinishView {
   readonly layer: GameObjects.Layer;
   readonly notice: Notice;

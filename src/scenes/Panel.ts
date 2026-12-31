@@ -22,7 +22,7 @@ const BUTTON_WIDTH = 302;
 const CORNER = 40;
 
 /** Eine Tafel in eigener Größe. `y` ist ihre Mitte, `title` die Höhe der Überschrift. */
-type Box = Record<'y' | 'width' | 'height' | 'title', number>;
+type Box = Record<'y' | 'width' | 'height' | 'title', number> & { titleSize?: number };
 
 /** Eine Tafel in der Mitte. Alles dahinter ist abgedunkelt. */
 export class Panel<Act> {
@@ -46,7 +46,7 @@ export class Panel<Act> {
         : addImage(scene, 'panel', CENTER, PANEL_Y),
     );
     const heading = own(
-      addText(scene, CENTER, box?.title ?? TITLE.y, title, TITLE.size, TEXT.dark),
+      addText(scene, CENTER, box?.title ?? TITLE.y, title, box?.titleSize ?? TITLE.size, TEXT.dark),
     );
     heading.setFontFamily(TITLE_FONT.fontFamily);
     heading.setScale(Math.min(1, TITLE.width / heading.width));

@@ -105,7 +105,7 @@ test('der Zettel zählt bestellte Zutaten und hängt falsche an', () => {
   ]);
 });
 
-test('der Zettel an der Station Fertig zeigt das bestellte und jedes falsche Extra', () => {
+test('der Zettel an der Station Anrichten zeigt das bestellte und jedes falsche Extra', () => {
   expect(garnishEntries(ORDER, [])).toEqual([]);
   const order: Order = { ...ORDER, garnishes: ['basil', 'chili-oil'] };
   expect(garnishEntries(order, [])).toEqual([
