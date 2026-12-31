@@ -54,6 +54,7 @@ test('Montag: ohne „Mehr Zutaten“ und Extras, die Schalen bleiben voll, Kund
   await expectState(page, 'oven', /^0:1:raw$/);
   await goTo(page, 'oven');
   await page.waitForTimeout(300);
+  await expectState(page, 'dials', /^0:gauge-any@/);
   await page.screenshot({ path: info.outputPath('tacho.png') });
   // Schon zart ist gut genug.
   await skip(page, 6);

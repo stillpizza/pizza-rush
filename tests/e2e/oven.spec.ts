@@ -8,6 +8,7 @@ import {
   expectState,
   goTo,
   makeDough,
+  readState,
   ROLL_AREA,
   skip,
   SLOTS,
@@ -140,6 +141,29 @@ test.describe('Herausholen', () => {
       await expectState(page, 'note', note);
       await expectState(page, 'badges', /finish:1/);
     }
+  });
+
+  test('der Tacho zeigt gestreift, ab wann sie verbrannt ist, und wird dort rot', async ({
+    page,
+  }, info) => {
+    test.slow();
+    await start(page, { order: { ...order, stage: 'light' } });
+    await accept(page);
+    await bake(page);
+    await goTo(page, 'oven');
+    await expectState(page, 'dials', /^0:gauge-light@0\.\d+$/);
+    // Der Zeiger zählt in Backstufen zu je 6 Sekunden. Bis 23 Sekunden fehlt, was noch nicht vergangen ist.
+    const progress = Number((await readState(page, 'dials')).split('@')[1]);
+    await skip(page, 23 - progress * 6);
+    await expectState(page, 'dials', /^0:gauge-light@3\.[89]\d$/);
+    await page.screenshot({ path: info.outputPath('kurz-davor.png') });
+    await skip(page, 1);
+    await expectState(page, 'dials', /^0:gauge-light-burnt@4\.\d+$/);
+    await expectState(page, 'oven', '0:1:burnt');
+    await page.screenshot({ path: info.outputPath('verbrannt.png') });
+    await skip(page, 6);
+    // Die letzten Hundertstel zeichnet der Tacho nicht mehr, man sähe sie nicht.
+    await expectState(page, 'dials', /^0:gauge-light-burnt@(4\.9[89]|5\.00)$/);
   });
 
   test('verbrannt wird sie weggeworfen, und Bestellung 1 ist wieder dran', async ({

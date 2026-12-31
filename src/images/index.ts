@@ -19,7 +19,7 @@ export type ImageName =
   | `entry-${'open' | 'done' | 'mistake'}`
   | `entry-wide-${'open' | 'done'}`
   | `face-${Mood}`
-  | `gauge-${WishStage | 'any'}${'' | '-lit'}`
+  | `gauge-${WishStage | 'any'}${'' | '-lit' | '-burnt'}`
   | `icon-${'counter' | 'oven'}`
   | `mood-${Mood}`
   | `need-${'open' | 'done'}`

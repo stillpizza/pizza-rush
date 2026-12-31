@@ -22,7 +22,7 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 - **Zutaten** sind im Flug ganz, in den Schalen und auf der Pizza geschnitten. Als Symbol auf Zetteln sehen sie aus wie das, wonach man gerade greift: beim Schneiden ganz, sonst geschnitten. Umriss und Farbe unterscheiden sie sofort, auch die Extras: Basilikum breit und glatt, Rucola lang und gezackt, Oregano winzig und dunkel.
 - **Öle und Gewürze** sieht man genau dort, wo der Spieler sie verteilt hat. Öl liegt als glänzender Faden auf allem darunter, Chiliöl rot, Knoblauchöl golden mit hellen Stückchen. Gewürze sind feine Krümel. Was später kommt, liegt oben.
 - **Behälter** zeigen, was man damit macht: Blätter und Hobel liegen in Schalen, Öle stehen in Flaschen, Gewürze in Streuern. Schalen werden für mehr Auswahl nicht kleiner.
-- **Backstufen** zeigt ein Tacho mit Zeiger und grünem Wunschbereich, nie eine Skala aus Brauntönen.
+- **Backstufen** zeigt ein Tacho mit Zeiger und grünem Wunschbereich. Der letzte Abschnitt ist rot-schwarz gestreift und wird ganz rot, wenn die Pizza verbrannt ist. Eine Flamme am Ende eines kürzeren Rings stand zur Wahl. Nie eine Skala aus Brauntönen.
 - **Bilder** sind SVG-Dateien in `src/images/`. Die Zeichenfläche jeder Datei ist ihre Größe im Spiel. Pizza, geschnittene Zutaten und Extras malt das Spiel selbst (`src/pizza/`), weil es zu viele Beläge für fertige Bilder gibt.
 
 ## Aufräumen

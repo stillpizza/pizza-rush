@@ -73,6 +73,11 @@ export class OvenView {
     return [...this.views].map(([{ slot }, { picture }]) => `${slot}:${picture.key}`).join(' ');
   }
 
+  /** Was die Tachos zeigen, für Browser-Tests. */
+  get dials(): string {
+    return [...this.views].map(([{ slot }, { dial }]) => `${slot}:${dial.look}`).join(' ');
+  }
+
   /** Was ein Tipp an dieser Stelle bewirkt. */
   tapAt(point: Point): (() => void) | null {
     const { pizzas } = this.round.oven;
