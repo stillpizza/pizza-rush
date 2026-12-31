@@ -22,7 +22,7 @@ import {
   type FinishedPizza,
   type Review,
 } from './order';
-import { goodStages, Oven, STAGES, stageOf, type BakingPizza } from './oven';
+import { Oven, stageOf, timingOf, type BakingPizza, type Timing } from './oven';
 import { ENDLESS, type Plan } from './plan';
 import { deriveRandom } from './random';
 import type { Station } from './stations';
@@ -55,9 +55,6 @@ export interface Need {
 
 /** Was der Knopf „In den Ofen“ gerade tun würde. */
 export type BakeState = 'ready' | 'empty' | 'full' | 'noOrder';
-
-/** Was beim Antippen einer Pizza im Ofen passiert ist. Nur eine rohe bleibt liegen. */
-export type TakeOutResult = 'raw' | 'early' | 'hit' | 'late' | 'burnt';
 
 /** Eine Pizza im Karton, die auf ihren Kunden wartet. */
 export interface ReadyPizza {
@@ -350,25 +347,24 @@ export class Round {
    * Holt eine Pizza aus dem Ofen, dann ist sie an der Station Fertig. Verbrannte kommen weg, und
    * ihre Bestellung ist wieder offen.
    */
-  takeOut(id: number): TakeOutResult | null {
+  takeOut(id: number): Timing | null {
     const pizza = this.oven.pizzas.find((candidate) => candidate.id === id);
     if (!pizza) return null;
     const { ticket, toppings } = pizza;
     const { order } = ticket.customer;
     const stage = stageOf(pizza);
-    if (stage === 'raw') return 'raw';
+    const timing = timingOf(pizza);
+    if (stage === 'raw') return timing;
     this.oven.remove(pizza);
     if (stage === 'burnt') {
       this.burnt++;
       this.onCue('failed');
-      return 'burnt';
+      return timing;
     }
     const extras = createExtras(order, this.extrasRandom, this.plan);
     this.board.add({ ticket, stage, toppings, extras });
     this.onCue('out');
-    const { first, last } = goodStages(order);
-    const index = STAGES.indexOf(stage);
-    return index < first ? 'early' : index > last ? 'late' : 'hit';
+    return timing;
   }
 
   /**

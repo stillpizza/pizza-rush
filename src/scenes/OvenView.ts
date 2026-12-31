@@ -1,7 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import {
-  goodStages,
   signalOf,
   STAGE_MS,
   STAGES,
@@ -9,12 +8,14 @@ import {
   timeLeft,
   type BakingPizza,
   type Signal,
+  type Timing,
 } from '../core/oven';
-import type { Round, TakeOutResult } from '../core/round';
-import { addImage, type ImageName } from '../images';
+import type { Round } from '../core/round';
+import { addImage } from '../images';
 import { PIXELS, WIDTH } from '../screen';
 import { t } from '../texts';
-import { addNumber, GREEN, onLayer, ORANGE, pulseAt, RED, TEXT } from './look';
+import { Dial } from './Dial';
+import { onLayer, pulseAt, TEXT } from './look';
 import { Notice } from './Notice';
 import { dropPizza, sendPizza, sizeOf } from './pizza';
 import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
@@ -29,18 +30,9 @@ const SLOTS = [
 /** So lange geht eine Backstufe in die nächste über. */
 const FADE_MS = 400;
 const GAUGE_RADIUS = 32;
-const ARC_RADIUS = 24.6;
 const FLAME_Y = 182;
 /** Rauchwolken je Pizza, wie lange eine aufsteigt und wie hoch. */
 const SMOKE = { puffs: 7, riseMs: 2100, height: 112 };
-
-/** Ausschlag des Tachos in Grad, 0 ist oben. */
-const angleOf = (progress: number) => -126 + (252 / STAGES.length) * progress;
-/** Phaser misst Bögen im Bogenmaß von rechts aus. */
-const radians = (progress: number) => ((angleOf(progress) - 90) * Math.PI) / 180;
-
-const gaugeOf = ({ ticket }: BakingPizza, lit = false): ImageName =>
-  `gauge-${ticket.customer.order.stage ?? 'any'}${lit ? '-lit' : ''}`;
 
 interface BakingView {
   root: GameObjects.Container;
@@ -49,13 +41,10 @@ interface BakingView {
   /** Roter Schein um den Tacho. */
   halo: GameObjects.Image;
   smoke: GameObjects.Image[];
-  gauge: GameObjects.Image;
-  arc: GameObjects.Graphics;
-  needle: GameObjects.Image;
+  dial: Dial;
   /** Mitte des Tachos im Bild. */
   center: Point;
   signal: Signal | null;
-  progress: number;
 }
 
 /** Der Ofen: drei Plätze, an jeder Pizza ein Tacho. Ein Tipp holt sie heraus. */
@@ -69,6 +58,8 @@ export class OvenView {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
+    /** Erklärt beim ersten Mal, was an der angetippten Pizza nicht stimmt. Liefert, ob sie dafür liegen bleibt. */
+    private readonly explain: (pizza: BakingPizza) => boolean,
   ) {
     this.layer = scene.add.layer();
     this.own = onLayer(this.layer);
@@ -111,7 +102,7 @@ export class OvenView {
       }
       this.updatePicture(pizza, view);
       this.updateSignal(pizza, view);
-      this.updateGauge(pizza, view);
+      view.dial.update();
     }
   }
 
@@ -132,7 +123,7 @@ export class OvenView {
     if (view.signal !== signal) {
       view.signal = signal;
       view.glow.setVisible(signal !== null).setTexture(late ? 'glow-late' : 'glow');
-      view.gauge.setTexture(gaugeOf(pizza, signal === 'go'));
+      view.dial.light(signal === 'go');
       for (const part of [view.halo, ...view.smoke]) part.setVisible(late);
     }
     if (!late) return;
@@ -154,29 +145,9 @@ export class OvenView {
     });
   }
 
-  private updateGauge(pizza: BakingPizza, view: BakingView): void {
-    const progress = Math.min(STAGES.length, pizza.bakedMs / STAGE_MS);
-    // Kleinere Schritte sieht man nicht, sie kosten aber Rechenzeit.
-    if (Math.abs(progress - view.progress) < 0.02) return;
-    view.progress = progress;
-    const { first, last } = goodStages(pizza.ticket.customer.order);
-    const color = progress < first ? ORANGE : progress < last + 1 ? GREEN : RED;
-    view.arc.clear().lineStyle(7, color);
-    // Was der Kunde möchte, bleibt frei, damit es immer zu sehen ist.
-    for (const [from, to] of [
-      [0, Math.min(progress, first)],
-      [last + 1, progress],
-    ] as const) {
-      if (to <= from) continue;
-      view.arc.beginPath().arc(0, 0, ARC_RADIUS, radians(from), radians(to)).strokePath();
-    }
-    const angle = radians(progress);
-    view.needle.setPosition(Math.cos(angle) * ARC_RADIUS, Math.sin(angle) * ARC_RADIUS);
-  }
-
   private create(pizza: BakingPizza): BakingView {
     const { scene } = this;
-    const { ticket, slot } = pizza;
+    const { slot } = pizza;
     const { x, y, angle } = SLOTS[slot]!;
     const { width } = sizeOf(angle);
     const picture = new PizzaPicture(scene, angle);
@@ -185,37 +156,21 @@ export class OvenView {
     const smoke = Array.from({ length: SMOKE.puffs }, () =>
       addImage(scene, 'smoke', 0, 0).setVisible(false),
     );
-    const gauge = addImage(scene, gaugeOf(pizza), 0, 0);
-    const arc = scene.add.graphics();
-    const needle = addImage(scene, 'needle', 0, 0);
+    const dial = new Dial(scene, pizza);
     const offset = { x: width * 0.43, y: -width * 0.33 };
-    const dial = scene.add.container(offset.x, offset.y, [
-      halo,
-      gauge,
-      arc,
-      ...addNumber(scene, ticket, 0, 0, 34),
-      needle,
-    ]);
+    dial.root.setPosition(offset.x, offset.y);
+    halo.setPosition(offset.x, offset.y);
     const root = this.own(
-      scene.add.container(x, y, [glow, picture.root, ...smoke, dial]).setDepth(slot === 0 ? 2 : 1),
+      scene.add
+        .container(x, y, [glow, picture.root, ...smoke, halo, dial.root])
+        .setDepth(slot === 0 ? 2 : 1),
     );
     const center = { x: x + offset.x, y: y + offset.y };
-    return {
-      root,
-      picture,
-      glow,
-      halo,
-      smoke,
-      gauge,
-      arc,
-      needle,
-      center,
-      signal: null,
-      progress: -1,
-    };
+    return { root, picture, glow, halo, smoke, dial, center, signal: null };
   }
 
   private takeOut(pizza: BakingPizza): void {
+    if (this.explain(pizza)) return;
     const result = this.round.takeOut(pizza.id);
     const view = this.views.get(pizza);
     if (!result || !view) return;
@@ -239,7 +194,7 @@ export class OvenView {
     sendPizza(this.scene, view.root, navX('finish'));
   }
 
-  private show(result: TakeOutResult, { x, y }: Point): void {
+  private show(result: Timing, { x, y }: Point): void {
     const color =
       result === 'hit' ? TEXT.goodLight : result === 'burnt' ? TEXT.badLight : TEXT.yellow;
     this.notice.show(t(`oven.${result}`), { x, y: y - 95 }, color);

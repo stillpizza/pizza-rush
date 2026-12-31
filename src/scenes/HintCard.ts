@@ -3,10 +3,15 @@ import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import type { Hint } from '../core/hints';
 import type { Garnish, Ingredient } from '../core/ingredients';
-import { slipEntries, type Order, type SlipEntry } from '../core/order';
+import { slipEntries, type Order, type SlipEntry, type WishStage } from '../core/order';
+import { stageOf, type BakingPizza } from '../core/oven';
 import type { ImageName } from '../images';
+import { WIDTH } from '../screen';
 import { t } from '../texts';
+import { BurntPizza } from './BurntPizza';
+import { Dial } from './Dial';
 import type { SwitchTap } from './FinishView';
+import { addText, TEXT } from './look';
 import { Panel } from './Panel';
 import { SliceDemo } from './SliceDemo';
 
@@ -14,13 +19,27 @@ const DIM = 0.6;
 const BUTTON_Y = 431;
 const TEXT_Y = 353;
 const TEXT_SIZE = 17;
+/** Der Tacho, darunter Stufe und Wunsch. Der Text rückt dafür etwas tiefer. */
+const DIAL = { y: 268, label: 311, text: 359 };
 
 type Act = (tap: SwitchTap | null) => void;
 
+/** Worum es in einem Hinweis geht. */
+export interface Subject {
+  /** Bestellung der Pizza. */
+  readonly order?: Order;
+  /** Was auf der Pizza liegt, oder läge, wenn der Hinweis nicht käme. */
+  readonly toppings?: readonly Ingredient[];
+  /** Die Pizza im Ofen. */
+  readonly pizza?: BakingPizza;
+}
+
 interface Content {
   readonly images: readonly { name: ImageName; scale: number; label?: string }[];
-  /** Statt der Bilder die Bewegung zum Schneiden. */
-  readonly demo?: boolean;
+  /** Statt der Bilder die Bewegung zum Schneiden oder die verbrannte Pizza. */
+  readonly special?: 'slicing' | 'burnt';
+  /** Statt der Bilder der Tacho, mit diesem Text darunter. */
+  readonly dial?: string;
   readonly text: string;
 }
 
@@ -42,7 +61,15 @@ const entryImage = ({ kind, have, want }: SlipEntry) => ({
     .replace('{want}', String(want)),
 });
 
-function contentOf(hint: Hint, order: Order | null, toppings: readonly Ingredient[]): Content {
+/** Etwa „zart statt klassisch“. */
+function timingLabel(pizza: BakingPizza): string {
+  const name = (stage: WishStage) => t(`stage.${stage}`).toLowerCase();
+  return t('hint.timing')
+    .replace('{stage}', name(stageOf(pizza) as WishStage))
+    .replace('{wish}', name(pizza.ticket.customer.order.stage!));
+}
+
+function contentOf(hint: Hint, { order, toppings = [], pizza }: Subject): Content {
   switch (hint) {
     case 'surplus':
       return {
@@ -61,7 +88,7 @@ function contentOf(hint: Hint, order: Order | null, toppings: readonly Ingredien
     case 'slicing':
       return {
         images: [],
-        demo: true,
+        special: 'slicing',
         text: t('hint.slicing.text'),
       };
     case 'mold':
@@ -85,6 +112,15 @@ function contentOf(hint: Hint, order: Order | null, toppings: readonly Ingredien
         images: order!.garnishes.map(garnishImage),
         text: t(order!.garnishes.length > 1 ? 'hint.extras.two' : 'hint.extras.one'),
       };
+    case 'early':
+    case 'late':
+      return {
+        images: [],
+        dial: timingLabel(pizza!),
+        text: t(`hint.${hint}.text`),
+      };
+    case 'burnt':
+      return { images: [], special: 'burnt', text: t('hint.burnt.text') };
   }
 }
 
@@ -92,7 +128,8 @@ function contentOf(hint: Hint, order: Order | null, toppings: readonly Ingredien
 export class HintCard {
   hint: Hint | null = null;
   private panel: Panel<Act> | null = null;
-  private demo: SliceDemo | null = null;
+  /** Was sich auch bei stehendem Spiel noch ändert. */
+  private special: SliceDemo | BurntPizza | null = null;
   private shownAt = -Infinity;
 
   constructor(
@@ -102,20 +139,25 @@ export class HintCard {
     this.report('');
   }
 
-  /**
-   * @param order Bestellung der Pizza, um die es geht
-   * @param toppings was auf der Pizza liegt, oder läge, wenn der Hinweis nicht käme
-   */
-  show(hint: Hint, order: Order | null, toppings: readonly Ingredient[]): void {
-    const { images, demo, text } = contentOf(hint, order, toppings);
+  show(hint: Hint, about: Subject): void {
+    const { images, special, dial: label, text } = contentOf(hint, about);
+    const { scene } = this;
     this.hint = hint;
     this.shownAt = performance.now();
-    this.panel = new Panel<Act>(this.scene, t(`hint.${hint}`), DIM);
-    this.panel.addImages(images);
-    if (demo) this.demo = new SliceDemo(this.scene, this.panel.own);
-    this.panel.addText(TEXT_Y, text, TEXT_SIZE);
-    this.panel.addButton(BUTTON_Y, 'green', t('hint.ok'), (tap) => this.close(tap));
-    const names = images.flatMap(({ label }) => label ?? []).join(', ');
+    const panel = new Panel<Act>(scene, t(`hint.${hint}`), DIM);
+    this.panel = panel;
+    panel.addImages(images);
+    if (special === 'slicing') this.special = new SliceDemo(scene, panel.own);
+    if (special === 'burnt') this.special = new BurntPizza(scene, panel.own, about.pizza!);
+    if (label) {
+      const dial = new Dial(scene, about.pizza!);
+      dial.update();
+      panel.own(dial.root).setPosition(WIDTH / 2, DIAL.y);
+      panel.own(addText(scene, WIDTH / 2, DIAL.label, label, 15, TEXT.dark));
+    }
+    panel.addText(label || special === 'burnt' ? DIAL.text : TEXT_Y, text, TEXT_SIZE);
+    panel.addButton(BUTTON_Y, 'green', t('hint.ok'), (tap) => this.close(tap));
+    const names = label ?? images.flatMap(({ label }) => label ?? []).join(', ');
     this.report([t(`hint.${hint}`), names, text].filter(Boolean).join(' | '));
   }
 
@@ -136,8 +178,8 @@ export class HintCard {
   private close(tap: SwitchTap | null): void {
     const { hint } = this;
     if (!hint) return;
-    this.demo?.destroy();
-    this.demo = null;
+    this.special?.destroy();
+    this.special = null;
     this.panel?.destroy();
     this.panel = null;
     this.hint = null;

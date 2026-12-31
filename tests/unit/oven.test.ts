@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { signalOf, STAGE_MS, stageOf, type Signal, type Stage } from '../../src/core/oven';
-import { Round, type TakeOutResult } from '../../src/core/round';
+import {
+  signalOf,
+  STAGE_MS,
+  stageOf,
+  type Signal,
+  type Stage,
+  type Timing,
+} from '../../src/core/oven';
+import { Round } from '../../src/core/round';
 import { bakeNext, hang, run, seeded, TWO_TOMATOES_ONE_CHEESE } from './helpers';
 
 test('zwei Pizzen backen unabhängig voneinander', () => {
@@ -26,7 +33,7 @@ test('eine Pizza backt auf jeder Station gleich schnell', () => {
 });
 
 describe('Meldungen des Ofens', () => {
-  test.each<[Stage & ('light' | 'classic' | 'crisp'), [number, Signal | null, TakeOutResult][]]>([
+  test.each<[Stage & ('light' | 'classic' | 'crisp'), [number, Signal | null, Timing][]]>([
     [
       'light',
       [
@@ -90,7 +97,7 @@ describe('Meldungen des Ofens', () => {
 });
 
 describe('Backstufen', () => {
-  test.each<[number, Stage, TakeOutResult]>([
+  test.each<[number, Stage, Timing]>([
     [0, 'raw', 'raw'],
     [5999, 'raw', 'raw'],
     [6000, 'light', 'early'],

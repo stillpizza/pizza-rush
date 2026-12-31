@@ -56,14 +56,14 @@ An jeder Pizza im Ofen SHALL ein Tacho stehen: die Nummer der Bestellung und dar
 - **THEN** leuchten sie und ihr Tacho grün, bis der Alarm beginnt
 
 ### Requirement: Pizza herausholen
-Tippt der Spieler im Ofen eine zarte, klassische oder krosse Pizza oder ihren Tacho einmal an, SHALL sie den Ofen verlassen und an der Station Fertig bereitliegen. Eine rohe SHALL liegen bleiben. Eine verbrannte SHALL weggeworfen werden, und ihre Bestellung SHALL wieder zubereitet werden müssen.
+Tippt der Spieler im Ofen eine zarte, klassische oder krosse Pizza oder ihren Tacho einmal an, SHALL sie den Ofen verlassen und an der Station Fertig bereitliegen. Eine rohe SHALL liegen bleiben, eine zu früh angetippte nur beim ersten Mal (siehe `hinweise`). Eine verbrannte SHALL weggeworfen werden, und ihre Bestellung SHALL wieder zubereitet werden müssen.
 
 #### Scenario: Genau richtig
 - **WHEN** der Kunde „Klassisch“ wünscht und der Spieler seine Pizza nach 13 Sekunden antippt
 - **THEN** ist der Platz im Ofen frei, kurz erscheint „Genau richtig!“, und die Pizza liegt an der Station Fertig bereit
 
 #### Scenario: Zu früh oder zu spät
-- **WHEN** der Kunde „Klassisch“ wünscht und der Spieler seine zarte oder krosse Pizza antippt
+- **WHEN** der Kunde „Klassisch“ wünscht, der Spieler die Hinweise dazu schon kennt und er seine zarte oder krosse Pizza antippt
 - **THEN** liegt sie an der Station Fertig bereit, und kurz erscheint „Etwas früh“ oder „Etwas spät“
 
 #### Scenario: Noch roh

@@ -5,10 +5,12 @@ import {
   HINTS,
   hintInSight,
   missingOn,
+  mistimed,
   surplusOf,
   type Hint,
 } from '../../src/core/hints';
 import type { Garnish, Ingredient } from '../../src/core/ingredients';
+import type { WishStage } from '../../src/core/order';
 import { Round } from '../../src/core/round';
 import { DAYS } from '../../src/core/story';
 import {
@@ -162,6 +164,58 @@ describe('Bräunung', () => {
     const round = ovenOn(day);
     round.goTo('oven');
     expect(hintInSight(round, day, NONE)).toBeNull();
+  });
+});
+
+describe('Herausholen', () => {
+  const baked = (stage: WishStage | null, seconds: number, day = THURSDAY) => {
+    const round = new Round(seeded(), undefined, day);
+    hang(round, { ...TWO_TOMATOES_ONE_CHEESE, stage });
+    bakeNext(round);
+    const pizza = round.oven.pizzas[0]!;
+    pizza.bakedMs = seconds * 1000;
+    return { round, pizza };
+  };
+
+  test.each<[WishStage | null, number, 'early' | 'late' | null]>([
+    ['classic', 3, null],
+    ['classic', 8, 'early'],
+    ['classic', 13, null],
+    ['classic', 20, 'late'],
+    ['classic', 24, null],
+    ['crisp', 13, 'early'],
+    ['crisp', 22, null],
+    ['light', 7, null],
+    ['light', 12, 'late'],
+    [null, 7, null],
+    [null, 20, null],
+  ])('Wunsch %s nach %i s: %s', (stage, seconds, hint) => {
+    const { pizza } = baked(stage, seconds);
+    expect(mistimed(pizza, NONE)).toBe(hint);
+    expect(mistimed(pizza, ALL)).toBeNull();
+  });
+
+  test('zu früh und zu spät sind zwei Hinweise', () => {
+    expect(mistimed(baked('classic', 20).pizza, new Set(['early'] as const))).toBe('late');
+    expect(mistimed(baked('classic', 8).pizza, new Set(['late'] as const))).toBe('early');
+  });
+
+  test('verbrannt fällt erst am Ofen auf, auch am Montag', () => {
+    const { round, pizza } = baked(null, 23.9, MONDAY);
+    round.goTo('oven');
+    expect(hintInSight(round, MONDAY, NONE)).toBeNull();
+    pizza.bakedMs = 24_000;
+    expect(hintInSight(round, MONDAY, NONE)).toBe('burnt');
+    expect(hintInSight(round, MONDAY, ALL)).toBeNull();
+    round.goTo('counter');
+    expect(hintInSight(round, MONDAY, NONE)).toBeNull();
+  });
+
+  test('verbrannt kommt vor der Bräunung', () => {
+    const { round } = baked('classic', 30);
+    round.goTo('oven');
+    expect(hintInSight(round, THURSDAY, NONE)).toBe('burnt');
+    expect(hintInSight(round, THURSDAY, new Set(['burnt'] as const))).toBe('baking');
   });
 });
 
