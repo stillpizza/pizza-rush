@@ -2,7 +2,7 @@ import { Core, type GameObjects, type Scene } from 'phaser';
 import { DEMO_ITEMS, demoAt, STROKES } from '../core/sliceDemo';
 import { addImage } from '../images';
 import { t } from '../texts';
-import { addText, TEXT, TITLE_FONT, type onLayer } from './look';
+import { addText, TEXT, TITLE_FONT, type Own } from './look';
 
 const Y = 263;
 const LABEL_Y = 307;
@@ -26,7 +26,7 @@ export class SliceDemo {
 
   constructor(
     private readonly scene: Scene,
-    own: ReturnType<typeof onLayer>,
+    own: Own,
   ) {
     this.trail = own(scene.add.graphics());
     this.items = DEMO_ITEMS.map(({ kind, x, portions }) => ({

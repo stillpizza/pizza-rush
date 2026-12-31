@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import { WIDTH } from '../screen';
-import { addText, TEXT, TITLE_FONT, type onLayer } from './look';
+import { addText, TEXT, TITLE_FONT, type Own } from './look';
 
 const SHOW_MS = 900;
 const FADE_MS = 250;
@@ -15,7 +15,7 @@ export class Notice {
 
   constructor(
     private readonly scene: Scene,
-    private readonly own: ReturnType<typeof onLayer>,
+    private readonly own: Own,
   ) {}
 
   show(text: string, { x, y }: Point, color = TEXT.yellow): void {

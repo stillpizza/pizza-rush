@@ -8,7 +8,7 @@ import { WIDTH } from '../screen';
 import { dollars, t } from '../texts';
 import { Figure, type Spot } from './Figure';
 import { MoneyView } from './MoneyView';
-import { addKind, addNumber, addText, Button, kindsIn, onLayer, TEXT } from './look';
+import { addKind, addNumber, addText, Button, kindsIn, onLayer, TEXT, type Own } from './look';
 
 /** Links steht, wer bestellen will, der vorderste zuerst. */
 const QUEUE: readonly Spot[] = [
@@ -39,7 +39,7 @@ export class CounterView {
   offer = '';
   bill = '';
   private shownBill = '';
-  private readonly own: ReturnType<typeof onLayer>;
+  private readonly own: Own;
   private readonly figures = new Map<Customer, Figure>();
   /** Der Karton auf dem Tresen. */
   private carton: { pizza: ReadyPizza; root: GameObjects.Container } | null = null;

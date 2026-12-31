@@ -8,13 +8,12 @@ import { toField, useSharpCamera } from '../screen';
 import { arriveAt, progress } from '../story';
 import { t } from '../texts';
 import { DayCard } from './DayCard';
-import type { SwitchTap } from './FinishView';
 import { addText, onLayer, pulseAt, TEXT, TITLE_FONT, YELLOW } from './look';
 import { Notice } from './Notice';
 import { prepareGame } from './PizzaPicture';
 import type { PlayData } from './PlayScene';
 import { roadUpTo, STOPS } from './road';
-import { Taps } from './Taps';
+import { Taps, type SwitchTap } from './Taps';
 
 /** Anders als auf dem Startbildschirm bewegt sich hier etwas, deshalb wird je Bild weniger gemalt. */
 const PAINTING_MS = 3;

@@ -21,13 +21,14 @@ import { FIELD } from '../pizza/relief';
 import { WIDTH } from '../screen';
 import { t } from '../texts';
 import { ExtraShelf } from './ExtraShelf';
-import { addText, LIGHT, onLayer, TEXT, YELLOW } from './look';
+import { addText, LIGHT, onLayer, TEXT, YELLOW, type Own } from './look';
 import { Notice } from './Notice';
-import { sendPizza } from './pizza';
+import { sendPizza } from './pizzaMoves';
 import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
 import { navX } from './StationNav';
 import { Strewer } from './Strewer';
 import { Trails } from './Trails';
+import type { SwitchTap } from './Taps';
 
 /** Die Pizza von oben. So groß, dass man sie mit dem Daumen gut durchschneiden kann. */
 const PIZZA: Circle = { x: WIDTH / 2, y: 262, radius: CRUST_RADIUS };
@@ -47,12 +48,6 @@ const WHEEL = 8.25;
  * Doppeltipp sonst: Zu sehen ist der Knopf sofort, und wer ihn meint, soll nicht vergeblich tippen.
  */
 const COLLECT_LOCK_MS = 300;
-
-/** Ein Tipp, nach dem eine andere Station zu sehen ist. */
-export interface SwitchTap {
-  readonly point: Point;
-  readonly time: number;
-}
 
 /** Was unten rechts steht: einpacken, nichts zu tun oder ab zum Tresen. */
 type PackButton = 'on' | 'off' | 'collect';
@@ -99,7 +94,7 @@ const recipeOf = ({ ticket, stage, toppings, cuts, strokes }: BakedPizza): Recip
 export class FinishView {
   readonly layer: GameObjects.Layer;
   readonly notice: Notice;
-  private readonly own: ReturnType<typeof onLayer>;
+  private readonly own: Own;
   private readonly trails: Trails;
   private readonly grips = new Map<number, Grip>();
   private readonly doubleTap = new DoubleTap<Ticket>();

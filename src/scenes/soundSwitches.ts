@@ -4,7 +4,7 @@ import { addWideImage } from '../images';
 import { music } from '../music';
 import { speaker } from '../sound';
 import { t } from '../texts';
-import { addText, TEXT, type onLayer } from './look';
+import { addText, TEXT, type Own } from './look';
 
 const HEIGHT = 52;
 /** Rand und Schatten um den Schalter herum. */
@@ -29,7 +29,7 @@ interface Look {
   width: number;
   gap: number;
   size: number;
-  own?: ReturnType<typeof onLayer>;
+  own?: Own;
 }
 const USUAL: Look = { width: 176, gap: 12, size: 18 };
 

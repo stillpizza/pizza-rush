@@ -2,7 +2,7 @@ import type { Scene } from 'phaser';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 import type { Hint } from '../core/hints';
-import type { Garnish, Ingredient } from '../core/ingredients';
+import { isSprig, type Garnish, type Ingredient } from '../core/ingredients';
 import { slipEntries, type Order, type SlipEntry, type WishStage } from '../core/order';
 import { stageOf, type BakingPizza } from '../core/oven';
 import type { ImageName } from '../images';
@@ -10,10 +10,10 @@ import { WIDTH } from '../screen';
 import { t } from '../texts';
 import { BurntPizza } from './BurntPizza';
 import { Dial } from './Dial';
-import type { SwitchTap } from './FinishView';
 import { addText, TEXT } from './look';
 import { Panel } from './Panel';
 import { SliceDemo } from './SliceDemo';
+import type { SwitchTap } from './Taps';
 
 const DIM = 0.6;
 const BUTTON_Y = 431;
@@ -46,7 +46,7 @@ interface Content {
 const garnishImage = (kind: Garnish) => ({
   name: kind,
   // Blätter sind niedriger gezeichnet als Flaschen und Streuer.
-  scale: kind === 'basil' || kind === 'rocket' || kind === 'parmesan' ? 1.2 : 0.62,
+  scale: isSprig(kind) ? 1.2 : 0.62,
   label: t(`garnish.${kind}`),
 });
 

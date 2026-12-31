@@ -6,8 +6,19 @@ import type { Day } from '../core/story';
 import { addImage } from '../images';
 import { HEIGHT, WIDTH } from '../screen';
 import { dollars, t } from '../texts';
-import type { SwitchTap } from './FinishView';
-import { addKind, addText, Button, onLayer, TEXT, TITLE_FONT } from './look';
+import {
+  actionAt,
+  addKind,
+  addText,
+  Button,
+  clearLayer,
+  onLayer,
+  TEXT,
+  TITLE_FONT,
+  type Actions,
+  type Own,
+} from './look';
+import type { SwitchTap } from './Taps';
 
 const CENTER = WIDTH / 2;
 const PANEL_Y = 401;
@@ -40,7 +51,7 @@ export class DayCard {
   /** Alles, was dort steht, für Browser-Tests. */
   readonly text: string;
   private readonly layer: GameObjects.Layer;
-  private readonly buttons: { button: Button; act: Act }[];
+  private readonly buttons: Actions<Act>;
 
   constructor(
     private readonly scene: Scene,
@@ -93,18 +104,17 @@ export class DayCard {
   }
 
   /** Was ein Tipp an dieser Stelle bewirkt. */
-  tapAt({ x, y }: Point): Act | null {
-    return this.buttons.find(({ button }) => button.contains(x, y))?.act ?? null;
+  tapAt(point: Point): Act | null {
+    return actionAt(this.buttons, point);
   }
 
   destroy(): void {
-    // Anders als bei einem Container zerstört `removeAll(true)` hier nichts.
-    for (const child of [...this.layer.list]) child.destroy();
+    clearLayer(this.layer);
     this.layer.destroy();
   }
 
   /** Zeigt, was neu ist, und liefert es als Text. */
-  private addNews(own: ReturnType<typeof onLayer>, { fresh, lesson }: Day, lift: number): string {
+  private addNews(own: Own, { fresh, lesson }: Day, lift: number): string {
     const { scene } = this;
     const { y, width, height, corner, color, alpha } = NEWS;
     own(scene.add.rectangle(CENTER, y - lift, width, height, color, alpha).setRounded(corner));
@@ -124,7 +134,7 @@ export class DayCard {
   }
 
   /** Zeigt, was nur diesen Tag besonders macht, und liefert es als Text. */
-  private addChallenge(own: ReturnType<typeof onLayer>, { challenge }: Day): string {
+  private addChallenge(own: Own, { challenge }: Day): string {
     if (!challenge) return '';
     const { scene } = this;
     const { y, height, color, alpha } = CHALLENGE;

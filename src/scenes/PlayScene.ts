@@ -2,7 +2,7 @@ import { Scene, Scenes, type GameObjects } from 'phaser';
 import type { OnCue } from '../core/cues';
 import { profitOf, starsFor } from '../core/day';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
-import { positionOf, type Point } from '../core/flight';
+import type { Point } from '../core/flight';
 import {
   burntIn,
   forgottenOn,
@@ -13,8 +13,6 @@ import {
   surplusOf,
   type Hint,
 } from '../core/hints';
-import { INGREDIENTS } from '../core/ingredients';
-import { signalOf, stageOf, type Signal } from '../core/oven';
 import { ENDLESS } from '../core/plan';
 import { Round } from '../core/round';
 import { STATIONS, type Station } from '../core/stations';
@@ -28,7 +26,7 @@ import { markSeen, progress, recordDay } from '../story';
 import { CounterView } from './CounterView';
 import { CutView } from './CutView';
 import { DayEnd } from './DayEnd';
-import { FinishView, type SwitchTap } from './FinishView';
+import { FinishView } from './FinishView';
 import { showGameOver } from './gameOver';
 import { HintCard, type Subject } from './HintCard';
 import { OvenView } from './OvenView';
@@ -36,8 +34,9 @@ import { DOUGH, painter, SAUCED } from './PizzaPicture';
 import { PauseMenu } from './PauseMenu';
 import { PrepView } from './PrepView';
 import { NAV_TOP, StationNav } from './StationNav';
-import { Taps } from './Taps';
+import { Taps, type SwitchTap } from './Taps';
 import { HEADER_BOTTOM, TicketBar } from './TicketBar';
+import { testState } from './testState';
 import { TicketDetails } from './TicketDetails';
 
 export interface PlayData {
@@ -302,70 +301,17 @@ export class PlayScene extends Scene {
 
   /** Für Browser-Tests, siehe StartScene. */
   private report(): void {
-    const { round } = this;
-    const { dough, oven, stock, board } = round;
-    const { cut, prep, finish } = this;
-    const slots = (signal: Signal) =>
-      oven.pizzas
-        .filter((pizza) => signalOf(pizza) === signal)
-        .map((pizza) => pizza.slot)
-        .join(' ');
-    const notice = round.station === 'finish' ? finish.notice : prep.notice;
-    Object.assign(document.documentElement.dataset, {
-      station: round.station,
-      cutting: round.cutting,
-      badges: this.nav.badges,
-      tickets: this.tickets.key,
-      details: this.details.content,
-      waiting: round.queue.waiting.length,
-      people: this.counter.people,
-      offer: this.counter.offer,
-      accept: this.counter.accept.text,
-      bill: this.counter.bill,
-      flying: round.flying
-        .map((item) => {
-          const { x, y } = positionOf(item);
-          return `${item.id}:${item.kind}:${x.toFixed()}:${y.toFixed()}`;
-        })
-        .join(' '),
-      dough: dough.present ? dough.taps : '',
-      sauce: dough.present ? dough.sauced : '',
-      toppings: round.toppings.length,
-      stock: INGREDIENTS.map((kind) => `${kind}:${stock.count(kind)}`).join(' '),
-      step: prep.bench.position % 1 ? 'moving' : prep.bench.step,
-      choice: round.choice.join(' '),
-      signs: prep.bowls.signs,
-      counts: cut.countTexts,
-      kinds: [this.tickets, this.details, this.counter].map(({ kinds }) => kinds).join(' | '),
-      bake: `${prep.bakeButton.look}: ${prep.bakeButton.text}`,
-      more: prep.moreButton.text ? prep.moreButton.look : '',
-      hint: round.cutting ? cut.text : notice.text,
-      flame: cut.signal ?? '',
-      oven: oven.pizzas
-        .map((pizza) => `${pizza.slot}:${pizza.ticket.number}:${stageOf(pizza)}`)
-        .join(' '),
-      lit: slots('go'),
-      late: slots('late'),
-      dials: this.oven.dials,
-      note: this.oven.notice.text,
-      board: board.pizzas
-        .map(({ ticket, stage, cuts, garnishes }) =>
-          [ticket.number, stage, cuts.length, garnishes.join('+')].join(':'),
-        )
-        .join(' '),
-      extras: board.current?.extras.join(' ') ?? '',
-      strewn: finish.shares,
-      blinks: finish.blinks,
-      look: round.station === 'counter' ? '' : this[round.station].look,
-      pack: finish.button,
-      marks: finish.marksVisible,
-      money: round.money,
-      tablet: round.station === 'counter' && !round.cutting ? this.counter.money.text : '',
-      change: this.counter.money.change,
-      mode: this.day?.id ?? 'endless',
-      over: this.overSince === null ? '' : `sold:${round.sold}`,
-      day: this.dayEnd?.text ?? '',
-    });
+    const { round, overSince } = this;
+    const { counter, prep, cut, oven, finish, nav, tickets, details } = this;
+    Object.assign(
+      document.documentElement.dataset,
+      testState(round, { counter, prep, cut, oven, finish, nav, tickets, details }),
+      {
+        mode: this.day?.id ?? 'endless',
+        over: overSince === null ? '' : `sold:${round.sold}`,
+        day: this.dayEnd?.text ?? '',
+      },
+    );
   }
 
   private press(event: PointerEvent, point: Point): void {

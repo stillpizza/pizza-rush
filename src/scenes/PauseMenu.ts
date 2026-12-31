@@ -4,10 +4,19 @@ import type { Point } from '../core/flight';
 import { addImage } from '../images';
 import { HEIGHT, WIDTH } from '../screen';
 import { t, type TextKey } from '../texts';
-import type { SwitchTap } from './FinishView';
-import { addText, Button, onLayer, TEXT, TITLE_FONT, type ButtonLook } from './look';
+import {
+  actionAt,
+  addText,
+  Button,
+  clearLayer,
+  onLayer,
+  TEXT,
+  TITLE_FONT,
+  type ButtonLook,
+} from './look';
 import { createSoundSwitches } from './soundSwitches';
 import { HEADER_BOTTOM } from './TicketBar';
+import type { SwitchTap } from './Taps';
 
 const BUTTON = { x: 36, y: 44, right: 70 };
 const CENTER = WIDTH / 2;
@@ -70,8 +79,7 @@ export class PauseMenu {
   tapAt(point: Point, time: number): Act | null {
     // Nach dem Umblättern liegt ein anderer Knopf unter dem Finger. Ein Doppeltipp soll ihn nicht treffen.
     if (time - this.turnedAt <= DOUBLE_TAP_MS) return null;
-    const hit = this.buttons.find(({ button }) => button.contains(point.x, point.y));
-    return hit?.act ?? (() => this.switched(point));
+    return actionAt(this.buttons, point) ?? (() => this.switched(point));
   }
 
   private turn(page: Page): void {
@@ -134,8 +142,7 @@ export class PauseMenu {
   }
 
   private clear(): void {
-    // Anders als bei einem Container zerstört `removeAll(true)` hier nichts.
-    for (const child of [...this.layer.list]) child.destroy();
+    clearLayer(this.layer);
     this.buttons = [];
     this.switched = () => false;
   }

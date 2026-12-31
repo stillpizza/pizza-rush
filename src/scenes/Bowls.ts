@@ -4,7 +4,7 @@ import { INGREDIENTS, type Ingredient } from '../core/ingredients';
 import type { Round } from '../core/round';
 import { addImage, swapImage, type ImageName } from '../images';
 import { t } from '../texts';
-import { addText, TEXT, type onLayer } from './look';
+import { addText, TEXT, type Own } from './look';
 
 /** Mitte der ersten Schale, Abstand zur nächsten und oberer Rand. */
 const ROW = { x: 51, step: 97, y: 380 };
@@ -30,7 +30,7 @@ export class Bowls {
 
   constructor(
     private readonly scene: Scene,
-    own: ReturnType<typeof onLayer>,
+    own: Own,
     private readonly round: Round,
   ) {
     this.bowls = Object.fromEntries(INGREDIENTS.map((kind) => [kind, this.create(own)])) as Record<
@@ -82,7 +82,7 @@ export class Bowls {
       .setColor(empty ? TEXT.dark : TEXT.light);
   }
 
-  private create(own: ReturnType<typeof onLayer>): Bowl {
+  private create(own: Own): Bowl {
     const { scene } = this;
     const { height } = SIZE;
     const paper = addImage(scene, 'bowl', 0, -height / 2 + 1);

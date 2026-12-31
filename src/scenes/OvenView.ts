@@ -15,9 +15,9 @@ import { addImage } from '../images';
 import { PIXELS, WIDTH } from '../screen';
 import { t } from '../texts';
 import { Dial } from './Dial';
-import { onLayer, pulseAt, TEXT } from './look';
+import { onLayer, pulseAt, TEXT, type Own } from './look';
 import { Notice } from './Notice';
-import { dropPizza, sendPizza, sizeOf } from './pizza';
+import { dropPizza, sendPizza, sizeOf } from './pizzaMoves';
 import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
 import { navX } from './StationNav';
 
@@ -51,7 +51,7 @@ interface BakingView {
 export class OvenView {
   readonly layer: GameObjects.Layer;
   readonly notice: Notice;
-  private readonly own: ReturnType<typeof onLayer>;
+  private readonly own: Own;
   private readonly views = new Map<BakingPizza, BakingView>();
   private readonly fire: GameObjects.Image;
 

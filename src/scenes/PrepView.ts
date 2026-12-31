@@ -10,7 +10,7 @@ import { t, type TextKey } from '../texts';
 import { Bowls } from './Bowls';
 import { Button, onLayer, TEXT, type ButtonLook } from './look';
 import { Notice } from './Notice';
-import { PIZZA_SPOT, sendPizza } from './pizza';
+import { PIZZA_SPOT, sendPizza } from './pizzaMoves';
 import { navX } from './StationNav';
 import { DOUGH_BOX, POT, WorkSurface } from './WorkSurface';
 

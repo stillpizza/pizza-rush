@@ -3,7 +3,7 @@ import type { Point } from '../core/flight';
 import { addImage, addWideImage } from '../images';
 import { PIXELS } from '../screen';
 import type { Level } from '../settings';
-import { EMPTY_GREY, GREEN, type onLayer } from './look';
+import { EMPTY_GREY, GREEN, type Own } from './look';
 
 const TRACK = { width: 124, height: 10 };
 /** So weit neben der Bahn greift ein Finger noch zu. */
@@ -16,7 +16,7 @@ export class Slider {
 
   constructor(
     scene: Scene,
-    own: ReturnType<typeof onLayer>,
+    own: Own,
     private readonly x: number,
     private readonly y: number,
     private readonly level: Level,

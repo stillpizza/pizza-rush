@@ -8,7 +8,7 @@ import { addImage } from '../images';
 import { WIDTH } from '../screen';
 import { t } from '../texts';
 import { AirSpace } from './AirSpace';
-import { addText, Button, onLayer, TEXT, TITLE_FONT } from './look';
+import { addText, Button, onLayer, TEXT, TITLE_FONT, type Own } from './look';
 import { Notice } from './Notice';
 
 const DONE = { x: WIDTH / 2, y: 623, width: 250 };
@@ -29,7 +29,7 @@ export class CutView {
   private readonly done: Button;
   /** Meldung vom Ofen: grüne Flamme oder rotes Ausrufezeichen. */
   private readonly mark: GameObjects.Image;
-  private readonly own: ReturnType<typeof onLayer>;
+  private readonly own: Own;
   private readonly counts = new Set<GameObjects.Text>();
 
   constructor(

@@ -6,12 +6,12 @@ import { music } from '../music';
 import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
 import { catchUp, progress, startNewGame } from '../story';
 import { t } from '../texts';
-import type { SwitchTap } from './FinishView';
 import { addText, Button, loadFonts, TEXT, TITLE_FONT, type ButtonLook } from './look';
 import { Panel } from './Panel';
 import { prepareGame } from './PizzaPicture';
 import type { PlayData } from './PlayScene';
 import { SettingsPanel } from './SettingsPanel';
+import type { SwitchTap } from './Taps';
 
 /** Erlaubt der Browser den Ton doch sofort, soll der Hinweis zum Öffnen nicht erst aufblitzen. */
 const OPEN_HINT_DELAY_MS = 300;

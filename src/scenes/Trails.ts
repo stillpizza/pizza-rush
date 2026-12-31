@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
-import { LIGHT, type onLayer } from './look';
+import { LIGHT, type Own } from './look';
 
 const TRAIL_MS = 140;
 
@@ -16,7 +16,7 @@ export class Trails {
 
   constructor(
     private readonly scene: Scene,
-    own: ReturnType<typeof onLayer>,
+    own: Own,
   ) {
     this.graphics = own(scene.add.graphics().setDepth(6));
   }
