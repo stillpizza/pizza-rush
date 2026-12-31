@@ -6,5 +6,5 @@ playwright-report/
 .claude/settings.local.json
 .claude/worktrees/
 .claude/.last-green
-# Rohbilder aus dem Bildgenerator, nur die fertigen Dateien kommen ins Repo
+# Rohe Musik und Geräusche, nur die fertigen Dateien kommen ins Repo
 assets/roh/
