@@ -81,7 +81,7 @@ Nur neue Zutaten je Tag wären zu wenig. Jeder Tag bringt etwas Neues, fühlt si
 
 - Drei Pizzen backen gleichzeitig und durchlaufen fünf Stufen: roh, zart, klassisch, kross, verbrannt.
 - Man sieht der Pizza an, wie sie bäckt: Teig und Belag werden dunkler, der geriebene Käse schmilzt und läuft über die Zutaten, Mozzarella zerläuft dort, wo seine Scheiben liegen. Je mehr Käse darauf ist, desto mehr bedeckt er.
-- Ein Tacho an jeder Pizza zeigt, wie weit sie ist, und in Grün die gewünschte Stufe. Ist sie erreicht, leuchtet die Pizza grün.
+- Ein Tacho an jeder Pizza zeigt, wie weit sie ist, und in Grün die gewünschte Stufe. Ist sie erreicht, leuchtet die Pizza grün. Der letzte Abschnitt ist rot-schwarz gestreift: Dort ist die Pizza verbrannt.
 - Backt sie zu lange, gibt der Ofen Alarm, spätestens 3 Sekunden vor dem Verbrennen: Sie leuchtet rot und raucht, die Glocke läutet doppelt, und der Ofen-Knopf wird auf den anderen Stationen rot. Bis sie verbrennt, lässt sie sich noch mit Abzug verkaufen, eine krosse sogar ohne.
 - Ein Tipp holt sie heraus. Eine rohe bleibt liegen, eine verbrannte kommt weg, und ihre Bestellung ist wieder offen.
 

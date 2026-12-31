@@ -346,6 +346,7 @@ export class PlayScene extends Scene {
         .join(' '),
       lit: slots('go'),
       late: slots('late'),
+      dials: this.oven.dials,
       note: this.oven.notice.text,
       board: board.pizzas
         .map(({ ticket, stage, cuts, garnishes }) =>
