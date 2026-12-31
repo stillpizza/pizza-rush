@@ -18,7 +18,7 @@ Der Ofen SHALL eine eigene Station sein und Platz für drei Pizzen haben, und je
 - **THEN** steht auf dem Knopf „Ofen ist voll“, und sie bleibt mit ihren Zutaten auf der Arbeitsfläche und kann weiter belegt werden
 
 ### Requirement: Pizza in den Ofen bringen
-Beim Zubereiten SHALL die belegte Pizza in den ersten freien Platz im Ofen kommen, wenn der Spieler „In den Ofen“ antippt, die Pizza innerhalb von 0,4 Sekunden zweimal antippt oder die Leertaste drückt. Der Spieler bleibt dabei an der Station. Nur beim ersten Mal an einem Arbeitstag SHALL vorher ein Hinweis kommen, wenn bestellte Portionen fehlen (siehe `hinweise`).
+Beim Zubereiten SHALL die belegte Pizza in den ersten freien Platz im Ofen kommen, wenn der Spieler „In den Ofen“ antippt, die Pizza innerhalb von 0,4 Sekunden zweimal antippt oder die Leertaste drückt. Der Spieler bleibt dabei an der Station. Nur beim ersten Mal SHALL vorher ein Hinweis kommen, wenn bestellte Portionen fehlen (siehe `hinweise`).
 
 #### Scenario: Knopf
 - **WHEN** eine Bestellung an der Reihe ist, auf der Pizza 3 Zutaten liegen und der Spieler „In den Ofen“ antippt

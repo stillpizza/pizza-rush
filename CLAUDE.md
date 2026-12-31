@@ -1,6 +1,6 @@
 # Pizza Rush
 
-Browser-Spiel (Phaser 4, TypeScript, Vite). Spielidee: `docs/spielidee.md`. Gültiges Verhalten: `openspec/specs/`. Optik und Ton: `docs/stil.md`, sobald vorhanden.
+Browser-Spiel (Phaser 4, TypeScript, Vite). Spielidee: `docs/spielidee.md`. Gültiges Verhalten: `openspec/specs/`. Optik und Ton: `docs/stil.md`.
 
 ## Arbeitsweise
 
