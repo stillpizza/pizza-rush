@@ -107,6 +107,8 @@ export class Progress {
   private readonly hints = new Set<Hint>();
   /** Das wievielte Spiel es auf diesem Gerät ist. So überschreibt ein altes nie ein neueres. */
   private game = 0;
+  /** Wie oft die Hinweise in diesem Spiel zurückgesetzt sind. So bringt ein alter Tab keine zurück. */
+  private resets = 0;
   /** Der Tag, an dem der Food Truck steht. */
   current: Day = DAYS[0];
 
@@ -119,8 +121,8 @@ export class Progress {
       if (typeof count !== 'number' || !Number.isInteger(count)) continue;
       if (count >= 1 && count <= MAX_STARS) this.best.set(day.id, count);
     }
-    const game = data.game as number;
-    if (Number.isSafeInteger(game) && game > 0) this.game = game;
+    this.game = asCount(data.game);
+    this.resets = asCount(data.resets);
     for (const hint of HINTS) {
       if (Array.isArray(data.hints) && data.hints.includes(hint)) this.hints.add(hint);
     }
@@ -144,6 +146,12 @@ export class Progress {
 
   see(hint: Hint): void {
     this.hints.add(hint);
+  }
+
+  /** Danach kommen alle Hinweise noch einmal. */
+  resetHints(): void {
+    this.hints.clear();
+    this.resets++;
   }
 
   /** Beginnt ein neues Spiel, in dem alles wie beim ersten Mal ist. */
@@ -191,8 +199,12 @@ export class Progress {
       this.game = other.game;
       this.current = other.current;
     }
+    if (newer || other.resets > this.resets) {
+      this.hints.clear();
+      this.resets = other.resets;
+    }
     for (const day of DAYS) this.record(day, other.starsOf(day));
-    for (const hint of other.seen) this.see(hint);
+    if (other.resets === this.resets) for (const hint of other.seen) this.see(hint);
     return !newer;
   }
 
@@ -202,6 +214,7 @@ export class Progress {
       current: this.current.id,
       hints: [...this.hints],
       game: this.game,
+      resets: this.resets,
     });
   }
 }
@@ -213,6 +226,10 @@ function parse(saved: string | null): Record<string, unknown> {
     return {};
   }
 }
+
+/** Eine Anzahl, unlesbar ist 0. */
+const asCount = (value: unknown): number =>
+  Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : 0;
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};

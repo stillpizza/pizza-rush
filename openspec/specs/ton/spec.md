@@ -50,10 +50,10 @@ Jeder gelungene Handgriff SHALL sofort ein eigenes Geräusch auslösen.
 - **THEN** klingt jedes anders, und es ist nur zu hören, solange etwas auf der Pizza landet
 
 ### Requirement: Geräusche abschalten
-Der Startbildschirm, das Pause-Menü und das Endbild SHALL einen Schalter für die Geräusche zeigen. Anfangs sind sie an.
+Die Einstellungen, das Pause-Menü und das Endbild SHALL einen Schalter für die Geräusche zeigen. Anfangs sind sie an.
 
 #### Scenario: Ausschalten
-- **WHEN** der Spieler auf dem Startbildschirm die Geräusche ausschaltet und ein Spiel beginnt
+- **WHEN** der Spieler in den Einstellungen die Geräusche ausschaltet und ein Spiel beginnt
 - **THEN** ist kein Geräusch zu hören
 
 #### Scenario: Schlussklang abschalten
@@ -61,7 +61,7 @@ Der Startbildschirm, das Pause-Menü und das Endbild SHALL einen Schalter für d
 - **THEN** verstummt er sofort
 
 #### Scenario: Schalter startet kein Spiel
-- **WHEN** der Spieler auf dem Startbildschirm oder dem Endbild den Schalter antippt
+- **WHEN** der Spieler in den Einstellungen oder auf dem Endbild den Schalter antippt
 - **THEN** ändert sich nur der Schalter, und es beginnt kein Spiel
 
 #### Scenario: Wahl bleibt gespeichert
@@ -120,14 +120,14 @@ Auf dem Startbildschirm, auf der Karte und während eines Spiels SHALL Musik lau
 - **THEN** läuft auf der Karte die Musik vom Anfang des Stücks
 
 ### Requirement: Musik abschalten
-Der Startbildschirm, das Pause-Menü und das Endbild SHALL einen Schalter für die Musik zeigen, unabhängig von dem für die Geräusche. Anfangs ist sie an.
+Die Einstellungen, das Pause-Menü und das Endbild SHALL einen Schalter für die Musik zeigen, unabhängig von dem für die Geräusche. Anfangs ist sie an.
 
 #### Scenario: Auf dem Startbildschirm ausschalten
-- **WHEN** auf dem Startbildschirm Musik läuft und der Spieler sie ausschaltet
+- **WHEN** auf dem Startbildschirm Musik läuft und der Spieler sie in den Einstellungen ausschaltet
 - **THEN** ist sie nach höchstens einer Sekunde verstummt
 
 #### Scenario: Auf dem Startbildschirm einschalten
-- **WHEN** die Musik aus ist und der Spieler sie auf dem Startbildschirm einschaltet
+- **WHEN** die Musik aus ist und der Spieler sie in den Einstellungen einschaltet
 - **THEN** läuft sie dort sofort vom Anfang des Stücks
 
 #### Scenario: Nur die Musik aus
@@ -139,7 +139,7 @@ Der Startbildschirm, das Pause-Menü und das Endbild SHALL einen Schalter für d
 - **THEN** ist Musik zu hören, aber kein Geräusch
 
 #### Scenario: Musikschalter startet kein Spiel
-- **WHEN** der Spieler auf dem Startbildschirm oder dem Endbild den Schalter für die Musik antippt
+- **WHEN** der Spieler in den Einstellungen oder auf dem Endbild den Schalter für die Musik antippt
 - **THEN** ändert sich nur dieser Schalter, und es beginnt kein Spiel
 
 #### Scenario: Wahl für die Musik bleibt gespeichert

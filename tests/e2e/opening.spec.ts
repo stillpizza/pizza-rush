@@ -26,10 +26,10 @@ test('die erste Berührung öffnet mit Musik, danach startet ein Knopf das Spiel
   await page.goto('./');
   await page.waitForTimeout(1500);
 
-  // Auch dort, wo gleich der Musikschalter erscheint, öffnet die Berührung nur.
+  // Auch dort, wo gleich „Einstellungen“ erscheint, öffnet die Berührung nur.
   await tap(291, 613);
   await expectState(page, 'scene', 'start');
-  await expectState(page, 'music', 'on');
+  await expectState(page, 'modes', 'new endless');
   await expectState(page, 'audio', 'running');
   await expect.poll(() => readTracks(page)).toHaveLength(1);
   expect((await readTracks(page))[0]).toMatchObject({ offset: 0.5, loop: true });

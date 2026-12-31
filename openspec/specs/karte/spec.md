@@ -83,7 +83,7 @@ Das beste Ergebnis jedes Tages SHALL auf dem Gerät gespeichert sein, bis der Sp
 
 #### Scenario: Neues Spiel
 - **WHEN** der Spieler mit fünf Sternen ein neues Spiel startet und die Seite neu lädt
-- **THEN** zeigt der Startbildschirm kein „Story fortsetzen“, und die Schalter für Geräusche und Musik stehen wie vorher
+- **THEN** zeigt der Startbildschirm kein „Story fortsetzen“, und in den Einstellungen steht alles wie vorher
 
 #### Scenario: Hinweise wieder da
 - **WHEN** der Spieler alle Hinweise gesehen hat, ein neues Spiel startet und am Tag 1.1 eine ungeschnittene Pizza einpacken will

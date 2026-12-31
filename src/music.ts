@@ -1,11 +1,12 @@
 import { loadBuffer } from './audioOutput';
-import { readSwitch, saveSwitch } from './settings';
+import { Level } from './settings';
 import url from './sounds/music.mp3?url';
 
-const STORAGE_KEY = 'music';
-/** Vom PO gewählt: Glocke und Handgriffe bleiben gut hörbar. */
+/** Bei voll aufgedrehtem Regler. Vom PO gewählt: Glocke und Handgriffe bleiben gut hörbar. */
 const VOLUME = 0.26;
 const FADE_SECONDS = 0.6;
+/** So weich folgt die Lautstärke dem Regler, damit es beim Ziehen nicht knackt. */
+const SLIDE_SECONDS = 0.02;
 /** Vor und hinter der Schleife liegt Reserve, weil MP3 am Anfang eine kurze Pause einfügt. */
 const LOOP_START = 0.5;
 /** 36 Takte bei 125 Schlägen pro Minute, auf die Naht genau ausgemessen. */
@@ -13,16 +14,20 @@ const LOOP_SECONDS = 3048180 / 44100;
 
 /** Hintergrundmusik. Sie läuft über dieselbe Tonausgabe wie die Geräusche, aber mit eigenem Regler. */
 class Music {
-  enabled = readSwitch(STORAGE_KEY);
+  readonly level = new Level('music');
   private context: AudioContext | null = null;
   private buffer: AudioBuffer | null = null;
   private loading = false;
   /** Ob zum aktuellen Bild Musik gehört. Zu hören ist sie nur, wenn sie auch eingeschaltet ist. */
   private wanted = false;
-  /** `from` ist die Stelle im Stück, an der es zur Zeit `since` eingesetzt hat, in Sekunden. */
+  /**
+   * `from` ist die Stelle im Stück, an der es zur Zeit `since` eingesetzt hat, in Sekunden.
+   * `loudness` steht hier, weil Firefox am Regler selbst nur den ersten Wert verrät.
+   */
   private playing: {
     source: AudioBufferSourceNode;
     volume: GainNode;
+    loudness: number;
     from: number;
     since: number;
   } | null = null;
@@ -53,8 +58,35 @@ class Music {
   }
 
   toggle(): void {
-    this.enabled = !this.enabled;
-    saveSwitch(STORAGE_KEY, this.enabled);
+    this.level.toggle();
+    this.follow();
+  }
+
+  /** Beim Ziehen bis ganz nach links läuft sie unhörbar weiter, bis der Finger loslässt. */
+  slide(position: number): void {
+    this.level.slide(position);
+    const { context, playing } = this;
+    if (context && playing) {
+      playing.loudness = this.loudness;
+      playing.volume.gain.setTargetAtTime(this.loudness, context.currentTime, SLIDE_SECONDS);
+    } else this.follow();
+  }
+
+  settle(): void {
+    this.level.settle();
+    this.follow();
+  }
+
+  get enabled(): boolean {
+    return this.level.enabled;
+  }
+
+  private get loudness(): number {
+    return VOLUME * this.level.gain;
+  }
+
+  /** Läuft oder verstummt, je nachdem, ob sie jetzt an ist. */
+  private follow(): void {
     this.report();
     if (this.enabled) {
       this.begin();
@@ -64,9 +96,10 @@ class Music {
 
   private fadeOut(): void {
     if (!this.context || !this.playing) return;
-    const { source, volume } = this.playing;
+    const { source, volume, loudness } = this.playing;
     const now = this.context.currentTime;
-    volume.gain.setValueAtTime(VOLUME, now);
+    volume.gain.cancelScheduledValues(now);
+    volume.gain.setValueAtTime(loudness, now);
     volume.gain.linearRampToValueAtTime(0, now + FADE_SECONDS);
     source.stop(now + FADE_SECONDS);
     this.playing = null;
@@ -81,10 +114,11 @@ class Music {
     source.loop = true;
     source.loopStart = LOOP_START;
     source.loopEnd = LOOP_START + LOOP_SECONDS;
-    volume.gain.value = VOLUME;
+    const { loudness } = this;
+    volume.gain.value = loudness;
     source.connect(volume).connect(context.destination);
     source.start(0, LOOP_START + from);
-    this.playing = { source, volume, from, since: context.currentTime };
+    this.playing = { source, volume, loudness, from, since: context.currentTime };
   }
 
   /** Lädt nur, wenn Musik gewünscht ist, und versucht es nach einem Fehler beim nächsten Spiel neu. */

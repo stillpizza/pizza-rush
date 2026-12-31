@@ -372,8 +372,9 @@ test('fehlt nur ein Teil, ist die Pizza sofort eingepackt', async ({ page }) => 
   await expectState(page, 'help', '');
 });
 
-test('im endlosen Spiel gibt es keine Hinweise', async ({ page }) => {
-  await start(page, { order: BASIL, mold: true });
+test('sind die Tutorials im endlosen Spiel aus, kommt kein Hinweis', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tutorials-endless', 'off'));
+  await start(page, { order: BASIL, mold: true, seen: [] });
   await accept(page);
   await goTo(page, 'prep');
   await makeDough(page);
@@ -412,7 +413,6 @@ test('ein neues Spiel fragt nach und bringt Hinweise und Karte wie beim ersten M
   await tap(page, [104, 613]);
   await page.keyboard.press('Space');
   await expectState(page, 'modes', 'question');
-  await expectState(page, 'sound', 'on');
   await page.screenshot({ path: info.outputPath('rueckfrage.png') });
   await tap(page, [196, 428]);
   await expectState(page, 'modes', 'continue new endless');

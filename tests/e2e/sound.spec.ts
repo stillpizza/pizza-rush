@@ -12,7 +12,11 @@ import {
   RESUME,
   pack,
   readState,
+  saveStory,
   scatter,
+  SETTING,
+  SETTINGS,
+  SETTLE_MS,
   SIX_PIECES_WITH_BASIL,
   skip,
   start,
@@ -41,8 +45,21 @@ async function tap(page: Page, x: number, y: number, hasTouch: boolean): Promise
   else await page.mouse.click(...point);
 }
 
-const tapSwitch = (page: Page, hasTouch: boolean) => tap(page, 103, 613, hasTouch);
-const tapMusicSwitch = (page: Page, hasTouch: boolean) => tap(page, 291, 613, hasTouch);
+/** Öffnet die Einstellungen, schaltet um und schließt sie wieder. */
+async function tapSwitch(
+  page: Page,
+  hasTouch: boolean,
+  name: 'sound' | 'music' = 'sound',
+): Promise<void> {
+  await tap(page, ...SETTINGS, hasTouch);
+  await expectState(page, 'modes', 'settings');
+  const [x, y] = SETTING[name];
+  await tap(page, x, y, hasTouch);
+  await tap(page, ...SETTING.done, hasTouch);
+  await expectState(page, 'modes', /endless$/);
+  await page.waitForTimeout(SETTLE_MS);
+}
+const tapMusicSwitch = (page: Page, hasTouch: boolean) => tapSwitch(page, hasTouch, 'music');
 
 /** Legt an der Arbeitsfläche einen Teigballen per Doppeltipp ab. */
 async function placeDough(page: Page, hasTouch: boolean): Promise<void> {
@@ -57,14 +74,12 @@ test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async (
   hasTouch,
 }, info) => {
   await openGame(page);
-  await expectState(page, 'sound', 'on');
   await tapSwitch(page, hasTouch);
   await expectState(page, 'sound', 'off');
   await expectState(page, 'scene', 'start');
   await page.screenshot({ path: info.outputPath('aus.png') });
 
   await openGame(page, () => page.reload());
-  await expectState(page, 'sound', 'off');
   await tap(page, ...MODE.endless, hasTouch);
   await expectState(page, 'scene', 'play');
   await placeDough(page, hasTouch);
@@ -80,6 +95,7 @@ test('der Schalter startet kein Spiel, und die Wahl bleibt gespeichert', async (
 });
 
 test('ein langer Wisch ist zu hören, ein kurzer nicht', async ({ page, hasTouch }) => {
+  await saveStory(page, {});
   await openGame(page);
   await tap(page, ...MODE.endless, hasTouch);
   await expectState(page, 'scene', 'play');
@@ -219,7 +235,6 @@ test('Ausschalten lässt auch laufende Klänge sofort verstummen', async ({ page
     page.evaluate(() =>
       (window as unknown as { outputs: GainNode[] }).outputs.map(({ gain }) => gain.value),
     );
-  await expectState(page, 'sound', 'on');
   expect(await volumes()).toEqual([1]);
   await tapSwitch(page, hasTouch);
   await expectState(page, 'sound', 'off');
@@ -251,7 +266,6 @@ test('Ton läuft nach der ersten Berührung und schweigt, wenn das Spiel verdeck
 test('Musik und Geräusche lassen sich getrennt ausschalten', async ({ page, hasTouch }, info) => {
   await recordTracks(page);
   await openGame(page);
-  await expectState(page, 'music', 'on');
   await tapMusicSwitch(page, hasTouch);
   await expectState(page, 'music', 'off');
   await expectState(page, 'sound', 'on');
@@ -260,7 +274,6 @@ test('Musik und Geräusche lassen sich getrennt ausschalten', async ({ page, has
 
   // Nur die Musik aus: Handgriffe klingen, auch nach dem Neuladen bleibt die Musik still.
   await openGame(page, () => page.reload());
-  await expectState(page, 'music', 'off');
   await tap(page, ...MODE.endless, hasTouch);
   await expectState(page, 'scene', 'play');
   await expectState(page, 'track', 'silent');
@@ -359,7 +372,7 @@ test('hängt die Tonausgabe mitten im Spiel, bringt eine Berührung sie zurück'
   }).toPass({ intervals: [600], timeout: 15_000 });
 });
 
-test('der Musikschalter wirkt schon auf dem Startbildschirm', async ({ page, hasTouch }) => {
+test('der Musikschalter wirkt schon in den Einstellungen', async ({ page, hasTouch }) => {
   await recordTracks(page);
   await openGame(page);
   await expectState(page, 'track', 'playing');

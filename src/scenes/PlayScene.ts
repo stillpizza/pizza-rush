@@ -3,7 +3,7 @@ import type { OnCue } from '../core/cues';
 import { profitOf, starsFor } from '../core/day';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { positionOf, type Point } from '../core/flight';
-import { forgottenOn, hintInSight, missingOn, surplusOf, type Hint } from '../core/hints';
+import { forgottenOn, HINTS, hintInSight, missingOn, surplusOf, type Hint } from '../core/hints';
 import { INGREDIENTS } from '../core/ingredients';
 import type { Order } from '../core/order';
 import { signalOf, stageOf, type Signal } from '../core/oven';
@@ -15,6 +15,7 @@ import { paintAhead } from '../images';
 import { music } from '../music';
 import { toField, useSharpCamera } from '../screen';
 import { speaker } from '../sound';
+import { tutorials } from '../settings';
 import { markSeen, progress, recordDay } from '../story';
 import { CounterView } from './CounterView';
 import { CutView } from './CutView';
@@ -54,6 +55,8 @@ interface StationView {
   tapAt(point: Point, time: number): (() => void) | null;
   update(ms: number): void;
 }
+
+const EVERY_HINT: ReadonlySet<Hint> = new Set(HINTS);
 
 export class PlayScene extends Scene {
   private day: Day | null = null;
@@ -100,13 +103,13 @@ export class PlayScene extends Scene {
     this.prep = new PrepView(this, this.round, {
       cut: () => this.startCutting(),
       bake: () => {
-        const hint = day && missingOn(this.round, progress.seen);
+        const hint = missingOn(this.round, this.seen);
         if (hint) this.explain(hint, this.round.current!.customer.order);
         return hint !== null;
       },
       topping: (kind) => {
         const { round } = this;
-        const hint = day && surplusOf(kind, round, progress.seen);
+        const hint = surplusOf(kind, round, this.seen);
         if (hint) this.explain(hint, round.current!.customer.order, [...round.toppings, kind]);
         return hint !== null;
       },
@@ -118,7 +121,7 @@ export class PlayScene extends Scene {
       this.round,
       (tap) => this.switchTo('counter', tap),
       (pizza) => {
-        const hint = day && forgottenOn(pizza, progress.seen);
+        const hint = forgottenOn(pizza, this.seen);
         if (hint) this.explain(hint, pizza.ticket.customer.order);
         return hint !== null;
       },
@@ -169,7 +172,12 @@ export class PlayScene extends Scene {
 
   private get hintInSight(): Hint | null {
     const { day, round } = this;
-    return day && !round.over ? hintInSight(round, day, progress.seen) : null;
+    return round.over ? null : hintInSight(round, day ?? ENDLESS, this.seen);
+  }
+
+  /** Was nicht mehr erklärt wird. Sind die Tutorials für diesen Modus aus, ist es alles. */
+  private get seen(): ReadonlySet<Hint> {
+    return tutorials[this.day ? 'story' : 'endless'].enabled ? progress.seen : EVERY_HINT;
   }
 
   private end(): void {

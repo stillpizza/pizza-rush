@@ -1,7 +1,7 @@
 import { loadBuffer } from './audioOutput';
 import { CUES, type CueDetail } from './core/cues';
 import { INGREDIENTS } from './core/ingredients';
-import { readSwitch, saveSwitch } from './settings';
+import { Level } from './settings';
 
 /**
  * Dazu ein Wisch ohne Treffer und die Extras, solange sie auf die Pizza fallen: Blätter und Hobel, Öl und
@@ -10,7 +10,6 @@ import { readSwitch, saveSwitch } from './settings';
 export const SOUNDS = [...CUES, 'whoosh', 'garnish', 'oil', 'shake', 'glass'] as const;
 export type Sound = (typeof SOUNDS)[number];
 
-const STORAGE_KEY = 'sound';
 /** Der Schlussklang folgt auf das, was das Spiel beendet hat. */
 const OVER_DELAY = 0.5;
 /** Mehrere Zutaten eines Zugs erklingen nacheinander. */
@@ -42,7 +41,7 @@ const files = import.meta.glob<string>('./sounds/*.wav', {
 
 /** Spielt Geräusche ab. Fehlt dem Browser der Ton, läuft das Spiel stumm weiter. */
 class Speaker {
-  enabled = readSwitch(STORAGE_KEY);
+  readonly level = new Level('sound');
   private context: AudioContext | null = null;
   /** Alle Geräusche laufen hier durch, damit auch schon laufende Klänge sofort verstummen. */
   private output: GainNode | null = null;
@@ -54,7 +53,7 @@ class Speaker {
     const first = !this.context;
     this.context = context;
     this.output = context.createGain();
-    this.output.gain.value = this.enabled ? 1 : 0;
+    this.output.gain.value = this.level.gain;
     this.output.connect(context.destination);
     if (first) void this.load(context.sampleRate);
   }
@@ -87,10 +86,28 @@ class Speaker {
     } else ring(at, rate, missed ? MISSED_VOLUME : 1);
   }
 
+  get enabled(): boolean {
+    return this.level.enabled;
+  }
+
   toggle(): void {
-    this.enabled = !this.enabled;
-    if (this.output) this.output.gain.value = this.enabled ? 1 : 0;
-    saveSwitch(STORAGE_KEY, this.enabled);
+    this.level.toggle();
+    this.apply();
+  }
+
+  slide(position: number): void {
+    this.level.slide(position);
+    this.apply();
+  }
+
+  /** Der Regler ist losgelassen. Eine Probe zeigt, wie laut es jetzt ist. */
+  settle(): void {
+    this.level.settle();
+    this.play('ready');
+  }
+
+  private apply(): void {
+    if (this.output) this.output.gain.value = this.level.gain;
   }
 
   private async load(sampleRate: number): Promise<void> {

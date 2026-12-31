@@ -102,7 +102,7 @@ export class PauseMenu {
         width: 146,
         gap: 10,
         size: 17,
-        layer,
+        own,
       });
       this.add('light', 'pause.restart', HALF.left, 354, HALF.width, () => this.turn('restart'));
       this.add('light', 'pause.quit', HALF.right, 354, HALF.width, () => this.turn('quit'));

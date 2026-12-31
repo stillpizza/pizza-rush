@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { SETTING, SETTLE_MS } from './game';
 import { openGame } from './open';
 
 // Auflösung eines echten iPhones
@@ -13,14 +14,22 @@ test('das Bild nutzt die volle Auflösung, und Berührungen treffen', async ({ p
 
   const click = (x: number, y: number) =>
     page.mouse.click(box.x + (x / 393) * box.width, box.y + (y / 659) * box.height);
-  // Knapp innerhalb der Ecken des Musikschalters, dann knapp darunter und auf „Endloses Spiel“.
   const html = page.locator('html');
-  await click(208, 590);
+  // Knapp unter „Einstellungen“, dann knapp innerhalb der Ecke.
+  await click(371, 642);
+  await expect(html).toHaveAttribute('data-modes', 'new endless');
+  await click(19, 590);
+  await expect(html).toHaveAttribute('data-modes', 'settings');
+  // Knapp innerhalb der Ecken des Musikschalters, dann knapp darunter.
+  await click(47, 222);
   await expect(html).toHaveAttribute('data-music', 'off');
-  await click(371, 636);
+  await click(189, 270);
   await expect(html).toHaveAttribute('data-music', 'on');
-  await click(291, 649);
+  await click(189, 275);
   await expect(html).toHaveAttribute('data-music', 'on');
+  await click(...SETTING.done);
+  await expect(html).toHaveAttribute('data-modes', 'new endless');
+  await page.waitForTimeout(SETTLE_MS);
   await expect(html).toHaveAttribute('data-scene', 'start');
   await click(291, 575);
   await expect(html).toHaveAttribute('data-scene', 'play');

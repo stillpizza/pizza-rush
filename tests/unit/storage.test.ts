@@ -54,3 +54,14 @@ test('ein neues Spiel gilt auch ohne Speicher', async () => {
   recordDay(MONDAY, 1);
   expect(progress.total).toBe(1);
 });
+
+test('zurückgesetzte Hinweise bringt ein anderer Tab nicht wieder', async () => {
+  const [first, second] = [await openTab(), await openTab()];
+  first.markSeen('cutting');
+  second.markSeen('mold');
+  first.resetTutorials();
+  second.recordDay(second.MONDAY, 2);
+  const { progress } = await openTab();
+  expect([...progress.seen]).toEqual([]);
+  expect(progress.total).toBe(2);
+});

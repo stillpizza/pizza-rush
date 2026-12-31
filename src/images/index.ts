@@ -55,6 +55,7 @@ export type ImageName =
   | 'plate'
   | 'pot'
   | 'seam'
+  | `slider-knob${'' | '-off'}`
   | 'smoke'
   | 'splash'
   | 'stand'
@@ -123,14 +124,16 @@ export function swapImage(image: GameObjects.Image, name: PaintedName): GameObje
   return image.setTexture(name);
 }
 
-/** Ein Bild, das in der Breite wächst. Die Ecken behalten ihre Form. */
+/** Ein Bild, das in der Breite wächst, auf Wunsch auch in der Höhe. Die Ecken behalten ihre Form. */
 export function addWideImage(
   scene: Scene,
   name: ImageName,
   { x, y, width, height, corner }: Record<'x' | 'y' | 'width' | 'height' | 'corner', number>,
+  tall = false,
 ): GameObjects.NineSlice {
   const edge = corner * PIXELS;
+  const row = tall ? edge : undefined;
   return scene.add
-    .nineslice(x, y, name, undefined, width * PIXELS, height * PIXELS, edge, edge)
+    .nineslice(x, y, name, undefined, width * PIXELS, height * PIXELS, edge, edge, row, row)
     .setScale(1 / PIXELS);
 }

@@ -1,7 +1,6 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
 import { audioOutput } from '../audioOutput';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
-import type { Point } from '../core/flight';
 import { addImage, loadImages } from '../images';
 import { music } from '../music';
 import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
@@ -12,7 +11,7 @@ import { addText, Button, loadFonts, TEXT, TITLE_FONT, type ButtonLook } from '.
 import { Panel } from './Panel';
 import { prepareGame } from './PizzaPicture';
 import type { PlayData } from './PlayScene';
-import { createSoundSwitches } from './soundSwitches';
+import { SettingsPanel } from './SettingsPanel';
 
 /** Erlaubt der Browser den Ton doch sofort, soll der Hinweis zum Öffnen nicht erst aufblitzen. */
 const OPEN_HINT_DELAY_MS = 300;
@@ -41,8 +40,7 @@ const WITH_PROGRESS: readonly ModeButton[] = [
 ];
 /** Die Rückfrage vor einem neuen Spiel. */
 const QUESTION = { dim: 0.72, text: 284, size: 18, yes: 358, no: 428 };
-/** Mit ihrem Rand so breit wie die Knöpfe darüber. */
-const SWITCHES = { y: 613, width: 168, gap: 18, size: 18 };
+const SETTINGS = { y: 613, width: 362 };
 
 /** Browser geben den Ton erst nach einer Berührung frei. Damit Musik zu hören ist, öffnet die erste nur. */
 export class StartScene extends Scene {
@@ -50,7 +48,10 @@ export class StartScene extends Scene {
   private opened = false;
   private modes: { mode: Mode; button: Button }[] = [];
   private question: Panel<() => void> | null = null;
-  private switched: (point: Point) => boolean = () => false;
+  private settings: SettingsPanel | null = null;
+  private settingsButton!: Button;
+  /** Vorher zählt kein Tipp, damit ein Doppeltipp nicht trifft, was danach unter dem Finger liegt. */
+  private readyAt = 0;
 
   constructor() {
     super('start');
@@ -65,11 +66,11 @@ export class StartScene extends Scene {
 
   create(): void {
     // Aus dem Spiel und von der Karte geht es auch hierher zurück. Ein Doppeltipp beginnt kein neues.
-    const readyAt = this.opened ? performance.now() + DOUBLE_TAP_MS : 0;
+    this.readyAt = this.opened ? performance.now() + DOUBLE_TAP_MS : 0;
     this.opened = false;
     this.modes = [];
     this.question = null;
-    this.switched = () => false;
+    this.settings = null;
     useSharpCamera(this.cameras.main);
     addImage(this, 'start', WIDTH / 2, HEIGHT / 2);
     // Leuchtschrift: innen hell, der Rand in der Farbe der Röhre.
@@ -86,22 +87,40 @@ export class StartScene extends Scene {
     window.addEventListener(
       'pointerdown',
       (event) => {
-        if (event.timeStamp < readyAt) return;
+        if (event.timeStamp < this.readyAt) return;
         if (!this.opened) return this.open();
         const point = toField(this.scale, event);
         if (this.question) return this.question.tapAt(point)?.();
-        if (this.switched(point)) return;
+        if (this.settings) return this.settings.press(event.pointerId, point);
+        if (this.settingsButton.contains(point.x, point.y)) return this.openSettings();
         const hit = this.modes.find(({ button }) => button.contains(point.x, point.y));
         if (hit) this.choose(hit.mode, { point, time: event.timeStamp });
       },
       { signal },
     );
+    // Am Fenster statt am Canvas: So folgt ein Regler dem Finger auch neben dem Spielfeld.
+    const release = ({ pointerId }: PointerEvent) => this.settings?.release(pointerId);
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        // Das Loslassen kann verloren gehen, etwa bei einem Fensterwechsel oder Anruf.
+        if (event.buttons === 0) release(event);
+        else this.settings?.move(event.pointerId, toField(this.scale, event));
+      },
+      { signal },
+    );
+    window.addEventListener('pointerup', release, { signal });
+    window.addEventListener('pointercancel', release, { signal });
     window.addEventListener(
       'keydown',
       (event) => {
         if (event.repeat) return;
         if (this.question) {
           if (event.code === 'Escape') this.closeQuestion();
+          return;
+        }
+        if (this.settings) {
+          if (event.code === 'Escape') this.closeSettings();
           return;
         }
         if (event.code !== 'Space') return;
@@ -137,7 +156,8 @@ export class StartScene extends Scene {
     // Auch was inzwischen in einem anderen Tab geschafft ist, geht nicht ohne Rückfrage verloren.
     catchUp();
     if (progress.total > 0) this.ask();
-    else this.startNew();
+    // Ohne Stern gibt es nichts zu vergessen. Im endlosen Spiel gelesene Hinweise bleiben gelesen.
+    else this.scene.start('map');
   }
 
   private startNew(): void {
@@ -161,6 +181,18 @@ export class StartScene extends Scene {
     this.showModes();
   }
 
+  private openSettings(): void {
+    this.settings = new SettingsPanel(this, () => this.closeSettings());
+    this.report();
+  }
+
+  private closeSettings(): void {
+    this.settings?.destroy();
+    this.settings = null;
+    this.readyAt = performance.now() + DOUBLE_TAP_MS;
+    this.report();
+  }
+
   private showModes(): void {
     for (const { button } of this.modes) button.root.destroy();
     this.modes = (progress.total > 0 ? WITH_PROGRESS : FIRST_TIME).map(
@@ -173,11 +205,11 @@ export class StartScene extends Scene {
     this.report();
   }
 
-  /** Für Browser-Tests: welche Knöpfe da sind und ob gerade nachgefragt wird. */
+  /** Für Browser-Tests: welche Knöpfe da sind und ob eine Tafel davor liegt. */
   private report(): void {
-    document.documentElement.dataset.modes = this.question
-      ? 'question'
-      : this.modes.map(({ mode }) => mode).join(' ');
+    const modes = this.modes.map(({ mode }) => mode).join(' ');
+    const front = this.question ? 'question' : this.settings && 'settings';
+    document.documentElement.dataset.modes = front ?? modes;
   }
 
   private open(): void {
@@ -185,7 +217,8 @@ export class StartScene extends Scene {
     this.tweens.killTweensOf(this.hint);
     this.hint.setVisible(false);
     this.showModes();
-    this.switched = createSoundSwitches(this, WIDTH / 2, SWITCHES.y, SWITCHES);
+    this.settingsButton = new Button(this, WIDTH / 2, SETTINGS.y, SETTINGS.width);
+    this.settingsButton.show('light', t('settings.title'));
     document.documentElement.dataset.scene = 'start';
   }
 }
