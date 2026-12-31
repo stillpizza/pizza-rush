@@ -65,7 +65,7 @@ export function createFirstOrder(random: () => number, plan: Plan): Order {
 /** So viele Schalen stehen beim Belegen bereit. */
 export const CHOICES = 4;
 
-/** So viele Extras stehen an der Station Fertig bereit. */
+/** So viele Extras stehen an der Station Anrichten bereit. */
 export const EXTRAS = 3;
 
 /** Alles Bestellte und dazu Falsches, bis die Plätze belegt sind oder es nichts mehr gibt, gemischt. */

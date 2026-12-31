@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Beschreibt, wie die Pizza beim Belegen, im Ofen und an der Station Fertig aussieht und was man ihr dabei ansieht.
+Beschreibt, wie die Pizza beim Belegen, im Ofen und an der Station Anrichten aussieht und was man ihr dabei ansieht.
 
 ## Requirements
 
@@ -45,7 +45,7 @@ Käse SHALL nur zu sehen sein, wenn welcher aufgelegt wurde. Je mehr Portionen, 
 
 #### Scenario: Ohne Käse
 - **WHEN** auf der Pizza Tomaten, Pilze und Speck liegen, aber kein Käse
-- **THEN** ist beim Zubereiten, in jeder Backstufe im Ofen und an der Station Fertig kein Käse zu sehen
+- **THEN** ist beim Zubereiten, in jeder Backstufe im Ofen und an der Station Anrichten kein Käse zu sehen
 
 #### Scenario: Ein Käse
 - **WHEN** neben drei anderen Portionen 1 Käse auf der gebackenen Pizza liegt
@@ -74,8 +74,8 @@ Teig, Sauce, Käse und Zutaten SHALL mit jeder Backstufe sichtbar dunkler werden
 - **WHEN** eine Pizza verbrennt
 - **THEN** ist sie fast schwarz
 
-#### Scenario: Vom Ofen zu Fertig
-- **WHEN** der Spieler eine Pizza herausholt und zur Station Fertig wechselt
+#### Scenario: Vom Ofen zum Anrichten
+- **WHEN** der Spieler eine Pizza herausholt und zur Station Anrichten wechselt
 - **THEN** liegen dieselben Stücke an denselben Stellen, und der Käse ist gleich verlaufen
 
 ### Requirement: Fertige Pizza zeigt Schnitte und Extras

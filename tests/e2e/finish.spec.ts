@@ -42,7 +42,7 @@ function across(angle: number, reach = 160): [Point, Point] {
   ];
 }
 
-/** Eine Pizza für diese Bestellung liegt an der Station Fertig. */
+/** Eine Pizza für diese Bestellung liegt an der Station Anrichten. */
 async function ready(
   page: Page,
   order = SIX_PIECES_WITH_BASIL,
@@ -326,7 +326,7 @@ test('zuerst herausgeholt, zuerst eingepackt, der Spieler bleibt an der Station'
   await expectState(page, 'badges', /pickups:2/);
 });
 
-/** Gehört an der Station Fertig zu „Abkassieren“ und am Tresen zum Knopf, der kassiert. */
+/** Gehört an der Station Anrichten zu „Abkassieren“ und am Tresen zum Knopf, der kassiert. */
 const BOTH_BUTTONS: Point = [311, 515];
 
 test('nach der letzten Pizza führt „Abkassieren“ zum Tresen, kassiert wird erst dort', async ({

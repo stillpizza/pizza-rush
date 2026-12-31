@@ -27,7 +27,7 @@ import { CounterView } from './CounterView';
 import { CutView } from './CutView';
 import { DayEnd } from './DayEnd';
 import { FinishView } from './FinishView';
-import { showGameOver } from './gameOver';
+import { showGameOver, type GameOver } from './gameOver';
 import { HintCard, type Subject } from './HintCard';
 import { OvenView } from './OvenView';
 import { DOUGH, painter, SAUCED } from './PizzaPicture';
@@ -80,15 +80,14 @@ export class PlayScene extends Scene {
   private pause!: PauseMenu;
   private hints!: HintCard;
   private taps!: Taps;
-  /** Der letzte Tipp auf „Fertig“ beim Schneiden, „Abkassieren“ oder „Weiter“. Dort liegt danach etwas anderes. */
+  /** Der letzte Tipp auf „Zur Pizza“, „Abkassieren“ oder „Weiter“. Dort liegt danach etwas anderes. */
   private switchTap: SwitchTap | null = null;
   /** Seit wann der letzte Kunde des Tages bezahlt hat. */
   private doneSince: number | null = null;
   /** Seit wann das Endbild oder der Tagesabschluss steht. */
   private overSince: number | null = null;
   private dayEnd: DayEnd | null = null;
-  /** Die Schalter auf dem Endbild. */
-  private switched: (point: Point) => boolean = () => false;
+  private gameOver: GameOver | null = null;
 
   constructor() {
     super('play');
@@ -103,7 +102,7 @@ export class PlayScene extends Scene {
     this.overSince = null;
     this.dayEnd = null;
     this.switchTap = tap ?? null;
-    this.switched = () => false;
+    this.gameOver = null;
 
     this.taps = new Taps();
     this.counter = new CounterView(this, this.round);
@@ -216,7 +215,10 @@ export class PlayScene extends Scene {
         leave: () => this.quit(),
       });
     } else {
-      this.switched = showGameOver(this, this.round.sold, RESTART_LOCK_MS);
+      this.gameOver = showGameOver(this, this.round.sold, {
+        again: (tap) => this.playAgain(tap),
+        leave: () => this.quit(),
+      });
     }
   }
 
@@ -419,7 +421,7 @@ export class PlayScene extends Scene {
 
   private key({ code, timeStamp }: KeyboardEvent): void {
     if (this.round.over) {
-      if (code === 'Space' && !this.day) this.restart(null);
+      if (code === 'Space' && !this.day && !this.locked) this.playAgain(null);
       return;
     }
     if (this.hints.hint) {
@@ -448,21 +450,13 @@ export class PlayScene extends Scene {
   }
 
   private pressAtEnd(event: PointerEvent, point: Point): void {
-    if (!this.day) {
-      if (!this.switched(point)) this.restart({ point, time: event.timeStamp });
-      return;
-    }
-    if (this.locked) return;
-    const act = this.dayEnd?.tapAt(point);
+    if (this.gameOver?.switched(point) || this.locked) return;
+    const act = (this.dayEnd ?? this.gameOver)?.tapAt(point);
     const tap = { point, time: event.timeStamp };
     if (act) this.taps.press(event, point, () => act(tap));
   }
 
   private get locked(): boolean {
     return this.overSince === null || this.time.now - this.overSince < RESTART_LOCK_MS;
-  }
-
-  private restart(tap: SwitchTap | null): void {
-    if (!this.locked) this.playAgain(tap);
   }
 }

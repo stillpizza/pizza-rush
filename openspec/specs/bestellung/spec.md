@@ -43,7 +43,7 @@ Beim Zubereiten SHALL der Zettel, dessen Pizza gerade dran ist, breiter sein und
 - **THEN** sind alle drei Zettel gleich breit und ohne Zutaten
 
 ### Requirement: Bestellung gehört zur Pizza
-Die Pizza auf der Arbeitsfläche SHALL zur ältesten Bestellung gehören, die gerade keine Pizza im Ofen, an der Station Fertig oder zum Abholen bereit hat. Sobald Sauce darauf ist, SHALL sie bei dieser Bestellung bleiben. Kommt sie in den Ofen, ist die nächste an der Reihe.
+Die Pizza auf der Arbeitsfläche SHALL zur ältesten Bestellung gehören, die gerade keine Pizza im Ofen, an der Station Anrichten oder zum Abholen bereit hat. Sobald Sauce darauf ist, SHALL sie bei dieser Bestellung bleiben. Kommt sie in den Ofen, ist die nächste an der Reihe.
 
 #### Scenario: Ab in den Ofen
 - **WHEN** die Zettel 1 und 2 hängen und der Spieler die belegte Pizza in den Ofen bringt
@@ -115,7 +115,7 @@ Beim Schneiden SHALL jeder Zettel, dessen Pizza noch nicht im Ofen ist, die Zuta
 - **THEN** ist die Tomate auf Zettel 1 grün und auf Zettel 2 noch nicht, und mit der vierten Tomate wird sie auch dort grün
 
 ### Requirement: Zettel beim Fertigmachen
-An der Station Fertig SHALL der Zettel, dessen Pizza dort liegt, breiter sein und nur die bestellten Stücke und Extras zeigen. Was erledigt ist, SHALL grün sein. Alle anderen Zettel SHALL schmal bleiben.
+An der Station Anrichten SHALL der Zettel, dessen Pizza dort liegt, breiter sein und nur die bestellten Stücke und Extras zeigen. Was erledigt ist, SHALL grün sein. Alle anderen Zettel SHALL schmal bleiben.
 
 #### Scenario: Stücke und Extra
 - **WHEN** 6 Stücke und Basilikum bestellt sind, die Pizza fertig geschnitten ist und das Basilikum noch fehlt
@@ -130,7 +130,7 @@ An der Station Fertig SHALL der Zettel, dessen Pizza dort liegt, breiter sein un
 - **THEN** erscheint der Rucola zusätzlich auf dem Zettel und ist als Fehler erkennbar
 
 #### Scenario: Keine Pizza da
-- **WHEN** an der Station Fertig keine Pizza liegt
+- **WHEN** an der Station Anrichten keine Pizza liegt
 - **THEN** sind alle Zettel gleich breit
 
 #### Scenario: Zwei Extras

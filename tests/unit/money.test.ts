@@ -231,7 +231,7 @@ describe('Spielende', () => {
     expect(round.over).toBe(false);
   });
 
-  test('auch eine Pizza an der Station Fertig hält es am Leben', () => {
+  test('auch eine Pizza an der Station Anrichten hält es am Leben', () => {
     const round = new Round(seeded());
     round.money = -2;
     takeOut(round);

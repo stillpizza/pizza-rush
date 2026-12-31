@@ -1,6 +1,6 @@
 import type { Ingredient } from './ingredients';
 
-/** Alle Maße in Punkten des Spielfelds (393 × 659), y nach unten. Oben hängen die Bestellzettel, unten steht der Knopf „Fertig“. */
+/** Alle Maße in Punkten des Spielfelds (393 × 659), y nach unten. Oben hängen die Bestellzettel, unten steht der Knopf „Zur Pizza“. */
 export const FIELD = { top: 82, bottom: 585 };
 /** Breite einer fliegenden Zutat. */
 export const ITEM_SIZE = 72;

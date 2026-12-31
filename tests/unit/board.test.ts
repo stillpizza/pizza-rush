@@ -19,7 +19,7 @@ import { seeded, takeOut, TWO_TOMATOES_ONE_CHEESE } from './helpers';
 const CIRCLE = { x: 200, y: 260, radius: 146 };
 const point = (x: number, y: number): Point => ({ x, y });
 
-/** Eine Runde, in der eine Pizza für so viele Stücke an der Station Fertig liegt. */
+/** Eine Runde, in der eine Pizza für so viele Stücke an der Station Anrichten liegt. */
 function baked(pieces: Pieces = 4) {
   const round = new Round(seeded());
   takeOut(round, { order: { ...TWO_TOMATOES_ONE_CHEESE, pieces } });
@@ -37,7 +37,7 @@ function draw(first: Point, ...path: Point[]): Chord[] {
   return [...path.map((next) => swipe.move(next)), swipe.end()].filter((chord) => chord !== null);
 }
 
-describe('Pizza wartet an der Station Fertig', () => {
+describe('Pizza wartet an der Station Anrichten', () => {
   test('sie kommt mit Belag und Backstufe aus dem Ofen', () => {
     const round = new Round(seeded());
     const { ticket } = takeOut(round, { stage: 'crisp' });

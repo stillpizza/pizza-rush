@@ -135,7 +135,7 @@ export class Swipe {
 
 export type CutResult = 'cut' | 'already';
 
-/** Die Station Fertig ohne Darstellung. Geschnitten und belegt wird immer die erste Pizza. */
+/** Die Station Anrichten ohne Darstellung. Geschnitten und belegt wird immer die erste Pizza. */
 export class Board {
   /** Die Pizza, die zuerst aus dem Ofen kam, ist vorne. */
   pizzas: readonly BakedPizza[] = [];

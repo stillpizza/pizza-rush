@@ -344,7 +344,7 @@ export class Round {
   }
 
   /**
-   * Holt eine Pizza aus dem Ofen, dann ist sie an der Station Fertig. Verbrannte kommen weg, und
+   * Holt eine Pizza aus dem Ofen, dann ist sie an der Station Anrichten. Verbrannte kommen weg, und
    * ihre Bestellung ist wieder offen.
    */
   takeOut(id: number): Timing | null {
@@ -368,7 +368,7 @@ export class Round {
   }
 
   /**
-   * Verstreut ein Extra bis zu diesem Punkt auf der Pizza an der Station Fertig. Bezahlt wird erst die
+   * Verstreut ein Extra bis zu diesem Punkt auf der Pizza an der Station Anrichten. Bezahlt wird erst die
    * ganze Portion.
    *
    * @returns ob sie damit ganz auf der Pizza ist
@@ -386,7 +386,7 @@ export class Round {
     return scattered;
   }
 
-  /** Packt die Pizza an der Station Fertig ein, dann kann der Kunde sie abholen. */
+  /** Packt die Pizza an der Station Anrichten ein, dann kann der Kunde sie abholen. */
   pack(): ReadyPizza | null {
     const baked = this.board.take();
     if (!baked) return null;
