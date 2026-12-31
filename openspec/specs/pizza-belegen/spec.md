@@ -22,7 +22,7 @@ Ohne Fortschritt SHALL der Startbildschirm die Knöpfe „Neues Spiel starten“
 - **THEN** ist die Karte zu sehen, und keine Tageskarte ist offen
 
 #### Scenario: Daneben getippt
-- **WHEN** der Spieler auf dem Startbildschirm neben die Knöpfe und Schalter tippt
+- **WHEN** der Spieler auf dem Startbildschirm neben die Knöpfe tippt
 - **THEN** beginnt kein Spiel
 
 #### Scenario: Endloses Spiel
@@ -38,7 +38,7 @@ Darf der Browser noch keinen Ton abspielen und ist die Musik an, SHALL das Spiel
 
 #### Scenario: Erste Berührung
 - **WHEN** „Tippen zum Öffnen“ zu sehen ist und der Spieler tippt oder die Leertaste drückt
-- **THEN** erscheint der Startbildschirm mit seinen Knöpfen und Schaltern, und es beginnt noch kein Spiel
+- **THEN** erscheint der Startbildschirm mit seinen Knöpfen, und es beginnt noch kein Spiel
 
 #### Scenario: Musik ausgeschaltet
 - **WHEN** der Spieler die Musik früher ausgeschaltet hat und die Seite öffnet
@@ -53,7 +53,7 @@ Darf der Browser noch keinen Ton abspielen und ist die Musik an, SHALL das Spiel
 - **THEN** erscheint gleich der Startbildschirm
 
 ### Requirement: Pizza aus den Schalen belegen
-Liegt ein Boden mit Sauce bereit, SHALL der Spieler eine Portion auf die Pizza bringen, indem er sie aus ihrer Schale dorthin zieht oder die Schale innerhalb von 0,4 Sekunden zweimal antippt. Auf eine Pizza SHALL höchstens 8 Portionen passen. Nur beim ersten Mal an einem Arbeitstag SHALL eine Portion, die zu viel oder nicht bestellt ist, in der Schale bleiben und ein Hinweis kommen (siehe `hinweise`).
+Liegt ein Boden mit Sauce bereit, SHALL der Spieler eine Portion auf die Pizza bringen, indem er sie aus ihrer Schale dorthin zieht oder die Schale innerhalb von 0,4 Sekunden zweimal antippt. Auf eine Pizza SHALL höchstens 8 Portionen passen. Kommt zu einer Portion, die zu viel oder nicht bestellt ist, ein Hinweis (siehe `hinweise`), SHALL sie dieses eine Mal in der Schale bleiben.
 
 #### Scenario: Ziehen
 - **WHEN** ein Boden mit Sauce bereitliegt und der Spieler aus einer Schale mit 4 Portionen Tomate eine auf die Pizza zieht und loslässt

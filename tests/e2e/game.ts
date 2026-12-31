@@ -13,6 +13,16 @@ export type Point = readonly [number, number];
 
 /** Die Knöpfe auf dem Startbildschirm. „Story fortsetzen“ gibt es erst mit einem Stern. */
 export const MODE = { continue: [196, 497], new: [104, 555], endless: [290, 555] } as const;
+/** Der Knopf auf dem Startbildschirm und was dahinter liegt. */
+export const SETTINGS = [196, 613] as const;
+export const SETTING = {
+  sound: [118, 184],
+  music: [118, 246],
+  storyHints: [118, 344],
+  endlessHints: [274, 344],
+  reset: [196, 410],
+  done: [196, 486],
+} as const;
 /** Die Tage auf der Karte. */
 export const DAY: Record<DayId, Point> = {
   '1.1': [96, 548],
@@ -224,9 +234,8 @@ export async function start(
   }, seeds);
   if (day) {
     const stars = Object.fromEntries(before(day).map((id) => [id, 1]));
-    // Ohne einen Stern begänne ein neues Spiel, und alle Hinweise kämen noch.
-    await saveStory(page, day === '1.1' && !seen ? { '1.1': 1 } : stars, day, seen);
-  }
+    await saveStory(page, stars, day, seen);
+  } else await saveStory(page, {}, '1.1', seen);
   await openGame(page);
   if (day) {
     await openMap(page);
@@ -247,6 +256,11 @@ export const saveStory = (
   page.addInitScript((saved) => {
     if (localStorage.getItem('story') === null) localStorage.setItem('story', saved);
   }, JSON.stringify({ stars, current, hints }));
+
+export async function openSettings(page: Page): Promise<void> {
+  await tap(page, SETTINGS);
+  await expectState(page, 'modes', 'settings');
+}
 
 export async function openMap(page: Page): Promise<void> {
   const modes = await readState(page, 'modes');

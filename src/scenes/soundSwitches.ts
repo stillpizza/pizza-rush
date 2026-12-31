@@ -1,10 +1,10 @@
-import type { GameObjects, Scene } from 'phaser';
+import type { Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import { addWideImage } from '../images';
 import { music } from '../music';
 import { speaker } from '../sound';
 import { t } from '../texts';
-import { addText, TEXT } from './look';
+import { addText, TEXT, type onLayer } from './look';
 
 const HEIGHT = 52;
 /** Rand und Schatten um den Schalter herum. */
@@ -17,11 +17,19 @@ const SWITCHES = [
 
 type Hit = (point: Point) => boolean;
 
+export type SwitchName = 'sound' | 'music' | 'storyHints' | 'endlessHints';
+export interface SwitchControl {
+  /** Schaltet bei einem Treffer um. */
+  readonly hit: Hit;
+  /** Zeigt den Stand, wenn er sich anderswo geändert hat. */
+  readonly show: () => void;
+}
+
 interface Look {
   width: number;
   gap: number;
   size: number;
-  layer?: GameObjects.Layer;
+  own?: ReturnType<typeof onLayer>;
 }
 const USUAL: Look = { width: 176, gap: 12, size: 18 };
 
@@ -33,16 +41,16 @@ export function createSoundSwitches(scene: Scene, x: number, y: number, look = U
   const hits = SWITCHES.map((item, index) =>
     createSwitch(scene, x + (index - 0.5) * (look.width + look.gap), y, item, look),
   );
-  return (point) => hits.some((hit) => hit(point));
+  return (point) => hits.some(({ hit }) => hit(point));
 }
 
-function createSwitch(
+export function createSwitch(
   scene: Scene,
   x: number,
   y: number,
-  { name, target }: (typeof SWITCHES)[number],
-  { width, size, layer }: Look,
-): Hit {
+  { name, target }: { name: SwitchName; target: { readonly enabled: boolean; toggle(): void } },
+  { width, size, own }: Look,
+): SwitchControl {
   const paper = addWideImage(scene, 'switch-on', {
     x,
     y: y + 1,
@@ -51,7 +59,8 @@ function createSwitch(
     corner: MARGIN.corner,
   }).setDepth(41);
   const label = addText(scene, x, y, '', size, TEXT.dark).setDepth(41);
-  layer?.add([paper, label]);
+  own?.(paper);
+  own?.(label);
   const show = () => {
     const { enabled } = target;
     paper.setTexture(enabled ? 'switch-on' : 'switch-off');
@@ -59,10 +68,11 @@ function createSwitch(
     document.documentElement.dataset[name] = enabled ? 'on' : 'off';
   };
   show();
-  return (point) => {
+  const hit = (point: Point) => {
     if (Math.abs(point.x - x) > width / 2 || Math.abs(point.y - y) > HEIGHT / 2) return false;
     target.toggle();
     show();
     return true;
   };
+  return { hit, show };
 }

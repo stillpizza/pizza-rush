@@ -45,6 +45,13 @@ export function recordDay(day: Day, stars: number): void {
   save();
 }
 
+/** Alle Hinweise kommen noch einmal, die Sterne bleiben. */
+export function resetTutorials(): void {
+  catchUp();
+  progress.resetHints();
+  save();
+}
+
 /** Der Spieler hat diesen Hinweis gelesen. */
 export function markSeen(hint: Hint): void {
   catchUp();

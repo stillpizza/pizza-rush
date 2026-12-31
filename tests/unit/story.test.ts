@@ -139,4 +139,44 @@ describe('Fortschritt', () => {
       expect(old.merge(fresh)).toBe(true);
     });
   });
+
+  describe('Tutorials zurücksetzen', () => {
+    const played = () => {
+      const progress = new Progress(saved({ '1.1': 3, '1.2': 1 }, '1.2'));
+      progress.see('mold');
+      return progress;
+    };
+
+    test('vergisst nur die Hinweise', () => {
+      const progress = played();
+      progress.resetHints();
+      for (const each of [progress, new Progress(progress.serialize())]) {
+        expect([...each.seen]).toEqual([]);
+        expect(each.total).toBe(4);
+        expect(each.current).toBe(DAYS[1]);
+      }
+    });
+
+    test('ein alter Tab bringt sie nicht zurück und übernimmt das Zurücksetzen', () => {
+      const [reset, old] = [played(), played()];
+      reset.resetHints();
+      reset.see('cutting');
+      old.record(DAYS[1], 2);
+      expect(reset.merge(old)).toBe(true);
+      expect([...reset.seen]).toEqual(['cutting']);
+      expect(reset.total).toBe(5);
+      expect(old.merge(reset)).toBe(true);
+      expect([...old.seen]).toEqual(['cutting']);
+    });
+
+    test('nach einem neuen Spiel gilt dessen Stand', () => {
+      const [fresh, old] = [played(), played()];
+      old.resetHints();
+      old.see('extras');
+      fresh.restart();
+      fresh.see('mold');
+      expect(old.merge(fresh)).toBe(false);
+      expect([...old.seen]).toEqual(['mold']);
+    });
+  });
 });
