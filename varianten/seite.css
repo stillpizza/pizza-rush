@@ -1,0 +1,54 @@
+html,
+body {
+  margin: 0;
+  background: #141519;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.spiel {
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#game {
+  height: 100dvh;
+}
+header {
+  position: absolute;
+  inset: auto 0 0;
+  max-width: 393px;
+  margin: auto;
+  padding: 10px 14px 34px;
+  box-sizing: border-box;
+}
+header a {
+  display: inline-block;
+  padding: 8px 12px 8px 0;
+  color: #ffc81e;
+  text-decoration: none;
+}
+header p {
+  margin: 4px 0 0;
+  line-height: 1.35;
+}
+main {
+  max-width: 420px;
+  margin: auto;
+  padding: 24px 18px;
+  line-height: 1.45;
+}
+main a {
+  display: block;
+  margin: 18px 0;
+  padding: 18px;
+  border-radius: 16px;
+  background: #ffc81e;
+  color: #1a1b20;
+  text-decoration: none;
+}
+main a b {
+  font-size: 20px;
+}
