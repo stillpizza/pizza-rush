@@ -101,7 +101,7 @@ Zieht der Spieler ein Extra über die Pizza, SHALL es dort landen, wo er entlang
 - **THEN** bleibt der Rucola auf der Pizza, und Basilikum lässt sich noch dazugeben
 
 ### Requirement: Pizza einpacken
-Sobald eine Pizza bereitliegt, SHALL der Knopf „Einpacken“ gelb sein, auch wenn Schnitte oder das Extra noch fehlen. Tippt der Spieler ihn an oder drückt er die Leertaste, SHALL die Pizza im Karton zum Abholen am Tresen stehen. Der Spieler bleibt dabei an der Station. Nur beim ersten Mal an einem Arbeitstag SHALL vorher ein Hinweis kommen, wenn alle Schnitte oder alle bestellten Extras fehlen (siehe `hinweise`).
+Sobald eine Pizza bereitliegt, SHALL der Knopf „Einpacken“ gelb sein, auch wenn Schnitte oder das Extra noch fehlen. Tippt der Spieler ihn an oder drückt er die Leertaste, SHALL die Pizza im Karton zum Abholen am Tresen stehen. Der Spieler bleibt dabei an der Station. Nur beim ersten Mal SHALL vorher ein Hinweis kommen, wenn alle Schnitte oder alle bestellten Extras fehlen (siehe `hinweise`).
 
 #### Scenario: Eingepackt
 - **WHEN** Pizza 2 fertig geschnitten ist und der Spieler „Einpacken“ antippt
