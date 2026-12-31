@@ -15,7 +15,8 @@ Browser-Spiel (Phaser 4, TypeScript, Vite). Spielidee: `docs/spielidee.md`. Gül
 ## Befehle
 
 - `npm run check`: Format, Lint, Typen, Unit-Tests, Specs. Läuft auch als Stop-Hook.
-- `npm run test:e2e`: spielt im Browser (Projekte `iphone` und `desktop`), einzeln: `npx playwright test tests/e2e/start.spec.ts --project=iphone`
+- `npm run test:e2e`: spielt im Browser (Projekte `iphone` und `desktop`), einzeln: `npx playwright test tests/e2e/start.spec.ts --project=iphone`. Lokal nur die betroffenen Dateien, der volle Lauf ist auf GitHub Pflicht und dort dreimal so schnell. Zwei Arbeitsordner gleichzeitig: im zweiten `E2E_PORT` setzen, etwa auf 4183.
+- `npm run vergleich`: Bilder aller Ansichten vorher und nachher, siehe `/vergleich`
 - `openspec` ist nur im Projekt installiert: immer `npx openspec …` aufrufen.
 - In einem neuen Worktree zuerst `npm ci`.
 
