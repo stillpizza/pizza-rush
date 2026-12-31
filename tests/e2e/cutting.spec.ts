@@ -59,17 +59,25 @@ async function strokeThrough(page: Page, count?: number): Promise<void> {
             .split(' ')
             .filter(Boolean)
             .map((entry) => entry.split(':'))
-            .map(([, kind, x, y]) => ({ kind, x: Number(x), y: Number(y) }))
-            .filter(({ y }) => y > 120 && y < 500);
-        // Seitlich am Rand entlang trifft der Weg von einer Zutat zur nächsten nichts anderes.
+            .map(([, kind, x, y]) => ({ kind, x: Number(x), y: Number(y) }));
         const wait = () => {
-          const all = flying();
+          const everything = flying();
+          const all = everything.filter(({ y }) => y > 120 && y < 500);
           const items = all.filter(({ kind }) => kind !== 'mold');
+          // Der Weg führt am linken Rand entlang und von dort waagerecht hinein. Was davor oder dicht
+          // daneben fliegt, wäre mit getroffen.
+          const free = items.filter(
+            (item) =>
+              !everything.some(
+                (other) =>
+                  other !== item && other.x < item.x + 45 && Math.abs(other.y - item.y) < 45,
+              ),
+          );
           const { flying: left, stock } = document.documentElement.dataset;
           const finished = count === undefined && !left && stock!.match(/8/g)?.length === 12;
-          if (finished || (count !== undefined && items.length >= count)) {
+          if (finished || (count !== undefined && free.length >= count)) {
             send('pointerdown', 2, 88);
-            for (const { x, y } of items.slice(0, count)) {
+            for (const { x, y } of free.slice(0, count)) {
               send('pointermove', 2, y);
               send('pointermove', x, y);
               send('pointermove', 2, y);
