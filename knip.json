@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/knip@latest/schema.json",
+  "entry": ["scripts/*.mjs", "tools/simulate.ts", ".claude/hooks/*.mjs", "vergleich.config.ts"],
+  "project": ["src/**/*.ts", "tests/**/*.ts", "tools/**/*.ts", "scripts/**/*.mjs"],
+  "ignoreExportsUsedInFile": true,
+  "exclude": ["duplicates"]
+}

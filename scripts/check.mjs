@@ -2,7 +2,7 @@
 // Schnelle Pflichtprüfungen, parallel. Zeigt nur die Ausgabe fehlgeschlagener Prüfungen.
 import { spawn } from 'node:child_process';
 
-const checks = ['format:check', 'lint', 'typecheck', 'test', 'spec:check'];
+const checks = ['format:check', 'lint', 'typecheck', 'knip', 'test', 'spec:check'];
 const env = { ...process.env, OPENSPEC_TELEMETRY: '0' };
 
 const run = (name) =>
