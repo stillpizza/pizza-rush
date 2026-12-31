@@ -6,3 +6,5 @@ playwright-report/
 .claude/settings.local.json
 .claude/worktrees/
 .claude/.last-green
+# Rohe Musik und Geräusche, nur die fertigen Dateien kommen ins Repo
+assets/roh/
