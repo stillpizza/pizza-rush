@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  ACCEPT,
   accept,
   addToppings,
   at,
@@ -12,6 +13,7 @@ import {
   makeDough,
   POT,
   ROLL_AREA,
+  SETTLE_MS,
   skip,
   SLOTS,
   start,
@@ -124,8 +126,27 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
     }
   }
   if (await hasAudio(page)) expect(await readTracks(page)).toHaveLength(1);
-  if (hasTouch) await press([190, 200]);
-  else await page.keyboard.press('Space');
+  if (hasTouch) {
+    // Ein Doppeltipp dort, wo gleich „Annehmen“ liegt, beginnt nur das neue Spiel.
+    // Im Browser, weil der zweite Tipp auf langsamen Rechnern sonst zu spät käme.
+    await page.evaluate(
+      async ([clientX, clientY]) => {
+        const tap = () => {
+          for (const type of ['pointerdown', 'pointerup']) {
+            const buttons = type === 'pointerdown' ? 1 : 0;
+            const touch = { clientX, clientY, buttons, pointerId: 99, isPrimary: true };
+            window.dispatchEvent(new PointerEvent(type, touch));
+          }
+        };
+        tap();
+        const { dataset } = document.documentElement;
+        while (dataset.over) await new Promise((resolve) => requestAnimationFrame(resolve));
+        tap();
+      },
+      await at(page, ACCEPT),
+    );
+    await page.waitForTimeout(SETTLE_MS);
+  } else await page.keyboard.press('Space');
   await expectState(page, 'over', '');
   await expectState(page, 'track', 'playing');
   if (await hasAudio(page)) {
