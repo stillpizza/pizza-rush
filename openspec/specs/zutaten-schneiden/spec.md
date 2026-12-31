@@ -7,7 +7,7 @@ Beschreibt, wie der Spieler Zutaten auf Vorrat schneidet: wie er auf diese Seite
 ## Requirements
 
 ### Requirement: Eigene Seite zum Schneiden
-Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zubereiten aus erreicht: über „Mehr Zutaten“ oder einen Tipp auf eine leere Schale. Dort SHALL er nur Bestellzettel, fliegende Zutaten und den Knopf „Fertig“ sehen. „Fertig“ SHALL zum Zubereiten zurückführen. Am Tag 1.1 SHALL es die Seite nicht geben.
+Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zubereiten aus erreicht: über „Mehr Zutaten“ oder einen Tipp auf eine leere Schale. Dort SHALL er nur Bestellzettel, fliegende Zutaten und den Knopf „Zur Pizza“ sehen. „Zur Pizza“ SHALL zum Zubereiten zurückführen. Am Tag 1.1 SHALL es die Seite nicht geben.
 
 #### Scenario: Mehr Zutaten
 - **WHEN** der Spieler beim Zubereiten „Mehr Zutaten“ antippt
@@ -21,8 +21,8 @@ Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zube
 - **WHEN** der Spieler mit einem Doppeltipp die letzte Tomate auflegt und innerhalb von 0,4 Sekunden noch einmal auf die Schale tippt
 - **THEN** bleibt er beim Zubereiten
 
-#### Scenario: Fertig
-- **WHEN** ein Teig mit Sauce und einer Zutat bereitliegt, der Spieler schneidet und dann „Fertig“ antippt
+#### Scenario: Zur Pizza
+- **WHEN** ein Teig mit Sauce und einer Zutat bereitliegt, der Spieler schneidet und dann „Zur Pizza“ antippt
 - **THEN** ist sofort das Zubereiten zu sehen, und der Teig liegt unverändert da
 
 #### Scenario: Tasten
@@ -35,14 +35,14 @@ Zutaten SHALL der Spieler auf einer eigenen Seite schneiden, die er nur vom Zube
 
 #### Scenario: Pizza muss aus dem Ofen
 - **WHEN** eine Pizza im Ofen die gewünschte Backstufe erreicht, während der Spieler schneidet
-- **THEN** steht an „Fertig“ eine Flamme auf Grün, bis der Alarm beginnt
+- **THEN** steht an „Zur Pizza“ eine Flamme auf Grün, bis der Alarm beginnt
 
 #### Scenario: Pizza backt zu lange
 - **WHEN** der Spieler schneidet und der Alarm für eine Pizza im Ofen beginnt
-- **THEN** ist der Knopf „Fertig“ pulsierend rot und zeigt ein Ausrufezeichen, bis die Pizza verbrannt ist oder der Spieler das Schneiden verlässt
+- **THEN** ist der Knopf „Zur Pizza“ pulsierend rot und zeigt ein Ausrufezeichen, bis die Pizza verbrannt ist oder der Spieler das Schneiden verlässt
 
-#### Scenario: Wisch beginnt auf Fertig
-- **WHEN** der Spieler auf „Fertig“ ansetzt und von dort durch eine Tomate wischt
+#### Scenario: Wisch beginnt auf dem Knopf
+- **WHEN** der Spieler auf „Zur Pizza“ ansetzt und von dort durch eine Tomate wischt
 - **THEN** ist die Tomate getroffen, und er schneidet weiter
 
 ### Requirement: Vorrat in Schalen
@@ -81,7 +81,7 @@ Beim Schneiden SHALL das Spiel alle 1 bis 1,3 Sekunden zwei oder drei zufällige
 
 #### Scenario: Im Bild
 - **WHEN** 100 Zutaten geflogen sind
-- **THEN** hat jede ihren höchsten Punkt unter den Bestellzetteln und über dem Knopf „Fertig“ erreicht, und keine hat den linken oder rechten Rand verlassen
+- **THEN** hat jede ihren höchsten Punkt unter den Bestellzetteln und über dem Knopf „Zur Pizza“ erreicht, und keine hat den linken oder rechten Rand verlassen
 
 #### Scenario: Ganze Fläche
 - **WHEN** 100 Zutaten geflogen sind

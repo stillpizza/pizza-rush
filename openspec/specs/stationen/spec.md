@@ -7,7 +7,7 @@ Beschreibt, wie der Spieler zwischen den Stationen im Food Truck wechselt, was d
 ## Requirements
 
 ### Requirement: Station wechseln
-Unten im Bild SHALL während des Spiels je ein großer Knopf für Tresen, Zubereiten, Ofen und Fertig stehen, außer beim Schneiden. Eine Berührung SHALL sofort zu dieser Station wechseln, am Desktop auch die Tasten 1 bis 4.
+Unten im Bild SHALL während des Spiels je ein großer Knopf für Tresen, Zubereiten, Ofen und Anrichten stehen, außer beim Schneiden. Eine Berührung SHALL sofort zu dieser Station wechseln, am Desktop auch die Tasten 1 bis 4.
 
 #### Scenario: Antippen
 - **WHEN** der Spieler am Tresen den Knopf „Ofen“ berührt
@@ -22,8 +22,8 @@ Unten im Bild SHALL während des Spiels je ein großer Knopf für Tresen, Zubere
 - **THEN** ist der Tresen zu sehen
 
 #### Scenario: Vierte Station
-- **WHEN** der Spieler die Taste 4 drückt oder den Knopf „Fertig“ berührt
-- **THEN** ist die Station Fertig zu sehen
+- **WHEN** der Spieler die Taste 4 drückt oder den Knopf „Anrichten“ berührt
+- **THEN** ist die Station Anrichten zu sehen
 
 ### Requirement: Andere Stationen laufen weiter
 Pizzen im Ofen und die Geduld der Kunden SHALL auf jeder Station und beim Schneiden weiterlaufen. Zutaten SHALL nur fliegen, solange der Spieler schneidet.
@@ -75,6 +75,6 @@ Jeder Knopf SHALL zeigen, wie viel an der Station wartet. Der Tresen SHALL dabei
 - **WHEN** der Ofen leer ist
 - **THEN** steht am Knopf „Ofen“ keine Zahl
 
-#### Scenario: Fertig
+#### Scenario: Anrichten
 - **WHEN** der Spieler zwei Pizzen aus dem Ofen holt und eine davon einpackt
-- **THEN** steht am Knopf „Fertig“ eine 1
+- **THEN** steht am Knopf „Anrichten“ eine 1

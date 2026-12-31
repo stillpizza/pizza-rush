@@ -68,15 +68,15 @@ An jeder Pizza im Ofen SHALL ein Tacho stehen: die Nummer der Bestellung und dar
 - **THEN** sind zart, klassisch und kross grün, und gleich danach beginnt der gestreifte Abschnitt
 
 ### Requirement: Pizza herausholen
-Tippt der Spieler im Ofen eine zarte, klassische oder krosse Pizza oder ihren Tacho einmal an, SHALL sie den Ofen verlassen und an der Station Fertig bereitliegen. Eine rohe SHALL liegen bleiben, eine zu früh angetippte nur beim ersten Mal (siehe `hinweise`). Eine verbrannte SHALL weggeworfen werden, und ihre Bestellung SHALL wieder zubereitet werden müssen.
+Tippt der Spieler im Ofen eine zarte, klassische oder krosse Pizza oder ihren Tacho einmal an, SHALL sie den Ofen verlassen und an der Station Anrichten bereitliegen. Eine rohe SHALL liegen bleiben, eine zu früh angetippte nur beim ersten Mal (siehe `hinweise`). Eine verbrannte SHALL weggeworfen werden, und ihre Bestellung SHALL wieder zubereitet werden müssen.
 
 #### Scenario: Genau richtig
 - **WHEN** der Kunde „Klassisch“ wünscht und der Spieler seine Pizza nach 13 Sekunden antippt
-- **THEN** ist der Platz im Ofen frei, kurz erscheint „Genau richtig!“, und die Pizza liegt an der Station Fertig bereit
+- **THEN** ist der Platz im Ofen frei, kurz erscheint „Genau richtig!“, und die Pizza liegt an der Station Anrichten bereit
 
 #### Scenario: Zu früh oder zu spät
 - **WHEN** der Kunde „Klassisch“ wünscht, der Spieler die Hinweise dazu schon kennt und er seine zarte oder krosse Pizza antippt
-- **THEN** liegt sie an der Station Fertig bereit, und kurz erscheint „Etwas früh“ oder „Etwas spät“
+- **THEN** liegt sie an der Station Anrichten bereit, und kurz erscheint „Etwas früh“ oder „Etwas spät“
 
 #### Scenario: Noch roh
 - **WHEN** der Spieler eine rohe Pizza antippt
@@ -88,7 +88,7 @@ Tippt der Spieler im Ofen eine zarte, klassische oder krosse Pizza oder ihren Ta
 
 #### Scenario: Nummer bleibt
 - **WHEN** der Spieler Pizza 2 vor Pizza 1 herausholt
-- **THEN** liegt an der Station Fertig die Pizza zu Bestellung 2 bereit
+- **THEN** liegt an der Station Anrichten die Pizza zu Bestellung 2 bereit
 
 ### Requirement: Fünf Backstufen
 Eine Pizza SHALL im Ofen nacheinander roh, ab 6 Sekunden zart, ab 12 Sekunden klassisch, ab 18 Sekunden kross und ab 24 Sekunden verbrannt sein.
@@ -114,7 +114,7 @@ Backt eine Pizza länger als gewünscht, SHALL der Ofen Alarm geben, spätestens
 
 #### Scenario: Noch zu retten
 - **WHEN** der Kunde „Klassisch“ wünscht und der Spieler seine Pizza während des Alarms antippt
-- **THEN** erscheint kurz „Etwas spät“, sie liegt an der Station Fertig bereit und lässt sich mit Abzug verkaufen
+- **THEN** erscheint kurz „Etwas spät“, sie liegt an der Station Anrichten bereit und lässt sich mit Abzug verkaufen
 
 #### Scenario: Kross
 - **WHEN** der Kunde „Kross“ wünscht und seine Pizza 21 Sekunden gebacken hat
