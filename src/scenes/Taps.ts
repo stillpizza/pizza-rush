@@ -1,6 +1,12 @@
 import { Press } from '../core/doubleTap';
 import type { Point } from '../core/flight';
 
+/** Ein Tipp, nach dem unter dem Finger etwas anderes liegt. */
+export interface SwitchTap {
+  readonly point: Point;
+  readonly time: number;
+}
+
 /** Finger auf Knöpfen, Zetteln und Pizzen. Erst das Loslassen ohne Bewegung zählt als Tipp. */
 export class Taps {
   private readonly presses = new Map<number, { press: Press; act: () => void }>();

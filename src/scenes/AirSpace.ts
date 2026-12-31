@@ -5,7 +5,7 @@ import type { Round, Slice } from '../core/round';
 import { addImage } from '../images';
 import { HEIGHT, PIXELS } from '../screen';
 import { speaker } from '../sound';
-import { LIGHT, MOLD_GREEN, type onLayer } from './look';
+import { LIGHT, MOLD_GREEN, type Own } from './look';
 import { Trails } from './Trails';
 
 /** Kleinere Bewegungen sind das Zittern eines ruhenden Fingers. */
@@ -43,7 +43,7 @@ export class AirSpace {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
-    private readonly own: ReturnType<typeof onLayer>,
+    private readonly own: Own,
     private readonly onSlice: (slice: Slice, point: Point) => void,
   ) {
     this.trails = new Trails(scene, own);

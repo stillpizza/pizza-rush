@@ -1,19 +1,4 @@
-/** Ohne Speicher, etwa im privaten Modus, gilt jede Wahl bis zum Schließen. */
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function save(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Siehe oben.
-  }
-}
+import { read, save } from './storage';
 
 const onOff = (on: boolean) => (on ? 'on' : 'off');
 

@@ -8,8 +8,8 @@ import { SHAPES, spreadToppings } from '../core/spread';
 import { addImage } from '../images';
 import { WIDTH } from '../screen';
 import type { Bowls } from './Bowls';
-import type { onLayer } from './look';
-import { PIZZA_SPOT, PREP_ANGLE, touchesPizza } from './pizza';
+import type { Own } from './look';
+import { PIZZA_SPOT, PREP_ANGLE, touchesPizza } from './pizzaMoves';
 import { painter, PizzaPicture, type Loose } from './PizzaPicture';
 
 /** Mitte der Kelle, wenn sie im Topf steht. */
@@ -73,7 +73,7 @@ export class WorkSurface {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
-    private readonly own: ReturnType<typeof onLayer>,
+    private readonly own: Own,
     private readonly bowls: Bowls,
     private readonly bench: Bench,
     private readonly on: {

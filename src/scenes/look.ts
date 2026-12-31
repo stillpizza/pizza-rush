@@ -1,6 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import fredokaBold from '@fontsource/fredoka/files/fredoka-latin-700-normal.woff2?url';
 import fredoka from '@fontsource/fredoka/files/fredoka-latin-600-normal.woff2?url';
+import type { Point } from '../core/flight';
 import {
   INGREDIENTS,
   isGarnish,
@@ -63,6 +64,12 @@ export function onLayer(layer: GameObjects.Layer) {
     layer.add(child);
     return child;
   };
+}
+export type Own = ReturnType<typeof onLayer>;
+
+export function clearLayer(layer: GameObjects.Layer): void {
+  // Anders als bei einem Container zerstört `removeAll(true)` hier nichts.
+  for (const child of [...layer.list]) child.destroy();
 }
 
 /** Text in der Schrift des Spiels, ohne weitere Angabe mittig auf dem Punkt. */
@@ -187,3 +194,10 @@ export class Button {
     );
   }
 }
+
+/** Knöpfe, die etwas auslösen, etwa auf einer Tafel. */
+export type Actions<Act> = readonly { readonly button: Button; readonly act: Act }[];
+
+/** Was ein Tipp an dieser Stelle bewirkt. */
+export const actionAt = <Act>(actions: Actions<Act>, { x, y }: Point): Act | null =>
+  actions.find(({ button }) => button.contains(x, y))?.act ?? null;

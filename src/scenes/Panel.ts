@@ -2,7 +2,17 @@ import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import { addImage, addWideImage, type ImageName } from '../images';
 import { HEIGHT, WIDTH } from '../screen';
-import { addText, Button, onLayer, TEXT, TITLE_FONT, type ButtonLook } from './look';
+import {
+  actionAt,
+  addText,
+  Button,
+  clearLayer,
+  onLayer,
+  TEXT,
+  TITLE_FONT,
+  type ButtonLook,
+  type Own,
+} from './look';
 
 const CENTER = WIDTH / 2;
 const PANEL_Y = 330;
@@ -16,7 +26,7 @@ type Box = Record<'y' | 'width' | 'height' | 'title', number>;
 
 /** Eine Tafel in der Mitte. Alles dahinter ist abgedunkelt. */
 export class Panel<Act> {
-  readonly own: ReturnType<typeof onLayer>;
+  readonly own: Own;
   private readonly layer: GameObjects.Layer;
   private readonly buttons: { button: Button; act: Act }[] = [];
 
@@ -74,13 +84,12 @@ export class Panel<Act> {
   }
 
   /** Was ein Tipp an dieser Stelle bewirkt. */
-  tapAt({ x, y }: Point): Act | null {
-    return this.buttons.find(({ button }) => button.contains(x, y))?.act ?? null;
+  tapAt(point: Point): Act | null {
+    return actionAt(this.buttons, point);
   }
 
   destroy(): void {
-    // Anders als bei einem Container zerstört `removeAll(true)` hier nichts.
-    for (const child of [...this.layer.list]) child.destroy();
+    clearLayer(this.layer);
     this.layer.destroy();
   }
 }

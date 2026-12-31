@@ -92,6 +92,8 @@ async function strokeThrough(page: Page, count?: number): Promise<void> {
               send('pointerup', x + 14, y, 0);
             }
           }
+          // Bis alles voll ist, dauert es in echter Zeit eine halbe Minute.
+          if (count === undefined) (window as unknown as { skip: (ms: number) => void }).skip(50);
           if (Date.now() > end) return reject(new Error('Es flog nicht genug'));
           requestAnimationFrame(wait);
         };

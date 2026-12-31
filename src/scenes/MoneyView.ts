@@ -3,7 +3,7 @@ import type { Round } from '../core/round';
 import { addImage } from '../images';
 import { WIDTH } from '../screen';
 import { dollars } from '../texts';
-import { addText, TEXT, type onLayer } from './look';
+import { addText, TEXT, type Own } from './look';
 
 /** Zwischen den Kunden links und rechts. Größer würde es die Nummern der hintersten verdecken. */
 const PLACE = { x: WIDTH / 2, y: 367, width: 52 };
@@ -21,7 +21,7 @@ export class MoneyView {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
-    own: ReturnType<typeof onLayer>,
+    own: Own,
   ) {
     const { x, y } = PLACE;
     this.shown = round.money;

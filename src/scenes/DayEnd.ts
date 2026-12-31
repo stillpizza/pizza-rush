@@ -5,8 +5,8 @@ import { MAX_STARS, type Day } from '../core/story';
 import { addImage } from '../images';
 import { HEIGHT, WIDTH } from '../screen';
 import { dollars, t, type TextKey } from '../texts';
-import type { SwitchTap } from './FinishView';
-import { addText, Button, TEXT, TITLE_FONT } from './look';
+import { actionAt, addText, Button, TEXT, TITLE_FONT, type Actions } from './look';
+import type { SwitchTap } from './Taps';
 
 const CENTER = WIDTH / 2;
 const DEPTH = 41;
@@ -21,18 +21,20 @@ const OTHER = { look: 'light', y: 530 } as const;
 const MAIN = { look: 'green', y: 587 } as const;
 const STAR_KEYS = ['day.star.1', 'day.star.2', 'day.star.3'] as const;
 
+type Act = (tap: SwitchTap) => void;
+
 /** Der Tagesabschluss: Sterne und Summen, keine einzelnen Bestellungen. */
 export class DayEnd {
   /** Alles, was dort steht, für Browser-Tests. */
   text: string;
-  private readonly buttons: { button: Button; act: (tap: SwitchTap) => void }[];
+  private readonly buttons: Actions<Act>;
 
   constructor(
     private readonly scene: Scene,
     day: Day,
     summary: DaySummary,
     stars: number,
-    on: { again: (tap: SwitchTap) => void; leave: () => void },
+    on: { again: Act; leave: () => void },
   ) {
     const { perfect, flawed, missed, burnt, income, tips, spent } = summary;
     const profit = profitOf(summary);
@@ -79,8 +81,8 @@ export class DayEnd {
   }
 
   /** Was ein Tipp an dieser Stelle bewirkt. */
-  tapAt({ x, y }: Point): ((tap: SwitchTap) => void) | null {
-    return this.buttons.find(({ button }) => button.contains(x, y))?.act ?? null;
+  tapAt(point: Point): Act | null {
+    return actionAt(this.buttons, point);
   }
 
   private line(y: number, text: string, size: number, color: string) {

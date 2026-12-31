@@ -2,7 +2,7 @@ import { Core, type GameObjects, type Scene } from 'phaser';
 import type { BakingPizza } from '../core/oven';
 import { addImage } from '../images';
 import { WIDTH } from '../screen';
-import type { onLayer } from './look';
+import type { Own } from './look';
 import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
 
 const Y = 279;
@@ -20,7 +20,7 @@ export class BurntPizza {
 
   constructor(
     private readonly scene: Scene,
-    own: ReturnType<typeof onLayer>,
+    own: Own,
     private readonly pizza: BakingPizza,
   ) {
     this.picture = new PizzaPicture(scene, ANGLE);

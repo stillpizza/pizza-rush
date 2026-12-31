@@ -4,7 +4,7 @@ import type { Point } from '../core/flight';
 import { isSprig, type Garnish } from '../core/ingredients';
 import { addImage } from '../images';
 import { t } from '../texts';
-import { addText, TEXT, YELLOW, type onLayer } from './look';
+import { addText, TEXT, YELLOW, type Own } from './look';
 
 const PLACE = { x: 42, step: 76, y: 495, height: 92 };
 /** Flaschen und Streuer stehen auf dem Tresen und ragen über ihren Platz hinaus. */
@@ -33,7 +33,7 @@ export class ExtraShelf {
 
   constructor(
     private readonly scene: Scene,
-    private readonly own: ReturnType<typeof onLayer>,
+    private readonly own: Own,
   ) {}
 
   kindAt({ x, y }: Point): Garnish | null {

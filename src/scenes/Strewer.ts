@@ -9,7 +9,7 @@ import { speaker, type Sound } from '../sound';
 import { t } from '../texts';
 import type { ExtraShelf } from './ExtraShelf';
 import { Fresh } from './Fresh';
-import type { onLayer } from './look';
+import type { Own } from './look';
 import type { Notice } from './Notice';
 import type { PizzaPicture } from './PizzaPicture';
 
@@ -85,7 +85,7 @@ export class Strewer {
   constructor(
     private readonly scene: Scene,
     private readonly round: Round,
-    private readonly own: ReturnType<typeof onLayer>,
+    private readonly own: Own,
     private readonly shelf: ExtraShelf,
     private readonly notice: Notice,
     private readonly center: Point,
