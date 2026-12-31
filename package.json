@@ -17,8 +17,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "spec:check": "openspec validate --all --strict --no-interactive",
-    "check": "node scripts/check.mjs",
-    "bild": "node scripts/bild.mjs"
+    "check": "node scripts/check.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^6.0.0",
@@ -32,7 +31,6 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
-    "sharp": "^0.35.6",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",
