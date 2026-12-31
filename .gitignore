@@ -2,7 +2,7 @@ node_modules/
 dist/
 test-results/
 playwright-report/
-vergleich/
+/vergleich/
 .env*
 .claude/settings.local.json
 .claude/worktrees/
