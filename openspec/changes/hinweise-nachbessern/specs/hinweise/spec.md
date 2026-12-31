@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Hinweis zu überzähligen Zutaten
-Will der Spieler an einem Arbeitstag zum ersten Mal eine Portion auflegen, die nicht bestellt ist oder über die bestellte Menge hinausgeht, SHALL „Das wäre zu viel“ erscheinen, bevor sie landet. Der Hinweis SHALL diese Zutat mit Bild zeigen, dazu etwa „nur 1 bestellt“ oder „nicht bestellt“, und nennen, dass der Kunde für jede Portion zu viel 2 $ weniger zahlt, dass es weniger Trinkgeld gibt und dass diese Portion zurück in die Schale kommt. Pizza, Vorrat und Konto SHALL dabei unverändert bleiben.
+Will der Spieler an einem Arbeitstag zum ersten Mal eine Portion auflegen, die zu viel oder nicht bestellt ist, SHALL „Das wäre zu viel“ erscheinen, bevor sie landet. Der Hinweis SHALL die Zutat mit Bild zeigen und nennen, dass der Kunde für jede Portion zu viel 2 $ weniger zahlt, dass es weniger Trinkgeld gibt und dass diese Portion zurück in die Schale kommt. Pizza, Vorrat und Konto SHALL unverändert bleiben.
 
 #### Scenario: Zweiter Käse
 - **WHEN** am Tag 1.1 1 Käse bestellt ist, einer auf der Pizza liegt und der Spieler einen zweiten auflegen will
@@ -28,15 +28,16 @@ Will der Spieler an einem Arbeitstag zum ersten Mal eine Portion auflegen, die n
 - **THEN** landet die Zutat auf der Pizza, und es erscheint kein Hinweis
 
 ### Requirement: Hinweis zum Schneiden der Zutaten
-Öffnet der Spieler an einem Arbeitstag zum ersten Mal die Seite zum Schneiden, SHALL „So schneidest du“ erscheinen, bevor etwas fliegt. Der Hinweis SHALL eine Bewegung zeigen, die sich etwa alle 3 Sekunden wiederholt: Ein Wisch zerteilt eine Tomate, dann steht „+1“ darunter. Danach zerteilt ein einziger Wisch einen Pilz und eine Zwiebel, dann stehen „+1“ und „+2“ darunter. Dazu SHALL er erklären, dass man wischt oder doppelt antippt, dass mehrere in einem Wisch mehr bringen und dass nichts mehr kommt, wenn alle Schalen voll sind.
+Öffnet der Spieler an einem Arbeitstag zum ersten Mal die Seite zum Schneiden, SHALL „So schneidest du“ erscheinen, bevor etwas fliegt. Eine Bewegung SHALL zeigen, was ein kurzer und was ein langer Wisch bringt, und sich etwa alle 3 Sekunden wiederholen. Der Text SHALL erklären, dass man wischt oder doppelt antippt, dass mehrere in einem Wisch mehr bringen und dass bei vollen Schalen nichts mehr kommt.
 
 #### Scenario: Erstes Schneiden
 - **WHEN** der Spieler am Tag 1.2 zum ersten Mal „Mehr Zutaten“ oder eine leere Schale antippt
 - **THEN** erscheint der Hinweis, noch keine Zutat fliegt, und nach „OK“ fliegen die ersten hoch
 
 #### Scenario: Bewegung
-- **WHEN** der Hinweis 2 Sekunden lang zu sehen ist
-- **THEN** sind alle drei Zutaten zerteilt, eine Spur verbindet Pilz und Zwiebel, und darunter steht „+1“, „+1“ und „+2“
+- **WHEN** der Hinweis erscheint
+- **THEN** zerteilt ein kurzer Wisch eine Tomate mit „+1“ und danach ein einziger langer Wisch einen Pilz mit „+1“ und eine Zwiebel mit „+2“
+- **AND** nach 2 Sekunden sind alle drei zerteilt, und eine Spur verbindet Pilz und Zwiebel
 
 #### Scenario: Gleiches Tempo auf jedem Gerät
 - **WHEN** der Hinweis auf einem Gerät mit 60 Hz und auf einem mit 120 Hz zu sehen ist
