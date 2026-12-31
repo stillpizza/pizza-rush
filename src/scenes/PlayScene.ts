@@ -3,7 +3,7 @@ import type { OnCue } from '../core/cues';
 import { profitOf, starsFor } from '../core/day';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { positionOf, type Point } from '../core/flight';
-import { forgottenOn, hintInSight, missingOn, type Hint } from '../core/hints';
+import { forgottenOn, hintInSight, missingOn, surplusOf, type Hint } from '../core/hints';
 import { INGREDIENTS } from '../core/ingredients';
 import type { Order } from '../core/order';
 import { signalOf, stageOf, type Signal } from '../core/oven';
@@ -104,6 +104,12 @@ export class PlayScene extends Scene {
         if (hint) this.explain(hint, this.round.current!.customer.order);
         return hint !== null;
       },
+      topping: (kind) => {
+        const { round } = this;
+        const hint = day && surplusOf(kind, round, progress.seen);
+        if (hint) this.explain(hint, round.current!.customer.order, [...round.toppings, kind]);
+        return hint !== null;
+      },
     });
     this.cut = new CutView(this, this.round);
     this.oven = new OvenView(this, this.round);
@@ -157,7 +163,7 @@ export class PlayScene extends Scene {
     paintAhead(this, PAINTING_MS);
     if (this.round.over && this.overSince === null) this.end();
     const hint = this.hintInSight;
-    if (hint) this.explain(hint, this.round.current?.customer.order ?? null);
+    if (hint) this.explain(hint, null);
     this.report();
   }
 
@@ -232,10 +238,10 @@ export class PlayScene extends Scene {
   }
 
   /** Erklärt etwas beim ersten Mal. Auch dabei steht alles still. */
-  private explain(hint: Hint, order: Order | null): void {
+  private explain(hint: Hint, order: Order | null, toppings = this.round.toppings): void {
     this.releaseAll();
     this.details.close();
-    this.hints.show(hint, order, this.round.toppings);
+    this.hints.show(hint, order, toppings);
     this.scene.pause();
   }
 

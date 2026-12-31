@@ -46,6 +46,8 @@ export class PrepView {
       cut: () => void;
       /** Die Pizza soll in den Ofen. Liefert, ob sie noch liegen bleibt, weil vorher ein Hinweis kommt. */
       bake: () => boolean;
+      /** Eine Zutat soll auf die Pizza. Liefert, ob sie deshalb in der Schale bleibt. */
+      topping: (kind: Ingredient) => boolean;
     },
   ) {
     this.layer = scene.add.layer();
@@ -63,6 +65,7 @@ export class PrepView {
     this.work = new WorkSurface(scene, round, own, this.bowls, this.bench, {
       broke: () => this.notice.show(t('prep.broke'), NOTICE, TEXT.badLight),
       pizza: () => this.bake(),
+      beforeTopping: (kind) => this.on.topping(kind),
       topping: (kind, result, time) => this.showTopping(kind, result, time),
     });
     this.moreButton = new Button(scene, 104, 521, 176);
