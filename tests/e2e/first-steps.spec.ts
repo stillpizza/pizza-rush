@@ -13,10 +13,12 @@ import {
   expectState,
   goTo,
   MODE,
+  MORE,
   nextFrame,
   openMap,
   openSettings,
   PACK,
+  pack,
   PIZZA,
   POT,
   readState,
@@ -180,4 +182,35 @@ test('ohne Tutorials keine Hand, nach dem Zurücksetzen wieder', async ({ page }
   expect(await readState(page, 'station')).toBe('counter');
   await tap(page, STATION.counter);
   await expectState(page, 'hand', '');
+});
+
+test('ein Zurücksetzen in einem anderen Tab macht die laufende Runde nicht rückgängig', async ({
+  page,
+}) => {
+  await start(page, {
+    order: TWO_TOMATOES_ONE_CHEESE,
+    seen: HINTS.filter((hint) => hint !== 'slicing'),
+  });
+  const hints = () =>
+    page.evaluate(() => (JSON.parse(localStorage.getItem('story')!) as { hints: string[] }).hints);
+  await accept(page);
+  await bakeAndTakeOut(page);
+  await pack(page, { cuts: 2 });
+  await goTo(page, 'counter');
+  await tap(page, COLLECT);
+  await expect.poll(hints).toContain('firstSteps');
+  // Das macht der andere Tab.
+  await page.evaluate(() => {
+    const story = JSON.parse(localStorage.getItem('story')!) as object;
+    localStorage.setItem('story', JSON.stringify({ ...story, hints: [], resets: 1 }));
+  });
+  // Mit dem nächsten Hinweis übernimmt diese Runde das Zurücksetzen.
+  await goTo(page, 'prep');
+  await tap(page, MORE);
+  await expectState(page, 'help', /./);
+  await page.waitForTimeout(SETTLE_MS);
+  await tap(page, [196, 431]);
+  await expectState(page, 'help', '');
+  await skip(page, 1);
+  expect(await hints()).toEqual(['slicing']);
 });

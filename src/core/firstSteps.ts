@@ -62,7 +62,9 @@ function preparing(round: Round): FirstStep | null {
   if (dough.taps < FULL_TAPS) return { do: 'roll' };
   if (!dough.sauced) return { do: 'sauce' };
   const [need] = needs.get(current!)!;
-  if (!need) return bakeState === 'ready' ? { do: 'bake' } : null;
+  // Auf eine volle Pizza passt nichts mehr, auch wenn etwas fehlt.
+  const full = need && round.checkTopping(need.kind) === 'full';
+  if (!need || full) return bakeState === 'ready' ? { do: 'bake' } : null;
   // Eine leere Schale sagt selbst, was zu tun ist.
   return round.stock.count(need.kind) > 0 && choice.includes(need.kind)
     ? { do: 'topping', kind: need.kind }

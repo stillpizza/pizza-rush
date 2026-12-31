@@ -1,9 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import { nextStep } from '../../src/core/firstSteps';
 import { STAGE_MS } from '../../src/core/oven';
-import { Round } from '../../src/core/round';
+import { MAX_TOPPINGS, Round } from '../../src/core/round';
 import { DAYS } from '../../src/core/story';
-import { bakeNext, fill, hang, rollOut, run, seeded, TWO_TOMATOES_ONE_CHEESE } from './helpers';
+import {
+  addToppings,
+  bakeNext,
+  fill,
+  giveDough,
+  hang,
+  rollOut,
+  run,
+  seeded,
+  TWO_TOMATOES_ONE_CHEESE,
+} from './helpers';
 
 const [MONDAY] = DAYS;
 
@@ -95,6 +105,16 @@ describe('der nächste Handgriff', () => {
       round.addTopping(step.kind);
     }
     expect(kinds).toEqual(['tomato', 'tomato', 'cheese']);
+    expect(nextStep(round)).toEqual({ do: 'bake' });
+  });
+
+  test('zeigt bei voller Pizza auf den Ofen, auch wenn etwas fehlt', () => {
+    const round = opened();
+    hang(round);
+    round.goTo('prep');
+    giveDough(round);
+    run(round, 10);
+    addToppings(round, Array<'tomato'>(MAX_TOPPINGS).fill('tomato'));
     expect(nextStep(round)).toEqual({ do: 'bake' });
   });
 

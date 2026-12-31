@@ -84,6 +84,8 @@ export class PlayScene extends Scene {
   private pause!: PauseMenu;
   private hints!: HintCard;
   private hand!: GuidingHand;
+  /** Ist der erste Verkauf dieser Runde schon gemerkt? */
+  private soldNoted = false;
   private taps!: Taps;
   /** Der letzte Tipp auf „Zur Pizza“, „Abkassieren“ oder „Weiter“. Dort liegt danach etwas anderes. */
   private switchTap: SwitchTap | null = null;
@@ -106,6 +108,7 @@ export class PlayScene extends Scene {
     this.doneSince = null;
     this.overSince = null;
     this.dayEnd = null;
+    this.soldNoted = false;
     this.switchTap = tap ?? null;
     this.gameOver = null;
 
@@ -198,7 +201,11 @@ export class PlayScene extends Scene {
   private guide(ms: number): void {
     const { hand, round, seen } = this;
     // Wer ohne Tutorials schon verkauft hat, braucht sie danach auch nicht mehr.
-    if (round.sold > 0 && !progress.seen.has('firstSteps')) markSeen('firstSteps');
+    // Nur einmal, sonst machte diese Runde ein Zurücksetzen in einem anderen Tab rückgängig.
+    if (round.sold > 0 && !this.soldNoted) {
+      this.soldNoted = true;
+      if (!progress.seen.has('firstSteps')) markSeen('firstSteps');
+    }
     const guiding = !seen.has('firstSteps') && round.sold === 0 && !this.details.ticket;
     hand.update(ms, guiding ? nextStep(round) : null);
   }
