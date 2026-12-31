@@ -38,7 +38,7 @@ const FADE_MS = 140;
 const MARK = { from: 153, to: 162, width: 7 };
 const NOTICE = { x: PIZZA.x, y: 215 };
 
-const PACK = { x: 311, y: 495, width: 154, height: 94 };
+const PACK = { x: 328, y: 495, width: 124, height: 94 };
 
 /** Mitte des Rads im Bild des Pizzarollers, von der Bildmitte aus gemessen. */
 const WHEEL = 8.25;
@@ -123,11 +123,13 @@ export class FinishView {
     this.own = onLayer(this.layer);
     const { own } = this;
     own(addImage(scene, 'finish', WIDTH / 2, 315.5));
-    this.nothing = own(addText(scene, PIZZA.x, PIZZA.y, t('finish.nothing'), 22, TEXT.light));
+    this.nothing = own(
+      addText(scene, PIZZA.x, PIZZA.y, t('finish.nothing'), 'heading', TEXT.light),
+    );
     this.marks = own(scene.add.graphics().setDepth(3));
     this.packButton = own(addImage(scene, 'pack-off', PACK.x, PACK.y).setDepth(2));
     this.packLabel = own(
-      addText(scene, PACK.x, PACK.y + 28, t('finish.pack'), 18, TEXT.muted).setDepth(2),
+      addText(scene, PACK.x, PACK.y + 28, t('finish.pack'), 'strong', TEXT.muted).setDepth(2),
     );
     this.wheel = own(addImage(scene, 'wheel', 0, 0).setDepth(5).setVisible(false));
     this.trails = new Trails(scene, own);
@@ -293,7 +295,6 @@ export class FinishView {
     const collect = button === 'collect';
     packLabel
       .setText(t(collect ? 'finish.collect' : 'finish.pack'))
-      .setFontSize(collect ? 20 : 18)
       .setColor({ on: TEXT.dark, off: TEXT.muted, collect: TEXT.light }[button])
       .setY(PACK.y + (collect ? -2 : 28));
   }

@@ -28,10 +28,9 @@ export interface SwitchControl {
 interface Look {
   width: number;
   gap: number;
-  size: number;
   own?: Own;
 }
-const USUAL: Look = { width: 176, gap: 12, size: 18 };
+const USUAL: Look = { width: 176, gap: 12 };
 
 /**
  * Schalter für Geräusche und Musik nebeneinander, `x` und `y` sind die Mitte zwischen beiden.
@@ -49,7 +48,7 @@ export function createSwitch(
   x: number,
   y: number,
   { name, target }: { name: SwitchName; target: { readonly enabled: boolean; toggle(): void } },
-  { width, size, own }: Look,
+  { width, own }: Look,
 ): SwitchControl {
   const paper = addWideImage(scene, 'switch-on', {
     x,
@@ -58,7 +57,7 @@ export function createSwitch(
     height: HEIGHT + MARGIN.height,
     corner: MARGIN.corner,
   }).setDepth(41);
-  const label = addText(scene, x, y, '', size, TEXT.dark).setDepth(41);
+  const label = addText(scene, x, y, '', 'strong', TEXT.dark).setDepth(41);
   own?.(paper);
   own?.(label);
   const show = () => {

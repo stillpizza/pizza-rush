@@ -4,16 +4,7 @@ import type { Point } from '../core/flight';
 import { addImage } from '../images';
 import { HEIGHT, WIDTH } from '../screen';
 import { t, type TextKey } from '../texts';
-import {
-  actionAt,
-  addText,
-  Button,
-  clearLayer,
-  onLayer,
-  TEXT,
-  TITLE_FONT,
-  type ButtonLook,
-} from './look';
+import { actionAt, addText, Button, clearLayer, onLayer, TEXT, type ButtonLook } from './look';
 import { createSoundSwitches } from './soundSwitches';
 import { HEADER_BOTTOM } from './TicketBar';
 import type { SwitchTap } from './Taps';
@@ -95,21 +86,11 @@ export class PauseMenu {
     own(scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.72));
     own(addImage(scene, 'panel', CENTER, PANEL_Y));
     const menu = page === 'menu';
-    own(
-      addText(
-        scene,
-        CENTER,
-        222,
-        t(menu ? 'pause.title' : 'pause.sure'),
-        menu ? 36 : 30,
-        TEXT.dark,
-      ).setFontFamily(TITLE_FONT.fontFamily),
-    );
+    own(addText(scene, CENTER, 222, t(menu ? 'pause.title' : 'pause.sure'), 'title', TEXT.dark));
     if (menu) {
       this.switched = createSoundSwitches(scene, CENTER, 288, {
         width: 146,
         gap: 10,
-        size: 17,
         own,
       });
       this.add('light', 'pause.restart', HALF.left, 354, HALF.width, () => this.turn('restart'));
@@ -117,7 +98,14 @@ export class PauseMenu {
       this.add('green', 'pause.resume', CENTER, 428, FULL_WIDTH, this.on.resume);
     } else {
       own(
-        addText(scene, CENTER, 284, t(`pause.${page}.${inStory ? 'day' : 'text'}`), 18, TEXT.dark)
+        addText(
+          scene,
+          CENTER,
+          284,
+          t(`pause.${page}.${inStory ? 'day' : 'text'}`),
+          'normal',
+          TEXT.dark,
+        )
           .setAlign('center')
           .setWordWrapWidth(270),
       );

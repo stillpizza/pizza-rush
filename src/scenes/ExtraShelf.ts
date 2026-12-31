@@ -2,14 +2,15 @@ import type { GameObjects, Scene } from 'phaser';
 import { shareOf, type BakedPizza } from '../core/board';
 import type { Point } from '../core/flight';
 import { isSprig, type Garnish } from '../core/ingredients';
-import { addImage } from '../images';
+import { addImage, addWideImage } from '../images';
 import { t } from '../texts';
 import { addText, TEXT, YELLOW, type Own } from './look';
 
-const PLACE = { x: 42, step: 76, y: 495, height: 92 };
+const PLACE = { x: 45, step: 87, y: 495, height: 92 };
 /** Flaschen und Streuer stehen auf dem Tresen und ragen über ihren Platz hinaus. */
 const BOTTLE = { y: PLACE.y - 21, scale: 0.93 };
-const LABEL = { y: PLACE.y + 30, width: 63 };
+/** Lange Namen bekommen ein breiteres Schild, sonst ist es so breit wie der Platz. */
+const LABEL = { y: PLACE.y + 30, margin: 10, width: 74, height: 28, corner: 11 };
 const BAR = { y: PLACE.y + 39.5, width: 56, height: 3 };
 const USED_ALPHA = 0.4;
 /** So blinkt, was noch fehlt. */
@@ -17,7 +18,9 @@ const BLINK = { ms: 2000, periodMs: 500, alpha: 0.2 };
 
 interface Place {
   readonly kind: Garnish;
-  readonly parts: readonly (GameObjects.Image | GameObjects.Rectangle | GameObjects.Text)[];
+  readonly parts: readonly (
+    GameObjects.Image | GameObjects.NineSlice | GameObjects.Rectangle | GameObjects.Text
+  )[];
   /** Flasche, Streuer oder was in der Schale liegt. */
   readonly content: GameObjects.Image;
   readonly bar: GameObjects.Rectangle;
@@ -89,8 +92,14 @@ export class ExtraShelf {
   private place(kind: Garnish, index: number): Place {
     const { scene, own } = this;
     const x = PLACE.x + index * PLACE.step;
-    const label = addText(scene, x, LABEL.y, t(`garnish.${kind}`), 12.5, TEXT.light);
-    label.setScale(Math.min(1, LABEL.width / label.width));
+    const label = addText(scene, x, LABEL.y, t(`garnish.${kind}`), 'small', TEXT.light);
+    const plate = {
+      x,
+      y: PLACE.y + 31,
+      width: Math.max(LABEL.width, label.width + LABEL.margin),
+      height: LABEL.height,
+      corner: LABEL.corner,
+    };
     const bar = scene.add.rectangle(x - BAR.width / 2, BAR.y, BAR.width, BAR.height, YELLOW);
     bar.setOrigin(0, 0.5);
     const content = isSprig(kind)
@@ -98,7 +107,7 @@ export class ExtraShelf {
       : addImage(scene, kind, x, BOTTLE.y, BOTTLE.scale);
     const parts = isSprig(kind)
       ? [addImage(scene, 'bowl-garnish', x, PLACE.y), content]
-      : [addImage(scene, 'stand', x, PLACE.y), content, addImage(scene, 'plate', x, PLACE.y + 31)];
+      : [addImage(scene, 'stand', x, PLACE.y), content, addWideImage(scene, 'plate', plate)];
     const all = [...parts, bar, label].map((part) => own(part.setDepth(2)));
     return { kind, parts: all, content, bar };
   }

@@ -5,7 +5,7 @@ import { tutorials } from '../settings';
 import { speaker } from '../sound';
 import { resetTutorials } from '../story';
 import { t } from '../texts';
-import { addText, TEXT, TITLE_FONT } from './look';
+import { addText, TEXT } from './look';
 import { Panel } from './Panel';
 import { Slider } from './Slider';
 import { createSwitch, type SwitchControl, type SwitchName } from './soundSwitches';
@@ -15,7 +15,7 @@ const DIM = 0.72;
 const BOX = { y: 312, width: 350, height: 456, title: 124 };
 const LEFT = WIDTH / 2 - 78;
 const RIGHT = WIDTH / 2 + 78;
-const LOOK = { width: 146, gap: 10, size: 17 };
+const LOOK = { width: 146, gap: 10 };
 const SOUND_Y = 184;
 const MUSIC_Y = 246;
 const TUTORIALS = { heading: 299, switches: 344, reset: 410 };
@@ -51,8 +51,8 @@ export class SettingsPanel {
       { target: music, slider: new Slider(scene, own, RIGHT, MUSIC_Y, music.level) },
     ];
     own(
-      addText(scene, WIDTH / 2, TUTORIALS.heading, t('settings.tutorials'), 20, TEXT.dark),
-    ).setFontFamily(TITLE_FONT.fontFamily);
+      addText(scene, WIDTH / 2, TUTORIALS.heading, t('settings.tutorials'), 'heading', TEXT.dark),
+    );
     const button = panel.addButton(TUTORIALS.reset, 'light', t('settings.reset'), () => {
       resetTutorials();
       button.show('off', t('settings.reset.done'));

@@ -17,8 +17,22 @@ import { PIXELS } from '../screen';
 
 /** Text ist mindestens doppelt so fein wie die Fläche, damit kleine Schrift klar bleibt. */
 const resolution = Math.max(2, PIXELS);
-export const FONT = { fontFamily: 'Fredoka, system-ui, sans-serif', resolution };
-export const TITLE_FONT = { ...FONT, fontFamily: '"Fredoka Bold", system-ui, sans-serif' };
+const FONT = { fontFamily: 'Fredoka, system-ui, sans-serif', resolution };
+const TITLE_FONT = { ...FONT, fontFamily: '"Fredoka Bold", system-ui, sans-serif' };
+
+/** Alle Schriftgrößen des Spiels. Wofür jede gedacht ist, steht in docs/stil.md. */
+const TEXT_SIZES = {
+  small: 14,
+  normal: 16,
+  strong: 18,
+  heading: 22,
+  title: 30,
+  shout: 42,
+  name: 58,
+};
+export type TextSize = keyof typeof TEXT_SIZES;
+/** Ab dieser Größe ist Text fett. */
+const BOLD_FROM = TEXT_SIZES.heading;
 
 export function loadFonts(scene: Scene): void {
   scene.load.font('Fredoka', fredoka, 'woff2');
@@ -78,12 +92,14 @@ export function addText(
   x: number,
   y: number,
   text: string,
-  size: number,
+  size: TextSize,
   color: string,
   origin = 0.5,
 ): GameObjects.Text {
+  const pixels = TEXT_SIZES[size];
+  const font = pixels < BOLD_FROM ? FONT : TITLE_FONT;
   return scene.add
-    .text(x, y, text, { ...FONT, fontSize: `${size}px`, color })
+    .text(x, y, text, { ...font, fontSize: `${pixels}px`, color })
     .setOrigin(origin, 0.5);
 }
 
@@ -123,11 +139,17 @@ export function addNumber(
   y: number,
   size: number,
 ): GameObjects.GameObject[] {
-  // Mehr Ziffern werden schmaler, damit sie im Kreis bleiben.
-  const font = size * [0.66, 0.66, 0.55, 0.42][Math.min(3, String(number).length)]!;
+  // Die einzige freie Größe: Die Ziffern füllen den Kreis, mehr davon werden schmaler.
+  const digits = size * [0.66, 0.66, 0.55, 0.42][Math.min(3, String(number).length)]!;
   return [
     addImage(scene, `number-${color}`, x, y, size / 46),
-    addText(scene, x, y - size * 0.02, String(number), font, TEXT.light),
+    scene.add
+      .text(x, y - size * 0.02, String(number), {
+        ...FONT,
+        fontSize: `${digits}px`,
+        color: TEXT.light,
+      })
+      .setOrigin(0.5),
   ];
 }
 
@@ -153,7 +175,7 @@ export class Button {
     const { height, corner } = BUTTON;
     this.paper = addWideImage(scene, 'button-off', { x: 0, y: 1.5, width, height, corner });
     // Ein langer Text bekommt zwei Zeilen, bevor er zu klein wird.
-    this.label = addText(scene, 0, 0, '', 18, TEXT.muted)
+    this.label = addText(scene, 0, 0, '', 'strong', TEXT.muted)
       .setAlign('center')
       .setWordWrapWidth((width - 24) * 1.2);
     this.root = scene.add.container(x, y, [this.paper, this.label]).setVisible(false);

@@ -26,9 +26,11 @@ export class MoneyView {
     const { x, y } = PLACE;
     this.shown = round.money;
     own(addImage(scene, 'tablet', x, y + 3, 0.86).setDepth(24));
-    this.amount = own(addText(scene, x, y, '', 19, TEXT.yellow).setDepth(25));
+    this.amount = own(addText(scene, x, y, '', 'strong', TEXT.yellow).setDepth(25));
     this.delta = own(
-      addText(scene, x, CHANGE_Y, '', 22, TEXT.goodLight).setStroke(TEXT.outline, 7).setDepth(25),
+      addText(scene, x, CHANGE_Y, '', 'heading', TEXT.goodLight)
+        .setStroke(TEXT.outline, 7)
+        .setDepth(25),
     );
     this.write();
   }

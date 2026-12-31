@@ -16,7 +16,7 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 - **Ort: Food Truck in New York.** Urban mit etwas Punk. Am Tresen die Straße, drinnen Edelstahl und dunkles Blech, dazu gelb-schwarzes Taxi-Karo. Die warme Backstube von vorher ist abgelöst.
 - **Karte:** eine Straße von oben, an der die Tage liegen, mit Häusern, Bäumen und Fluss am Rand. Die ganze Woche ist ohne Wischen zu sehen. Gelb pulsiert, was dran ist, Schwarz ist geschafft, Grau noch zu. Linienplan und Straßenzug standen zur Wahl.
 - **Farben:** Fast-Schwarz `#141519` als Grund, helles Papier für Zettel und Felder. Taxi-Gelb für alles, was gewählt ist oder man antippt. Grün heißt Geld oder „jetzt richtig“, Rot heißt „In den Ofen“ oder Fehler, pulsierendes Rot „sofort handeln“, Pink bleibt Akzent im Hintergrund.
-- **Schrift:** Fredoka, für Titel und große Meldungen in der fetteren Stärke.
+- **Schrift:** Fredoka in sieben festen Größen, siehe „Schrift“.
 - **Die Pizza ist das Herzstück.** Sie soll in jedem Schritt Appetit machen, am meisten, wenn sie fertig ist: große, ordentlich verteilte Stücke unter zerlaufenem Käse. „Gestreut“ mit vielen kleinen Stücken stand zur Wahl. Nur was klein ist, also Mais und Oliven, liegt einzeln über die ganze Pizza verstreut, nie in Häufchen.
 - **Käse** ist nur zu sehen, wenn welcher aufgelegt wurde. Eine, zwei und drei Portionen sehen deutlich verschieden aus, und auch unter der dichtesten Decke schauen Zutaten heraus. Geriebener ist gelb und läuft über alles, Mozzarella ist weiß und bleibt in Fladen liegen.
 - **Zutaten** sind im Flug ganz, in den Schalen und auf der Pizza geschnitten. Als Symbol auf Zetteln sehen sie aus wie das, wonach man gerade greift: beim Schneiden ganz, sonst geschnitten. Umriss und Farbe unterscheiden sie sofort, auch die Extras: Basilikum breit und glatt, Rucola lang und gezackt, Oregano winzig und dunkel.
@@ -24,6 +24,23 @@ Vom PO in `/varianten` entschieden. Gilt für alles Neue, bis er es ändert.
 - **Behälter** zeigen, was man damit macht: Blätter und Hobel liegen in Schalen, Öle stehen in Flaschen, Gewürze in Streuern. Schalen werden für mehr Auswahl nicht kleiner.
 - **Backstufen** zeigt ein Tacho mit Zeiger und grünem Wunschbereich. Der letzte Abschnitt ist rot-schwarz gestreift und wird ganz rot, wenn die Pizza verbrannt ist. Eine Flamme am Ende eines kürzeren Rings stand zur Wahl. Nie eine Skala aus Brauntönen.
 - **Bilder** sind SVG-Dateien in `src/images/`. Die Zeichenfläche jeder Datei ist ihre Größe im Spiel. Pizza, geschnittene Zutaten und Extras malt das Spiel selbst (`src/pizza/`), weil es zu viele Beläge für fertige Bilder gibt.
+
+## Schrift
+
+| Stufe | Im Code | Größe | Stärke | Wofür |
+| --- | --- | --- | --- | --- |
+| Klein | `small` | 14 | normal | Namen unter Bildern, Angaben auf Zetteln, Zähler |
+| Normal | `normal` | 16 | normal | Erklärungen, Stationen, graue Nebensätze |
+| Betont | `strong` | 18 | normal | Knöpfe, Beträge, Zeilen im Tagesabschluss |
+| Überschrift | `heading` | 22 | fett | Teile einer Tafel, Zahlen auf der Karte, Ergebnis |
+| Titel | `title` | 30 | fett | Titel jeder Tafel, Ort des Tages, kurze Hinweise im Spiel |
+| Meldung | `shout` | 42 | fett | „Spiel vorbei“ und „Alles voll“ |
+| Name | `name` | 58 | fett | nur „Pizza Rush“ auf dem Startbildschirm |
+
+1. Kleiner als 14 wird Text nie. Normale Stärke bis 18, fett ab 22.
+2. Passt ein Text nicht, wird er gekürzt oder bekommt mehr Platz. Er wird nicht kleiner.
+3. Größen kommen nur aus dieser Liste (`addText` in `src/scenes/look.ts`). Eine freie Zahl fällt schon bei der Typprüfung auf.
+4. Einzige Ausnahme sind die Ziffern in runden Nummern, sie füllen den Kreis.
 
 ## Aufräumen
 

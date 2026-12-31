@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import { WIDTH } from '../screen';
-import { addText, TEXT, TITLE_FONT, type Own } from './look';
+import { addText, TEXT, type Own } from './look';
 
 const SHOW_MS = 900;
 const FADE_MS = 250;
@@ -22,10 +22,7 @@ export class Notice {
     const { scene } = this;
     this.hide();
     this.text = text;
-    const view = addText(scene, x, y, text, 30, color)
-      .setFontFamily(TITLE_FONT.fontFamily)
-      .setStroke(TEXT.outline, 8)
-      .setDepth(7);
+    const view = addText(scene, x, y, text, 'title', color).setStroke(TEXT.outline, 8).setDepth(7);
     // Auch der längste Hinweis bleibt im Bild.
     const half = view.width / 2 + 8;
     view.setX(Math.min(WIDTH - half, Math.max(half, x)));

@@ -8,7 +8,7 @@ import { toField, useSharpCamera } from '../screen';
 import { arriveAt, progress } from '../story';
 import { t } from '../texts';
 import { DayCard } from './DayCard';
-import { addText, onLayer, pulseAt, TEXT, TITLE_FONT, YELLOW } from './look';
+import { addText, onLayer, pulseAt, TEXT, YELLOW } from './look';
 import { Notice } from './Notice';
 import { prepareGame } from './PizzaPicture';
 import type { PlayData } from './PlayScene';
@@ -56,13 +56,13 @@ export class MapScene extends Scene {
     this.settle();
     addImage(this, 'map', 0, 0).setOrigin(0);
     this.line = this.add.graphics();
-    addText(this, 58, 23, t('map.week'), 14, TEXT.yellow, 0);
-    addText(this, 58, 45, t('map.city'), 24, TEXT.light, 0).setFontFamily(TITLE_FONT.fontFamily);
+    addText(this, 58, 23, t('map.week'), 'small', TEXT.yellow, 0);
+    addText(this, 58, 45, t('map.city'), 'heading', TEXT.light, 0);
     addImage(this, 'star', 312, 34, 28 / 68);
     const total = `${progress.total}/${DAYS.length * MAX_STARS}`;
-    addText(this, 376, 35, total, 20, TEXT.light, 1);
-    addText(this, 309, 96, t('map.nextWeek'), 13, TEXT.light);
-    addText(this, 309, 112, t('map.soon'), 12, '#c5ccd2');
+    addText(this, 376, 35, total, 'strong', TEXT.light, 1);
+    addText(this, 309, 96, t('map.nextWeek'), 'small', TEXT.light);
+    addText(this, 309, 112, t('map.soon'), 'small', '#c5ccd2');
     for (const day of DAYS) this.addDay(day);
     this.truck = addImage(this, 'truck', 0, 0).setOrigin(0.5, 0.963);
     this.placeTruck(STOPS[progress.current.id].length);
@@ -97,7 +97,7 @@ export class MapScene extends Scene {
     // Das Bild hat unten Platz für den Schatten.
     addImage(this, next ? 'day-next' : stars > 0 ? 'day-done' : 'day-off', x, y);
     const color = next ? TEXT.dark : stars > 0 ? TEXT.light : '#dfe3e6';
-    addText(this, x, y, day.id, 22, color).setFontFamily(TITLE_FONT.fontFamily);
+    addText(this, x, y, day.id, 'heading', color);
     if (stars === 0) return;
     addImage(this, 'day-stars', x, y + SMALL_STAR.y);
     for (let star = 0; star < MAX_STARS; star++) {

@@ -90,7 +90,7 @@ export class Bowls {
     const ghost = addImage(scene, 'sign', 0, -height * 0.6).setAlpha(0.4);
     const heap = addImage(scene, 'sign', 0, -height / 2 - 1.5);
     const sign = addImage(scene, 'sign', 0, -1);
-    const label = addText(scene, 0, -2, '', 15.5, TEXT.light);
+    const label = addText(scene, 0, -2, '', 'normal', TEXT.light);
     const root = own(
       scene.add.container(0, ROW.y + height, [paper, ghost, heap, sign, label]).setDepth(4),
     );

@@ -9,20 +9,20 @@ import {
   clearLayer,
   onLayer,
   TEXT,
-  TITLE_FONT,
   type ButtonLook,
   type Own,
+  type TextSize,
 } from './look';
 
 const CENTER = WIDTH / 2;
 const PANEL_Y = 330;
-const TITLE = { y: 220, size: 30, width: 296 };
+const TITLE = { y: 220, width: 296 };
 const TEXT_WIDTH = 292;
 const BUTTON_WIDTH = 302;
 const CORNER = 40;
 
 /** Eine Tafel in eigener Größe. `y` ist ihre Mitte, `title` die Höhe der Überschrift. */
-type Box = Record<'y' | 'width' | 'height' | 'title', number> & { titleSize?: number };
+type Box = Record<'y' | 'width' | 'height' | 'title', number> & { titleSize?: TextSize };
 
 /** Eine Tafel in der Mitte. Alles dahinter ist abgedunkelt. */
 export class Panel<Act> {
@@ -46,13 +46,12 @@ export class Panel<Act> {
         : addImage(scene, 'panel', CENTER, PANEL_Y),
     );
     const heading = own(
-      addText(scene, CENTER, box?.title ?? TITLE.y, title, box?.titleSize ?? TITLE.size, TEXT.dark),
+      addText(scene, CENTER, box?.title ?? TITLE.y, title, box?.titleSize ?? 'title', TEXT.dark),
     );
-    heading.setFontFamily(TITLE_FONT.fontFamily);
     heading.setScale(Math.min(1, TITLE.width / heading.width));
   }
 
-  addText(y: number, text: string, size: number): void {
+  addText(y: number, text: string, size: TextSize): void {
     const { scene, own } = this;
     own(addText(scene, CENTER, y, text, size, TEXT.dark))
       .setAlign('center')
@@ -71,7 +70,7 @@ export class Panel<Act> {
     images.forEach(({ name, scale, label }, index) => {
       const x = CENTER + (index - (images.length - 1) / 2) * 92;
       own(addImage(scene, name, x, label ? 268 : 276, scale));
-      if (label) own(addText(scene, x, 304, label, 15, TEXT.dark));
+      if (label) own(addText(scene, x, 304, label, 'small', TEXT.dark));
     });
   }
 

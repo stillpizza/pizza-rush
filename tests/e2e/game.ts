@@ -75,13 +75,13 @@ export const SLOTS: readonly Point[] = [
 /** Mitte der Pizza an der Station Anrichten. */
 export const PIZZA = [196, 262] as const;
 /** Mitte eines Platzes für Extras, von links gezählt. */
-export const extraAt = (place: number): Point => [42 + place * 76, 485];
+export const extraAt = (place: number): Point => [45 + place * 87, 485];
 /** Was bei einer festen Bestellung zur ersten Pizza bereitsteht. */
 export const FIRST_EXTRAS: readonly Garnish[] = ['basil', 'rocket', 'parmesan'];
 export const EXTRA = { basil: extraAt(0), rocket: extraAt(1), parmesan: extraAt(2) } as const;
 /** Dort hält der Finger ein Extra, wenn es hier landen soll, gemessen ab der Mitte der Pizza. */
 export const holdOver = ([x, y]: Point): Point => [PIZZA[0] + x + 36, PIZZA[1] + y + 33];
-export const PACK = [311, 495] as const;
+export const PACK = [328, 495] as const;
 /** Der Pause-Knopf, die Knöpfe im Pause-Menü und die der Rückfragen. */
 export const PAUSE = [36, 43] as const;
 export const RESUME = [196, 428] as const;

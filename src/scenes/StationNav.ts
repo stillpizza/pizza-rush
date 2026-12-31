@@ -68,7 +68,7 @@ export class StationNav {
     const button = (station: Station) => ({
       paper: own(addImage(scene, 'station-off', navX(station), 0)),
       icon: own(addImage(scene, ICONS[station].name, navX(station) + ICONS[station].x, 0)),
-      label: own(addText(scene, navX(station), 0, t(`station.${station}`), 16, TEXT.dark)),
+      label: own(addText(scene, navX(station), 0, t(`station.${station}`), 'normal', TEXT.dark)),
     });
     this.buttons = {
       counter: button('counter'),
@@ -78,7 +78,7 @@ export class StationNav {
     };
     const badge = (name: ImageName, station: Station, x: number): Badge => ({
       paper: own(addImage(scene, name, navX(station) + x, 0, BADGE)),
-      label: own(addText(scene, navX(station) + 34, 0, '', 14, TEXT.light)),
+      label: own(addText(scene, navX(station) + 34, 0, '', 'small', TEXT.light)),
     });
     this.orders = badge('badge-orders', 'counter', 26);
     this.pickups = badge('badge-pickups', 'counter', 26);
@@ -147,6 +147,6 @@ export class StationNav {
     const [top, height] = active ? [561, 90] : [567, 80];
     paper.setTexture(`station-${active ? 'on' : 'off'}`).setY(top - 4 + (height + 10) / 2);
     icon.setY(top + height * 0.38).setScale((ICONS[station].size * (active ? 1 : 0.9)) / PIXELS);
-    label.setY(top + height - 15).setFontSize(active ? 16.5 : 16);
+    label.setY(top + height - 15);
   }
 }

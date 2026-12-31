@@ -6,10 +6,10 @@ import { Panel } from './Panel';
 import { createSoundSwitches } from './soundSwitches';
 import type { SwitchTap } from './Taps';
 
-const BOX = { y: 330, width: 340, height: 366, title: 206, titleSize: 42 };
+const BOX = { y: 330, width: 340, height: 366, title: 206, titleSize: 'shout' } as const;
 const DIM = 0.6;
 const SOLD_Y = 260;
-const SWITCHES = { y: 322, width: 146, gap: 10, size: 17 };
+const SWITCHES = { y: 322, width: 146, gap: 10 };
 /** Unten steht wie beim Tagesabschluss, was am nächsten liegt. */
 const BUTTONS = { leave: 393, again: 462 };
 
@@ -25,7 +25,7 @@ export interface GameOver {
 /** Das Endbild im endlosen Spiel, über dem laufenden Bild. */
 export function showGameOver(scene: Scene, sold: number, on: { again: Act; leave: Act }): GameOver {
   const panel = new Panel<Act>(scene, t('over.title'), DIM, BOX);
-  panel.addText(SOLD_Y, `${t('over.sold')} ${sold}`, 22);
+  panel.addText(SOLD_Y, `${t('over.sold')} ${sold}`, 'heading');
   const { y, ...look } = SWITCHES;
   const switched = createSoundSwitches(scene, WIDTH / 2, y, { ...look, own: panel.own });
   panel.addButton(BUTTONS.leave, 'light', t('over.leave'), on.leave);
