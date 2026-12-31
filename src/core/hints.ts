@@ -2,6 +2,7 @@ import type { BakedPizza } from './board';
 import { FIELD, positionOf } from './flight';
 import type { Ingredient } from './ingredients';
 import { slipEntries } from './order';
+import { stageOf, timingOf, type BakingPizza } from './oven';
 import type { Plan } from './plan';
 import type { Round } from './round';
 
@@ -14,6 +15,9 @@ export const HINTS = [
   'slicing',
   'missing',
   'surplus',
+  'early',
+  'late',
+  'burnt',
 ] as const;
 export type Hint = (typeof HINTS)[number];
 
@@ -34,8 +38,20 @@ export function hintInSight(
     );
     return inSight ? 'mold' : null;
   }
-  const baking = station === 'oven' && oven.pizzas.length > 0 && stages.length > 0;
+  if (station !== 'oven') return null;
+  if (!seen.has('burnt') && burntIn(oven)) return 'burnt';
+  const baking = oven.pizzas.length > 0 && stages.length > 0;
   return baking && !seen.has('baking') ? 'baking' : null;
+}
+
+/** Die erste verbrannte Pizza im Ofen. */
+export const burntIn = ({ pizzas }: Round['oven']): BakingPizza | undefined =>
+  pizzas.find((pizza) => stageOf(pizza) === 'burnt');
+
+/** Kommt diese Pizza zu früh oder zu spät heraus, und der Spieler bekam das noch nie erklärt? */
+export function mistimed(pizza: BakingPizza, seen: Seen): 'early' | 'late' | null {
+  const timing = timingOf(pizza);
+  return (timing === 'early' || timing === 'late') && !seen.has(timing) ? timing : null;
 }
 
 /** Wäre diese Portion auf der Pizza zu viel, und der Spieler bekam das noch nie erklärt? */

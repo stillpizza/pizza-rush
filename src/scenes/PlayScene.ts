@@ -3,9 +3,17 @@ import type { OnCue } from '../core/cues';
 import { profitOf, starsFor } from '../core/day';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { positionOf, type Point } from '../core/flight';
-import { forgottenOn, HINTS, hintInSight, missingOn, surplusOf, type Hint } from '../core/hints';
+import {
+  burntIn,
+  forgottenOn,
+  HINTS,
+  hintInSight,
+  missingOn,
+  mistimed,
+  surplusOf,
+  type Hint,
+} from '../core/hints';
 import { INGREDIENTS } from '../core/ingredients';
-import type { Order } from '../core/order';
 import { signalOf, stageOf, type Signal } from '../core/oven';
 import { ENDLESS } from '../core/plan';
 import { Round } from '../core/round';
@@ -22,7 +30,7 @@ import { CutView } from './CutView';
 import { DayEnd } from './DayEnd';
 import { FinishView, type SwitchTap } from './FinishView';
 import { showGameOver } from './gameOver';
-import { HintCard } from './HintCard';
+import { HintCard, type Subject } from './HintCard';
 import { OvenView } from './OvenView';
 import { DOUGH, painter, SAUCED } from './PizzaPicture';
 import { PauseMenu } from './PauseMenu';
@@ -103,26 +111,34 @@ export class PlayScene extends Scene {
     this.prep = new PrepView(this, this.round, {
       cut: () => this.startCutting(),
       bake: () => {
-        const hint = missingOn(this.round, this.seen);
-        if (hint) this.explain(hint, this.round.current!.customer.order);
+        const { round } = this;
+        const hint = missingOn(round, this.seen);
+        const { toppings } = round;
+        if (hint) this.explain(hint, { order: round.current!.customer.order, toppings });
         return hint !== null;
       },
       topping: (kind) => {
         const { round } = this;
         const hint = surplusOf(kind, round, this.seen);
-        if (hint) this.explain(hint, round.current!.customer.order, [...round.toppings, kind]);
+        const toppings = [...round.toppings, kind];
+        if (hint) this.explain(hint, { order: round.current!.customer.order, toppings });
         return hint !== null;
       },
     });
     this.cut = new CutView(this, this.round);
-    this.oven = new OvenView(this, this.round);
+    this.oven = new OvenView(this, this.round, (pizza) => {
+      const hint = mistimed(pizza, this.seen);
+      if (hint) this.explain(hint, { pizza });
+      // Zu früh lässt sich noch ändern, zu spät nicht mehr.
+      return hint === 'early';
+    });
     this.finish = new FinishView(
       this,
       this.round,
       (tap) => this.switchTo('counter', tap),
       (pizza) => {
         const hint = forgottenOn(pizza, this.seen);
-        if (hint) this.explain(hint, pizza.ticket.customer.order);
+        if (hint) this.explain(hint, { order: pizza.ticket.customer.order });
         return hint !== null;
       },
     );
@@ -166,7 +182,7 @@ export class PlayScene extends Scene {
     paintAhead(this, PAINTING_MS);
     if (this.round.over && this.overSince === null) this.end();
     const hint = this.hintInSight;
-    if (hint) this.explain(hint, null);
+    if (hint) this.explain(hint, { pizza: burntIn(this.round.oven) });
     this.report();
   }
 
@@ -246,10 +262,10 @@ export class PlayScene extends Scene {
   }
 
   /** Erklärt etwas beim ersten Mal. Auch dabei steht alles still. */
-  private explain(hint: Hint, order: Order | null, toppings = this.round.toppings): void {
+  private explain(hint: Hint, about: Subject): void {
     this.releaseAll();
     this.details.close();
-    this.hints.show(hint, order, toppings);
+    this.hints.show(hint, about);
     this.scene.pause();
   }
 

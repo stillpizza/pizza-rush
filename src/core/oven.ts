@@ -14,6 +14,9 @@ const WARNING_MS = 3000;
 /** Was der Ofen meldet: Die Pizza ist genau richtig, oder sie muss jetzt schnell heraus. */
 export type Signal = 'go' | 'late';
 
+/** Was beim Antippen herauskommt: noch roh, zu früh, genau richtig, zu spät oder verbrannt. */
+export type Timing = 'raw' | 'early' | 'hit' | 'late' | 'burnt';
+
 export interface BakingPizza {
   readonly id: number;
   /** Platz im Ofen, 0 bis 2. */
@@ -33,6 +36,14 @@ export const timeLeft = (pizza: BakingPizza): number => Math.max(0, BURNT_MS - p
 /** Die erste und die letzte Stufe, mit der ein Kunde zufrieden ist, als Platz in `STAGES`. */
 export function goodStages({ stage }: Order): { readonly first: number; readonly last: number } {
   return { first: STAGES.indexOf(stage ?? 'light'), last: STAGES.indexOf(stage ?? 'crisp') };
+}
+
+export function timingOf(pizza: BakingPizza): Timing {
+  const stage = stageOf(pizza);
+  if (stage === 'raw' || stage === 'burnt') return stage;
+  const { first, last } = goodStages(pizza.ticket.customer.order);
+  const index = STAGES.indexOf(stage);
+  return index < first ? 'early' : index > last ? 'late' : 'hit';
 }
 
 /** Liefert null, solange sie noch backen soll, und wenn sie verbrannt ist. */

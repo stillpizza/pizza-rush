@@ -29,6 +29,7 @@ import {
   start,
   startCutting,
   STATION,
+  takeOut,
   tap,
   TWO_TOMATOES_ONE_CHEESE,
   waitForFlying,
@@ -50,6 +51,10 @@ const ONION: Order = {
 const CUTTING =
   /^Noch nicht geschnitten \| Der Kunde möchte 4 Stücke\. Wische quer über die Pizza oder tippe sie doppelt an\.$/;
 const EXTRAS = /^Da fehlt noch etwas \| Basilikum \| Der Kunde hat ein Extra bestellt\. /;
+
+const FITTING = ['tomato', 'cheese', 'tomato'] as const;
+/** Der Spieler kennt alles außer den Hinweisen beim Herausholen. */
+const OVEN_NEW = HINTS.filter((hint) => hint !== 'early' && hint !== 'late');
 
 /** Wartet, bis „OK“ reagiert, und liest den Hinweis. */
 async function confirm(page: Page): Promise<void> {
@@ -361,6 +366,132 @@ test('Donnerstag: der Hinweis zur Bräunung kommt erst am Ofen', async ({ page }
   await goTo(page, 'oven');
   await nextFrame(page);
   await expectState(page, 'help', '');
+});
+
+test('zu früh angetippt bleibt die Pizza beim ersten Mal im Ofen', async ({ page }, info) => {
+  await start(page, { order: TWO_TOMATOES_ONE_CHEESE, seen: OVEN_NEW });
+  await accept(page);
+  await bake(page, FITTING);
+  await goTo(page, 'oven');
+  await skip(page, 3);
+  await tap(page, SLOTS[0]!);
+  await expectState(page, 'note', 'Noch roh');
+  await expectState(page, 'help', '');
+  await skip(page, 5);
+  await expectState(page, 'oven', '0:1:light');
+  await tap(page, SLOTS[0]!);
+  await expectState(
+    page,
+    'help',
+    /^Noch zu früh \| zart statt klassisch \| Die falsche Bräunung kostet dich 2 \$ und Trinkgeld\. Lass sie backen, /,
+  );
+  await skip(page, 60);
+  await page.waitForTimeout(SETTLE_MS);
+  await page.screenshot({ path: info.outputPath('zu-frueh.png') });
+  // „OK“ liegt über der Pizza, ein Doppeltipp holt sie nicht heraus.
+  await tap(page, OK, 2);
+  await expectState(page, 'help', '');
+  await nextFrame(page);
+  await expectState(page, 'oven', '0:1:light');
+  await skip(page, 5);
+  await expectState(page, 'oven', '0:1:classic');
+  await page.waitForTimeout(SETTLE_MS);
+  await tap(page, SLOTS[0]!);
+  await expectState(page, 'note', 'Genau richtig!');
+  await expectState(page, 'badges', /finish:1/);
+  expect(await savedHints(page)).toContain('early');
+});
+
+test('wer sie trotzdem noch einmal antippt, bekommt sie zu früh', async ({ page }) => {
+  await start(page, { order: TWO_TOMATOES_ONE_CHEESE, seen: ['baking'] });
+  await accept(page);
+  await bake(page, FITTING);
+  await takeOut(page, 0, 'light');
+  await expectState(page, 'help', /^Noch zu früh/);
+  await confirm(page);
+  await page.waitForTimeout(SETTLE_MS);
+  await tap(page, SLOTS[0]!);
+  await expectState(page, 'note', 'Etwas früh');
+  await expectState(page, 'board', /^1:light:/);
+  await expectState(page, 'help', '');
+});
+
+test('zu spät kommt sie heraus, und der Hinweis erklärt den Abzug', async ({ page }, info) => {
+  test.slow();
+  await start(page, { order: TWO_TOMATOES_ONE_CHEESE, seen: OVEN_NEW });
+  await accept(page);
+  await bake(page, FITTING);
+  await takeOut(page, 0, 'crisp');
+  await expectState(
+    page,
+    'help',
+    /^Zu lange gebacken \| kross statt klassisch \| Die falsche Bräunung kostet dich 2 \$ und Trinkgeld\. Hol die nächste /,
+  );
+  await page.waitForTimeout(SETTLE_MS);
+  await page.screenshot({ path: info.outputPath('zu-spaet.png') });
+  await confirm(page);
+  await expectState(page, 'oven', '');
+  await expectState(page, 'board', /^1:crisp:/);
+  await expectState(page, 'badges', /finish:1/);
+
+  await accept(page);
+  await bake(page, 1);
+  // Was der zweite Kunde wünscht, ist Zufall. Nur zu spät ist hier von Belang.
+  await takeOut(page, 0, 'crisp');
+  await expectState(page, 'note', /^(Etwas spät|Genau richtig!)$/);
+  await expectState(page, 'help', '');
+});
+
+test('Montag: verbrannt erklärt der Ofen, was jetzt zu tun ist', async ({ page }, info) => {
+  await start(page, { order: TWO_TOMATOES_ONE_CHEESE, day: '1.1', seen: [] });
+  await accept(page);
+  await bake(page, FITTING);
+  await goTo(page, 'counter');
+  await skip(page, 25);
+  await expectState(page, 'oven', '0:1:burnt');
+  await expectState(page, 'help', '');
+  const money = await readState(page, 'money');
+  await tap(page, STATION.oven);
+  await expectState(
+    page,
+    'help',
+    'Verbrannt! | Das Geld dafür ist weg, und der Kunde wartet noch. Wirf sie mit einem Tipp weg und mach eine neue.',
+  );
+  await page.waitForTimeout(SETTLE_MS);
+  await page.screenshot({ path: info.outputPath('verbrannt.png') });
+  await tap(page, OK, 2);
+  await expectState(page, 'help', '');
+  await nextFrame(page);
+  await expectState(page, 'oven', '0:1:burnt');
+  await page.waitForTimeout(SETTLE_MS);
+  await tap(page, SLOTS[0]!);
+  await expectState(page, 'oven', '');
+  await expectState(page, 'board', '');
+  await expectState(page, 'money', money);
+  await goTo(page, 'prep');
+  await makeDough(page);
+  await addToppings(page, FITTING);
+  await tap(page, BAKE);
+  await expectState(page, 'oven', '0:1:raw');
+});
+
+test('Donnerstag: erst verbrannt, dann die Bräunung', async ({ page }, info) => {
+  const seen = HINTS.filter((hint) => hint !== 'baking' && hint !== 'burnt');
+  await start(page, { day: '1.4', seen });
+  await accept(page);
+  await bake(page);
+  await skip(page, 20);
+  await expectState(page, 'oven', '0:1:crisp');
+  await skip(page, 5);
+  await tap(page, STATION.oven);
+  await expectState(page, 'help', /^Verbrannt!/);
+  await page.waitForTimeout(SETTLE_MS);
+  await page.screenshot({ path: info.outputPath('verbrannt-donnerstag.png') });
+  await tap(page, OK);
+  await expectState(page, 'help', /^Bräunung nach Wunsch/);
+  await confirm(page);
+  await expectState(page, 'oven', '0:1:burnt');
+  expect((await savedHints(page)).sort()).toEqual([...HINTS].sort());
 });
 
 test('fehlt nur ein Teil, ist die Pizza sofort eingepackt', async ({ page }) => {
