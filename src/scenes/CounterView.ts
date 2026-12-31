@@ -30,7 +30,7 @@ const LEFT = { x: 6, center: 99 };
 const RIGHT = { x: 201, center: 294 };
 
 /** Platz der Rechnung zwischen Kopf und Knopf. Fünf Zeilen rücken enger zusammen als vier. */
-const LINES = { center: 458.5, space: 72, height: 17, size: 14 };
+const LINES = { center: 458.5, space: 72, height: 17 };
 
 /**
  * So lange zählt ein weiterer Tipp auf denselben Knopf nicht. Kürzer als ein Doppeltipp sonst: Wer
@@ -70,7 +70,7 @@ export class CounterView {
     own(addImage(scene, 'counter', WIDTH / 2, 455.5).setDepth(20));
     const card = (name: ImageName, { x }: typeof LEFT, title: string) => {
       const paper = own(addImage(scene, name, x + 93, CARD_Y + 78).setDepth(21));
-      own(addText(scene, x + 34, CARD_Y + 15, title, 17, TEXT.light, 0).setDepth(22));
+      own(addText(scene, x + 34, CARD_Y + 15, title, 'strong', TEXT.light, 0).setDepth(22));
       return paper;
     };
     card('card-order', LEFT, t('counter.order'));
@@ -191,7 +191,7 @@ export class CounterView {
     this.offer = offer;
     orderCard.removeAll(true);
     if (!order) {
-      orderCard.add(addText(scene, LEFT.center, 484, t('counter.nobody'), 16, TEXT.muted));
+      orderCard.add(addText(scene, LEFT.center, 484, t('counter.nobody'), 'normal', TEXT.muted));
       return;
     }
     orderCard.add([
@@ -199,21 +199,29 @@ export class CounterView {
         const x = LEFT.center + (i - (order.items.length - 1) / 2) * 58;
         return [
           addKind(scene, kind, { x: x - 13, y: 447, size: 32 }),
-          addText(scene, x + 4, 448, `×${count}`, 16, TEXT.dark, 0),
+          addText(scene, x + 4, 448, `×${count}`, 'normal', TEXT.dark, 0),
         ];
       }),
       scene.add.rectangle(LEFT.center, 466, 166, 1.5, 0xc9ced3),
       ...(order.stage
         ? [
             addImage(scene, `wish-${order.stage}`, LEFT.x + 22, 481, 0.42),
-            addText(scene, LEFT.x + 37, 481, t(`stage.${order.stage}`), 13.5, TEXT.dark, 0),
-            addImage(scene, 'wheel', LEFT.x + 107, 481, 0.36),
-            addText(scene, LEFT.x + 119, 481, String(order.pieces), 16, TEXT.dark, 0),
+            addText(scene, LEFT.x + 35, 481, t(`stage.${order.stage}`), 'small', TEXT.dark, 0),
+            addImage(scene, 'wheel', LEFT.x + 109, 481, 0.36),
+            addText(scene, LEFT.x + 121, 481, String(order.pieces), 'normal', TEXT.dark, 0),
           ]
         : [
             // Ohne Backstufe ist links Platz für das ganze Wort.
             addImage(scene, 'wheel', LEFT.x + 22, 481, 0.36),
-            addText(scene, LEFT.x + 37, 481, `${order.pieces} ${t('pieces')}`, 13.5, TEXT.dark, 0),
+            addText(
+              scene,
+              LEFT.x + 37,
+              481,
+              `${order.pieces} ${t('pieces')}`,
+              'small',
+              TEXT.dark,
+              0,
+            ),
           ]),
       ...order.garnishes.map((kind, i, { length }) =>
         addKind(scene, kind, { x: LEFT.x + 167 - (length - 1 - i) * 22, y: 480, size: 22 }),
@@ -235,7 +243,7 @@ export class CounterView {
     if (!pizza) {
       this.bill = bill;
       collect.hide();
-      billCard.add(addText(scene, RIGHT.center, 484, t('counter.nothing'), 16, TEXT.muted));
+      billCard.add(addText(scene, RIGHT.center, 484, t('counter.nothing'), 'normal', TEXT.muted));
       return;
     }
     collect.show('green', `${dollars(total)} ${t('counter.collect')}`);
@@ -264,8 +272,8 @@ export class CounterView {
     lines.forEach(({ label, value, good }, row) => {
       const y = LINES.center + (row - (lines.length - 1) / 2) * height;
       billCard.add([
-        addText(scene, RIGHT.x + 10, y, label, LINES.size, TEXT.muted, 0),
-        addText(scene, RIGHT.x + 176, y, value, LINES.size, good ? TEXT.good : TEXT.bad, 1),
+        addText(scene, RIGHT.x + 10, y, label, 'small', TEXT.muted, 0),
+        addText(scene, RIGHT.x + 176, y, value, 'small', good ? TEXT.good : TEXT.bad, 1),
       ]);
     });
   }

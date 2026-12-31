@@ -6,7 +6,7 @@ import { music } from '../music';
 import { HEIGHT, toField, useSharpCamera, WIDTH } from '../screen';
 import { catchUp, progress, startNewGame } from '../story';
 import { t } from '../texts';
-import { addText, Button, loadFonts, TEXT, TITLE_FONT, type ButtonLook } from './look';
+import { addText, Button, loadFonts, TEXT, type ButtonLook } from './look';
 import { Panel } from './Panel';
 import { prepareGame } from './PizzaPicture';
 import type { PlayData } from './PlayScene';
@@ -39,7 +39,7 @@ const WITH_PROGRESS: readonly ModeButton[] = [
   { mode: 'endless', look: 'light', x: 290, ...HALF },
 ];
 /** Die Rückfrage vor einem neuen Spiel. */
-const QUESTION = { dim: 0.72, text: 284, size: 18, yes: 358, no: 428 };
+const QUESTION = { dim: 0.72, text: 284, yes: 358, no: 428 };
 const SETTINGS = { y: 613, width: 362 };
 
 /** Browser geben den Ton erst nach einer Berührung frei. Damit Musik zu hören ist, öffnet die erste nur. */
@@ -74,13 +74,12 @@ export class StartScene extends Scene {
     useSharpCamera(this.cameras.main);
     addImage(this, 'start', WIDTH / 2, HEIGHT / 2);
     // Leuchtschrift: innen hell, der Rand in der Farbe der Röhre.
-    addText(this, WIDTH / 2, 124, t('title'), 58, TEXT.light)
-      .setFontFamily(TITLE_FONT.fontFamily)
+    addText(this, WIDTH / 2, 124, t('title'), 'name', TEXT.light)
       .setStroke('#ff2f7d', 9)
       .setPadding(12, 10);
-    this.hint = addText(this, WIDTH / 2, 184, t('start.open'), 18, TEXT.yellow).setAlpha(0);
+    this.hint = addText(this, WIDTH / 2, 184, t('start.open'), 'strong', TEXT.yellow).setAlpha(0);
     this.tweens.add({ targets: this.hint, alpha: 1, delay: OPEN_HINT_DELAY_MS, duration: 200 });
-    addText(this, WIDTH / 2, 651, `${t('start.version')} ${__VERSION__}`, 13, '#4a4d55');
+    addText(this, WIDTH / 2, 651, `${t('start.version')} ${__VERSION__}`, 'small', '#4a4d55');
 
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -171,7 +170,7 @@ export class StartScene extends Scene {
   /** Fragt nach, bevor der Fortschritt verloren geht. */
   private ask(): void {
     const question = new Panel<() => void>(this, t('pause.sure'), QUESTION.dim);
-    question.addText(QUESTION.text, t('start.new.text'), QUESTION.size);
+    question.addText(QUESTION.text, t('start.new.text'), 'normal');
     question.addButton(QUESTION.yes, 'red', t('start.new.yes'), () => this.startNew());
     question.addButton(QUESTION.no, 'light', t('pause.no'), () => this.closeQuestion());
     this.question = question;

@@ -327,7 +327,7 @@ test('zuerst herausgeholt, zuerst eingepackt, der Spieler bleibt an der Station'
 });
 
 /** Gehört an der Station Anrichten zu „Abkassieren“ und am Tresen zum Knopf, der kassiert. */
-const BOTH_BUTTONS: Point = [311, 515];
+const BOTH_BUTTONS: Point = [328, 515];
 
 test('nach der letzten Pizza führt „Abkassieren“ zum Tresen, kassiert wird erst dort', async ({
   page,

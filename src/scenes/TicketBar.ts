@@ -6,7 +6,7 @@ import type { Garnish } from '../core/ingredients';
 import { garnishEntries, slipEntries, type Pieces, type SlipEntry } from '../core/order';
 import type { Need, Round } from '../core/round';
 import type { Ticket } from '../core/tickets';
-import { addImage, type ImageName } from '../images';
+import { addImage, addWideImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
 import { t } from '../texts';
 import { addKind, addNumber, addText, kindsIn, TEXT } from './look';
@@ -217,7 +217,7 @@ export class TicketBar {
     return [
       addImage(scene, `need-${covered ? 'done' : 'open'}`, x, 57.5),
       addKind(scene, kind, { x, y: 51, size: 21, whole: true }),
-      addText(scene, x, 67, String(count), 13.5, covered ? TEXT.light : TEXT.dark),
+      addText(scene, x, 67, String(count), 'small', covered ? TEXT.light : TEXT.dark),
     ];
   }
 
@@ -230,23 +230,24 @@ export class TicketBar {
   }: Extract<Slip, { type: 'finishing' }>): GameObjects.GameObject[] {
     const { scene } = this;
     const done = cuts >= cutsFor(pieces);
-    const left = 58;
+    const left = 56;
+    const field = 50;
+    const x = left + field / 2;
     // Rechts neben den Stücken teilen sich die Extras den Platz.
-    const step = (width - 5 - left - 48) / Math.max(1, garnishes.length);
+    const step = (width - 5 - left - field) / Math.max(1, garnishes.length);
     const scale = Math.min(1, (step - 2) / 27);
     return [
-      addImage(scene, `entry-wide-${done ? 'done' : 'open'}`, left + 24, 42.5),
-      addImage(scene, 'wheel', left + 24, 32, 0.38),
-      addText(
-        scene,
-        left + 24,
-        56,
-        `${pieces} ${t('pieces')}`,
-        11.5,
-        done ? TEXT.light : TEXT.dark,
-      ),
+      addWideImage(scene, `entry-wide-${done ? 'done' : 'open'}`, {
+        x,
+        y: 42.5,
+        width: field,
+        height: 49,
+        corner: 7,
+      }),
+      addImage(scene, 'wheel', x, 32, 0.38),
+      addText(scene, x, 56, `${pieces} ${t('pieces')}`, 'small', done ? TEXT.light : TEXT.dark),
       ...garnishes.flatMap((entry, i) => {
-        const x = left + 48 + (i + 0.5) * step + 1;
+        const x = left + field + (i + 0.5) * step + 1;
         return [
           addImage(scene, `entry-${stateOf(entry)}`, x, 42.5, scale),
           addKind(scene, entry.kind, { x, y: 42.5, size: 25 * scale }),
@@ -264,7 +265,7 @@ export class TicketBar {
     return [
       addImage(scene, `entry-${state}`, x, 42.5, count > 3 ? 0.95 : 1),
       addKind(scene, kind, { x, y: 32, size: 22.5 }),
-      addText(scene, x, 56, `${have}/${want}`, 13.5, state === 'open' ? TEXT.dark : TEXT.light),
+      addText(scene, x, 56, `${have}/${want}`, 'small', state === 'open' ? TEXT.dark : TEXT.light),
     ];
   }
 }

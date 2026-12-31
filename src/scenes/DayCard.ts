@@ -14,9 +14,9 @@ import {
   clearLayer,
   onLayer,
   TEXT,
-  TITLE_FONT,
   type Actions,
   type Own,
+  type TextSize,
 } from './look';
 import type { SwitchTap } from './Taps';
 
@@ -30,7 +30,7 @@ const NEWS_TITLE_Y = 302;
 const LESSON_Y = 325;
 /** Mitte der Bilder. Ohne den Satz darüber rücken sie höher. */
 const KINDS = { y: 362, yAlone: 350, step: 77, size: 40 };
-const KIND_NAME = { below: 35, size: 11.5 };
+const KIND_NAME = { below: 35 };
 /** Das Feld darunter. Dafür ist die Karte höher, und alles darüber rückt nach oben. */
 const CHALLENGE = {
   y: 391,
@@ -61,7 +61,7 @@ export class DayCard {
   ) {
     this.layer = scene.add.layer().setDepth(40);
     const own = onLayer(this.layer);
-    const line = (y: number, text: string, size: number, color: string) =>
+    const line = (y: number, text: string, size: TextSize, color: string) =>
       own(addText(scene, CENTER, y, text, size, color));
     const goals = goalsFor(day.customers);
     const lift = day.challenge ? CHALLENGE.lift : 0;
@@ -70,9 +70,9 @@ export class DayCard {
 
     own(scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.62));
     own(addImage(scene, lift ? 'panel-day-tall' : 'panel-day', CENTER, PANEL_Y - lift / 2));
-    line(212 - lift, t(`day.${day.id}`), 16, TEXT.muted);
-    line(240 - lift, t(`place.${day.id}`), 28, TEXT.dark).setFontFamily(TITLE_FONT.fontFamily);
-    line(269 - lift, customers, 18, TEXT.dark);
+    line(212 - lift, t(`day.${day.id}`), 'normal', TEXT.muted);
+    line(240 - lift, t(`place.${day.id}`), 'title', TEXT.dark);
+    line(269 - lift, customers, 'strong', TEXT.dark);
     const news = this.addNews(own, day, lift);
     const challenge = this.addChallenge(own, day);
     goals.forEach((goal, index) => {
@@ -81,10 +81,10 @@ export class DayCard {
         const left = x + (star - index / 2) * GOALS.gap;
         own(addImage(scene, 'star', left, GOALS.stars, GOALS.size));
       }
-      own(addText(scene, x, GOALS.dollars, dollars(goal), 21, TEXT.dark));
+      own(addText(scene, x, GOALS.dollars, dollars(goal), 'strong', TEXT.dark));
     });
-    line(496, t('map.goal'), 14, TEXT.muted);
-    if (best) line(525, t(best), 16, TEXT.muted);
+    line(496, t('map.goal'), 'small', TEXT.muted);
+    if (best) line(525, t(best), 'normal', TEXT.muted);
 
     this.text = [
       t(`day.${day.id}`),
@@ -118,16 +118,15 @@ export class DayCard {
     const { scene } = this;
     const { y, width, height, corner, color, alpha } = NEWS;
     own(scene.add.rectangle(CENTER, y - lift, width, height, color, alpha).setRounded(corner));
-    const title = own(addText(scene, CENTER, NEWS_TITLE_Y - lift, t('map.new'), 17, TEXT.dark));
-    title.setFontFamily(TITLE_FONT.fontFamily);
+    own(addText(scene, CENTER, NEWS_TITLE_Y - lift, t('map.new'), 'heading', TEXT.dark));
     const text = lesson ? t(`map.new.${lesson}`) : '';
-    if (text) own(addText(scene, CENTER, LESSON_Y - lift, text, 15, TEXT.dark));
+    if (text) own(addText(scene, CENTER, LESSON_Y - lift, text, 'normal', TEXT.dark));
     const kindY = (text ? KINDS.y : KINDS.yAlone) - lift;
     const names = fresh.map((kind, index) => {
       const x = CENTER + (index - (fresh.length - 1) / 2) * KINDS.step;
       const name = t(isGarnish(kind) ? `garnish.${kind}` : `ingredient.${kind}`);
       own(addKind(scene, kind, { x, y: kindY, size: KINDS.size }));
-      own(addText(scene, x, kindY + KIND_NAME.below, name, KIND_NAME.size, TEXT.dark));
+      own(addText(scene, x, kindY + KIND_NAME.below, name, 'small', TEXT.dark));
       return name;
     });
     return `${t('map.new')}: ${[text, ...names].filter(Boolean).join(', ')}`;
@@ -140,9 +139,8 @@ export class DayCard {
     const { y, height, color, alpha } = CHALLENGE;
     const text = t(`map.challenge.${challenge}`);
     own(scene.add.rectangle(CENTER, y, NEWS.width, height, color, alpha).setRounded(NEWS.corner));
-    const title = addText(scene, CENTER, CHALLENGE.title, t('map.challenge'), 17, TEXT.dark);
-    own(title).setFontFamily(TITLE_FONT.fontFamily);
-    own(addText(scene, CENTER, CHALLENGE.text, text, 15, TEXT.dark));
+    own(addText(scene, CENTER, CHALLENGE.title, t('map.challenge'), 'heading', TEXT.dark));
+    own(addText(scene, CENTER, CHALLENGE.text, text, 'normal', TEXT.dark));
     return `${t('map.challenge')}: ${text}`;
   }
 

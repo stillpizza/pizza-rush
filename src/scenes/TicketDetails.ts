@@ -58,7 +58,7 @@ export class TicketDetails {
       const { x, y } = CENTER;
       const left = x - 145;
       const height = NAV_TOP - HEADER_BOTTOM;
-      const title = addText(scene, left, y - 114, t('ticket.title'), 25, TEXT.dark, 0);
+      const title = addText(scene, left, y - 114, t('ticket.title'), 'title', TEXT.dark, 0);
       this.bar = new PatienceBar(scene, left, y + 90, 290, mood);
       root.removeAll(true);
       root.add([
@@ -73,25 +73,25 @@ export class TicketDetails {
             size: 44,
             whole: round.cutting,
           }),
-          addText(scene, left + 22 + i * 64, y - 16, `×${count}`, 19, TEXT.dark),
+          addText(scene, left + 22 + i * 64, y - 16, `×${count}`, 'strong', TEXT.dark),
         ]),
         ...(stage
           ? [
               addImage(scene, `wish-${stage}`, x + 110, y - 54, 0.8),
-              addText(scene, x + 110, y - 16, t(`stage.${stage}`), 17, TEXT.dark),
+              addText(scene, x + 110, y - 16, t(`stage.${stage}`), 'normal', TEXT.dark),
             ]
           : []),
         addImage(scene, 'wheel', left + 16, y + 25, 0.45),
-        addText(scene, left + 36, y + 24, `${pieces} ${t('pieces')}`, 17, TEXT.dark, 0),
+        addText(scene, left + 36, y + 24, `${pieces} ${t('pieces')}`, 'normal', TEXT.dark, 0),
         // Untereinander, damit auch lange Namen in voller Größe passen.
         ...garnishes.flatMap((kind, i) => [
           addKind(scene, kind, { x: left + 148, y: y + 24 + i * 41, size: 27 }),
-          addText(scene, left + 168, y + 24 + i * 41, t(`garnish.${kind}`), 17, TEXT.dark, 0),
+          addText(scene, left + 168, y + 24 + i * 41, t(`garnish.${kind}`), 'normal', TEXT.dark, 0),
         ]),
         addImage(scene, `mood-${mood}`, left + 14, y + 65, 0.6),
-        addText(scene, left + 36, y + 65, t(`mood.${mood}`), 17, TEXT.dark, 0),
+        addText(scene, left + 36, y + 65, t(`mood.${mood}`), 'normal', TEXT.dark, 0),
         ...this.bar.parts,
-        addText(scene, left, y + 116, t(`ticket.${station}`), 17, TEXT.muted, 0),
+        addText(scene, left, y + 116, t(`ticket.${station}`), 'normal', TEXT.muted, 0),
       ]);
       root.setVisible(true);
     }

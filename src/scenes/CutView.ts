@@ -8,7 +8,7 @@ import { addImage } from '../images';
 import { WIDTH } from '../screen';
 import { t } from '../texts';
 import { AirSpace } from './AirSpace';
-import { addText, Button, onLayer, TEXT, TITLE_FONT, type Own } from './look';
+import { addText, Button, onLayer, TEXT, type Own } from './look';
 import { Notice } from './Notice';
 
 const DONE = { x: WIDTH / 2, y: 623, width: 250 };
@@ -52,8 +52,7 @@ export class CutView {
     this.combo = new Notice(scene, own);
     this.warning = new Notice(scene, own);
     this.allFull = own(
-      addText(scene, MESSAGE.x, MESSAGE.y + 60, t('cut.allFull'), 40, TEXT.goodLight)
-        .setFontFamily(TITLE_FONT.fontFamily)
+      addText(scene, MESSAGE.x, MESSAGE.y + 60, t('cut.allFull'), 'shout', TEXT.goodLight)
         .setStroke(TEXT.outline, 9)
         .setDepth(2),
     );
@@ -132,8 +131,7 @@ export class CutView {
     const full = count === BOWL_SIZE;
     const text = `${count}/${BOWL_SIZE}`;
     const view = this.own(
-      addText(scene, x, y, full ? `${t('bowl.full')} ${text}` : text, 27, TEXT.light)
-        .setFontFamily(TITLE_FONT.fontFamily)
+      addText(scene, x, y, full ? `${t('bowl.full')} ${text}` : text, 'title', TEXT.light)
         .setStroke(TEXT.outline, 8)
         .setDepth(7),
     );

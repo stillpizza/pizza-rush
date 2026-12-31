@@ -2,7 +2,7 @@ import { Core, type GameObjects, type Scene } from 'phaser';
 import { DEMO_ITEMS, demoAt, STROKES } from '../core/sliceDemo';
 import { addImage } from '../images';
 import { t } from '../texts';
-import { addText, TEXT, TITLE_FONT, type Own } from './look';
+import { addText, TEXT, type Own } from './look';
 
 const Y = 263;
 const LABEL_Y = 307;
@@ -42,10 +42,10 @@ export class SliceDemo {
           x,
           LABEL_Y,
           t(portions > 1 ? 'hint.slicing.double' : 'hint.slicing.single'),
-          18,
+          'strong',
           TEXT.dark,
         ),
-      ).setFontFamily(TITLE_FONT.fontFamily),
+      ),
     }));
     // Die Szene steht still, solange ein Hinweis zu sehen ist. Nur das Spiel selbst zählt die Zeit weiter.
     scene.game.events.on(Core.Events.STEP, this.advance, this);

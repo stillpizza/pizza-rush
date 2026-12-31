@@ -5,7 +5,7 @@ import { MAX_STARS, type Day } from '../core/story';
 import { addImage } from '../images';
 import { HEIGHT, WIDTH } from '../screen';
 import { dollars, t, type TextKey } from '../texts';
-import { actionAt, addText, Button, TEXT, TITLE_FONT, type Actions } from './look';
+import { actionAt, addText, Button, TEXT, type Actions, type TextSize } from './look';
 import type { SwitchTap } from './Taps';
 
 const CENTER = WIDTH / 2;
@@ -47,12 +47,12 @@ export class DayEnd {
 
     scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 0.72).setDepth(DEPTH);
     addImage(scene, 'panel-tall', CENTER, 331).setDepth(DEPTH);
-    this.line(72, t(`day.${day.id}`), 16, TEXT.muted);
-    this.line(102, t(title), 34, TEXT.dark).setFontFamily(TITLE_FONT.fontFamily);
+    this.line(72, t(`day.${day.id}`), 'normal', TEXT.muted);
+    this.line(102, t(title), 'title', TEXT.dark);
     STARS.forEach(({ x, y, scale }, index) =>
       addImage(scene, index < stars ? 'star' : 'star-off', x, y, scale).setDepth(DEPTH),
     );
-    this.line(218, missing, 15, TEXT.muted);
+    this.line(218, missing, 'normal', TEXT.muted);
 
     this.text = [
       t(`day.${day.id}`),
@@ -85,23 +85,23 @@ export class DayEnd {
     return actionAt(this.buttons, point);
   }
 
-  private line(y: number, text: string, size: number, color: string) {
+  private line(y: number, text: string, size: TextSize, color: string) {
     return addText(this.scene, CENTER, y, text, size, color).setDepth(DEPTH);
   }
 
   private row(y: number, key: TextKey, value: string): string {
-    return this.pair(y, key, value, { size: 18, color: TEXT.dark, indent: 0 });
+    return this.pair(y, key, value, { size: 'strong', color: TEXT.dark, indent: 0 });
   }
 
   private detail(y: number, key: TextKey, value: string): string {
-    return this.pair(y, key, value, { size: 15, color: TEXT.muted, indent: ROW.indent });
+    return this.pair(y, key, value, { size: 'normal', color: TEXT.muted, indent: ROW.indent });
   }
 
   private pair(
     y: number,
     key: TextKey,
     value: string,
-    { size, color, indent }: { size: number; color: string; indent: number },
+    { size, color, indent }: { size: TextSize; color: string; indent: number },
   ): string {
     addText(this.scene, ROW.left + indent, y, t(key), size, color, 0).setDepth(DEPTH);
     addText(this.scene, ROW.right, y, value, size, color, 1).setDepth(DEPTH);
@@ -115,10 +115,10 @@ export class DayEnd {
       .setRounded(12)
       .setDepth(DEPTH);
     const value = dollars(profit);
-    addText(this.scene, ROW.left, 474, t('day.profit'), 21, TEXT.dark, 0).setDepth(DEPTH);
-    addText(this.scene, ROW.right, 474, value, 24, lost ? TEXT.bad : TEXT.good, 1)
-      .setFontFamily(TITLE_FONT.fontFamily)
-      .setDepth(DEPTH);
+    addText(this.scene, ROW.left, 474, t('day.profit'), 'heading', TEXT.dark, 0).setDepth(DEPTH);
+    addText(this.scene, ROW.right, 474, value, 'heading', lost ? TEXT.bad : TEXT.good, 1).setDepth(
+      DEPTH,
+    );
     return `${t('day.profit')}: ${value}`;
   }
 

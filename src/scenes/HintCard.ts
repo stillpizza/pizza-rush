@@ -18,7 +18,6 @@ import type { SwitchTap } from './Taps';
 const DIM = 0.6;
 const BUTTON_Y = 431;
 const TEXT_Y = 353;
-const TEXT_SIZE = 17;
 /** Der Tacho, darunter Stufe und Wunsch. Der Text rückt dafür etwas tiefer. */
 const DIAL = { y: 268, label: 311, text: 359 };
 
@@ -153,9 +152,9 @@ export class HintCard {
       const dial = new Dial(scene, about.pizza!);
       dial.update();
       panel.own(dial.root).setPosition(WIDTH / 2, DIAL.y);
-      panel.own(addText(scene, WIDTH / 2, DIAL.label, label, 15, TEXT.dark));
+      panel.own(addText(scene, WIDTH / 2, DIAL.label, label, 'normal', TEXT.dark));
     }
-    panel.addText(label || special === 'burnt' ? DIAL.text : TEXT_Y, text, TEXT_SIZE);
+    panel.addText(label || special === 'burnt' ? DIAL.text : TEXT_Y, text, 'normal');
     panel.addButton(BUTTON_Y, 'green', t('hint.ok'), (tap) => this.close(tap));
     const names = label ?? images.flatMap(({ label }) => label ?? []).join(', ');
     this.report([t(`hint.${hint}`), names, text].filter(Boolean).join(' | '));
