@@ -473,7 +473,7 @@ export class PlayScene extends Scene {
 
   private key({ code, timeStamp }: KeyboardEvent): void {
     if (this.round.over) {
-      if (code === 'Space' && !this.day) this.restart();
+      if (code === 'Space' && !this.day) this.restart(null);
       return;
     }
     if (this.hints.hint) {
@@ -503,7 +503,7 @@ export class PlayScene extends Scene {
 
   private pressAtEnd(event: PointerEvent, point: Point): void {
     if (!this.day) {
-      if (!this.switched(point)) this.restart();
+      if (!this.switched(point)) this.restart({ point, time: event.timeStamp });
       return;
     }
     if (this.locked) return;
@@ -516,7 +516,7 @@ export class PlayScene extends Scene {
     return this.overSince === null || this.time.now - this.overSince < RESTART_LOCK_MS;
   }
 
-  private restart(): void {
-    if (!this.locked) this.playAgain(null);
+  private restart(tap: SwitchTap | null): void {
+    if (!this.locked) this.playAgain(tap);
   }
 }

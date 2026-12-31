@@ -26,8 +26,9 @@ test('die erste Berührung öffnet mit Musik, danach startet ein Knopf das Spiel
   await page.goto('./');
   await page.waitForTimeout(1500);
 
-  // Auch dort, wo gleich „Einstellungen“ erscheint, öffnet die Berührung nur.
-  await tap(291, 613);
+  // Auch ein Doppeltipp dort, wo gleich „Endloses Spiel“ erscheint, öffnet nur.
+  await tap(290, 555);
+  await tap(290, 555);
   await expectState(page, 'scene', 'start');
   await expectState(page, 'modes', 'new endless');
   await expectState(page, 'audio', 'running');

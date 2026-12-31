@@ -88,7 +88,10 @@ export class StartScene extends Scene {
       'pointerdown',
       (event) => {
         if (event.timeStamp < this.readyAt) return;
-        if (!this.opened) return this.open();
+        if (!this.opened) {
+          this.readyAt = event.timeStamp + DOUBLE_TAP_MS;
+          return this.open();
+        }
         const point = toField(this.scale, event);
         if (this.question) return this.question.tapAt(point)?.();
         if (this.settings) return this.settings.press(event.pointerId, point);
