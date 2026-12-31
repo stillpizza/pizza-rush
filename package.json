@@ -18,7 +18,9 @@
     "test:e2e": "playwright test",
     "spec:check": "openspec validate --all --strict --no-interactive",
     "check": "node scripts/check.mjs",
-    "vergleich": "node scripts/vergleich.mjs"
+    "vergleich": "node scripts/vergleich.mjs",
+    "knip": "knip",
+    "balancing": "node scripts/balancing.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^6.0.0",
@@ -31,6 +33,7 @@
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
+    "knip": "^6.59.0",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
