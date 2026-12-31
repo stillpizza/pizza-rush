@@ -17,3 +17,16 @@ test('Spiel startet ohne Fehler', async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath('start.png') });
   expect(errors).toEqual([]);
 });
+
+test('Browser-Tab und Home-Bildschirm haben ein Symbol', async ({ page }) => {
+  await page.goto('./');
+  for (const rel of ['icon', 'apple-touch-icon']) {
+    const size = await page.locator(`link[rel="${rel}"]`).evaluate(async (link) => {
+      const image = new Image();
+      image.src = (link as HTMLLinkElement).href;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    });
+    expect(size).toEqual([180, 180]);
+  }
+});
