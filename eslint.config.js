@@ -3,7 +3,9 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'varianten/', '.agents/', '.claude/skills/', 'test-results/'] },
+  {
+    ignores: ['dist/', 'varianten/', '.agents/', '.claude/skills/', 'test-results/', 'vergleich/'],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: globals.node } },

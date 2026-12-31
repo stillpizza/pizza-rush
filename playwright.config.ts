@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const url = 'http://localhost:4173';
+// Ein zweiter Arbeitsordner kann mit eigenem Port gleichzeitig testen.
+const port = process.env.E2E_PORT ?? '4173';
+const url = `http://localhost:${port}`;
 
 // Halbe Auflösung: Ohne Grafikkarte belegt jedes Spiel sonst vier Prozessorkerne, und Eingaben kommen
 // zu spät an. Die volle Auflösung prüft sharpness.spec.ts.
@@ -26,7 +28,7 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], deviceScaleFactor } },
   ],
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4173 --strictPort',
+    command: `npm run build && npm run preview -- --port ${port} --strictPort`,
     url,
     reuseExistingServer: false,
   },

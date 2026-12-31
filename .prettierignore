@@ -7,3 +7,4 @@ openspec/
 package-lock.json
 test-results/
 playwright-report/
+/vergleich/
