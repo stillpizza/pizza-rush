@@ -33,7 +33,7 @@ export const isPerfect = ({ tip }: Bill): boolean => tip >= TIP.perfect;
 export function billFor(
   order: Order,
   review: Review,
-  late: boolean,
+  late: boolean | number,
   guest: Guest | null = null,
 ): Bill {
   const { mistakes, garnishMistakes, piecesHit, stageHit } = review;
@@ -41,7 +41,7 @@ export function billFor(
     parts.reduce((sum, { count }) => sum + count, 0);
   const ordered = add(order.items) + order.garnishes.length;
   // Fehlende Schnitte zählen zusammen als ein Fehler, sonst wären 8 Stücke riskanter als 4.
-  const others = [!piecesHit, !stageHit, late].filter(Boolean).length;
+  const others = [!piecesHit, !stageHit].filter(Boolean).length + Number(late);
   const wrong = add(mistakes) + add(garnishMistakes) + others;
   const perfect = wrong === 0;
   if (guest === 'critic' && !perfect) return { price: 0, tip: 0, total: 0 };

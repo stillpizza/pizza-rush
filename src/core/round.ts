@@ -1,4 +1,5 @@
-import { Board, piecesOf } from './board';
+import { Board, piecesOf, CARTON, warmth, type BakedPizza } from './board';
+import { VARIANT } from '../variante';
 import { SILENT, type OnCue } from './cues';
 import { Queue, waitedTooLong } from './customers';
 import type { DaySummary } from './day';
@@ -61,7 +62,11 @@ export interface ReadyPizza {
   readonly ticket: Ticket;
   readonly pizza: FinishedPizza;
   readonly review: Review;
+  readonly cooling: BakedPizza['cooling'];
 }
+
+export const isCold = ({ cooling }: Pick<BakedPizza, 'cooling'>): boolean =>
+  VARIANT === 'b' && warmth(cooling) === 0;
 
 /** Spielregeln ohne Darstellung. */
 export class Round {
@@ -234,6 +239,8 @@ export class Round {
     this.queue.advance(ms);
     for (const { customer } of this.rail.tickets) customer.waitedMs += ms;
     this.oven.advance(ms);
+    for (const { cooling } of this.board.pizzas) cooling.ms += ms;
+    for (const { cooling } of this.ready) cooling.ms += ms * CARTON;
     this.assign();
     if (!this.cutting) return;
     for (const item of this.flying) item.age += ms;
@@ -409,15 +416,23 @@ export class Round {
     if (!baked) return null;
     const { ticket, toppings, stage, garnishes } = baked;
     const pizza = { toppings, stage, garnishes, pieces: piecesOf(baked) };
-    const ready = { ticket, pizza, review: reviewPizza(ticket.customer.order, pizza) };
+    const ready = {
+      ticket,
+      pizza,
+      review: reviewPizza(ticket.customer.order, pizza),
+      cooling: baked.cooling,
+    };
     this.ready = [...this.ready, ready];
     this.onCue('pack');
     return ready;
   }
 
   /** Was der Kunde für diese Pizza jetzt zahlen würde. Zu langes Warten ist ein Fehler. */
-  billOf({ ticket: { customer }, review }: ReadyPizza): Bill {
-    return billFor(customer.order, review, waitedTooLong(customer), customer.guest);
+  billOf(ready: ReadyPizza): Bill {
+    const { ticket, review } = ready;
+    const { customer } = ticket;
+    const late = Number(waitedTooLong(customer)) + Number(isCold(ready));
+    return billFor(customer.order, review, late, customer.guest);
   }
 
   /** Kassiert die Pizza, die am längsten bereitsteht. */

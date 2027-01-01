@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import { LOOKS, PATIENCE_MS, waitedTooLong, type Customer } from '../core/customers';
 import type { Point } from '../core/flight';
-import type { ReadyPizza, Round } from '../core/round';
+import { isCold, type ReadyPizza, Round } from '../core/round';
 import type { Ticket } from '../core/tickets';
 import { addImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
@@ -286,7 +286,9 @@ export class CounterView {
     const pizza = round.ready[0];
     const { tip, total } = pizza ? round.billOf(pizza) : { tip: 0, total: 0 };
     const late = !!pizza && waitedTooLong(pizza.ticket.customer);
-    const bill = pizza ? `${pizza.ticket.number} ${tip} ${total} ${late}` : 'nothing';
+    const bill = pizza
+      ? `${pizza.ticket.number} ${tip} ${total} ${late} ${isCold(pizza)}`
+      : 'nothing';
     if (bill === this.shownBill) return;
     this.shownBill = bill;
     billCard.removeAll(true);
@@ -311,6 +313,7 @@ export class CounterView {
       judged(t('bill.baking'), stageHit),
       judged(t('bill.cut'), piecesHit),
       ...(late ? [{ label: t('bill.wait'), value: t('bill.late'), good: false }] : []),
+      ...(isCold(pizza) ? [{ label: 'Wärme', value: 'kalt', good: false }] : []),
       // Auch ohne Trinkgeld: Der Spieler soll sehen, was ihm entgangen ist.
       { label: t('bill.tip'), value: dollars(tip, tip > 0), good: tip > 0 },
     ];

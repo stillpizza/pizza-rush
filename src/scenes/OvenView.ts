@@ -6,6 +6,7 @@ import {
   STAGES,
   stageOf,
   timeLeft,
+  turn,
   type BakingPizza,
   type Signal,
   type Timing,
@@ -14,6 +15,8 @@ import type { Round } from '../core/round';
 import { addImage } from '../images';
 import { PIXELS, WIDTH } from '../screen';
 import { t } from '../texts';
+import { speaker } from '../sound';
+import { VARIANT } from '../variante';
 import { Dial } from './Dial';
 import { onLayer, pulseAt, TEXT, type Own } from './look';
 import { Notice } from './Notice';
@@ -78,11 +81,44 @@ export class OvenView {
     return [...this.views].map(([{ slot }, { dial }]) => `${slot}:${dial.look}`).join(' ');
   }
 
+  private readonly swipes = new Map<number, { pizza: BakingPizza; from: Point }>();
+
+  /** Nur im Prototyp: Wischen dreht die Pizza, Tippen holt sie wie bisher heraus. */
+  press(pointer: number, point: Point): void {
+    const pizza = this.pizzaAt(point);
+    if (VARIANT === 'a' && pizza) this.swipes.set(pointer, { pizza, from: point });
+  }
+
+  move(pointer: number, point: Point): void {
+    const swipe = this.swipes.get(pointer);
+    if (!swipe || Math.hypot(point.x - swipe.from.x, point.y - swipe.from.y) < 26) return;
+    this.swipes.delete(pointer);
+    const view = this.views.get(swipe.pizza);
+    if (!view || !turn(swipe.pizza)) return;
+    speaker.play('whoosh');
+    const side = point.x < swipe.from.x ? -1 : 1;
+    this.scene.tweens.add({
+      targets: view.picture.root,
+      rotation: { from: 0, to: side * Math.PI * 2 },
+      duration: 520,
+      ease: 'Cubic.easeOut',
+    });
+  }
+
+  release(pointer: number): void {
+    this.swipes.delete(pointer);
+  }
+
   /** Was ein Tipp an dieser Stelle bewirkt. */
   tapAt(point: Point): (() => void) | null {
+    const pizza = this.pizzaAt(point);
+    return pizza ? () => this.takeOut(pizza) : null;
+  }
+
+  private pizzaAt(point: Point): BakingPizza | null {
     const { pizzas } = this.round.oven;
     // Ein Tacho kann über der Pizza dahinter liegen, deshalb zählt er zuerst.
-    const pizza =
+    return (
       pizzas.find((candidate) => {
         const { x, y } = this.views.get(candidate)?.center ?? { x: -100, y: 0 };
         return Math.hypot(point.x - x, point.y - y) <= GAUGE_RADIUS + 4;
@@ -92,8 +128,9 @@ export class OvenView {
         const { width, height } = sizeOf(angle);
         const reach = { x: width / 2 + 8, y: height / 2 + 8 };
         return Math.hypot((point.x - x) / reach.x, (point.y - y) / reach.y) <= 1;
-      });
-    return pizza ? () => this.takeOut(pizza) : null;
+      }) ??
+      null
+    );
   }
 
   update(): void {
@@ -165,9 +202,12 @@ export class OvenView {
     const offset = { x: width * 0.43, y: -width * 0.33 };
     dial.root.setPosition(offset.x, offset.y);
     halo.setPosition(offset.x, offset.y);
+    // So dreht sie sich liegend und nicht wie ein Rad.
+    picture.root.setScale(1, 1 / angle.squash);
+    const flat = scene.add.container(0, 0, [picture.root]).setScale(1, angle.squash);
     const root = this.own(
       scene.add
-        .container(x, y, [glow, picture.root, ...smoke, halo, dial.root])
+        .container(x, y, [glow, flat, ...smoke, halo, dial.root])
         .setDepth(slot === 0 ? 2 : 1),
     );
     const center = { x: x + offset.x, y: y + offset.y };
