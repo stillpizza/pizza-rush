@@ -16,7 +16,8 @@ export const MODE = {
   continue: [196, 553],
   new: [196, 553],
   newAgain: [119, 611],
-  endless: [262, 611],
+  // Zwischen zwei Stationen, sonst zählte der nächste Tipp dort als Doppeltipp.
+  endless: [196, 611],
 } as const;
 /** Das Zahnrad auf dem Startbildschirm und was dahinter liegt. */
 export const SETTINGS = [360, 31] as const;

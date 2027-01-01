@@ -15,10 +15,10 @@ test('das Bild nutzt die volle Auflösung, und Berührungen treffen', async ({ p
   const click = (x: number, y: number) =>
     page.mouse.click(box.x + (x / 393) * box.width, box.y + (y / 659) * box.height);
   const html = page.locator('html');
-  // Knapp unter „Einstellungen“, dann knapp innerhalb der Ecke.
-  await click(371, 642);
+  // Knapp neben dem Zahnrad, dann knapp innerhalb.
+  await click(378, 50);
   await expect(html).toHaveAttribute('data-modes', 'new endless');
-  await click(19, 590);
+  await click(345, 46);
   await expect(html).toHaveAttribute('data-modes', 'settings');
   // Knapp innerhalb der Ecken des Musikschalters, dann knapp darunter.
   await click(47, 222);
@@ -31,7 +31,7 @@ test('das Bild nutzt die volle Auflösung, und Berührungen treffen', async ({ p
   await expect(html).toHaveAttribute('data-modes', 'new endless');
   await page.waitForTimeout(SETTLE_MS);
   await expect(html).toHaveAttribute('data-scene', 'start');
-  await click(291, 575);
+  await click(330, 630);
   await expect(html).toHaveAttribute('data-scene', 'play');
 });
 

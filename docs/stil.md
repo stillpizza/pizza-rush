@@ -1,6 +1,6 @@
 # Designkonzept
 
-Gilt für alles Neue, bis der PO es ändert. „Ton“, „Optik“ und „Bedienung“ hat er in `/varianten` oder nach dem Spielen entschieden. „Leitidee“, „Farben und ihre Bedeutung“, „Bausteine“, „Abstände“ und „Bewegung“ fassen zusammen, was daraus für jede Ansicht folgt.
+Gilt für alles Neue, bis der PO es ändert. Er hat alle Regeln bestätigt, „Ton“, „Optik“ und „Bedienung“ in `/varianten` oder nach dem Spielen, den Rest am 1. Januar 2027.
 
 ## Leitidee
 

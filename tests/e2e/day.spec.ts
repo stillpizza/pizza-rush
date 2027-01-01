@@ -12,6 +12,7 @@ import {
   goTo,
   makeDough,
   MODE,
+  STATION,
   nextFrame,
   openMap,
   pack,
@@ -225,7 +226,8 @@ test('neu starten beginnt denselben Tag von vorn', async ({ page }) => {
 
 test('ein Doppeltipp auf „Endloses Spiel“ wechselt nicht gleich die Station', async ({ page }) => {
   await openGame(page);
-  const [x, y] = await at(page, MODE.endless);
+  // Unter dieser Stelle des Knopfs liegt im Spiel die Station Ofen.
+  const [x, y] = await at(page, [STATION.oven[0], MODE.endless[1]]);
   await page.mouse.dblclick(x, y);
   await expectState(page, 'mode', 'endless');
   await expectState(page, 'station', 'counter');
