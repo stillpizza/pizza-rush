@@ -138,6 +138,11 @@ export class Strewer {
     else if (point && this.doubleTap.tap(kind, press.time)) this.scatter(kind);
   }
 
+  /** Nur in Variante B: Der Finger schiebt die Reihe und nimmt nichts heraus. */
+  cancel(pointer: number): void {
+    this.hands.delete(pointer);
+  }
+
   releaseAll(): void {
     for (const pointer of [...this.hands.keys()]) this.release(pointer, null);
   }
