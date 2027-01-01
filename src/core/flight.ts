@@ -88,8 +88,14 @@ export class Thrower {
   private untilMold: number;
   private lane = 0;
 
-  /** @param random liefert Werte von 0 bis unter 1 wie Math.random */
-  constructor(private readonly random: () => number) {
+  /**
+   * @param random liefert Werte von 0 bis unter 1 wie Math.random
+   * @param moldRate wie oft Schimmel fliegt, am Anfang 1, bei 2 doppelt so oft
+   */
+  constructor(
+    private readonly random: () => number,
+    private readonly moldRate: () => number = () => 1,
+  ) {
     this.untilMold = this.moldGap();
   }
 
@@ -148,7 +154,8 @@ export class Thrower {
   }
 
   private moldGap(): number {
-    return MOLD_GAP.min + Math.floor(this.random() * (MOLD_GAP.max - MOLD_GAP.min + 1));
+    const gap = MOLD_GAP.min + Math.floor(this.random() * (MOLD_GAP.max - MOLD_GAP.min + 1));
+    return Math.round(gap / this.moldRate());
   }
 
   private between({ min, max }: { min: number; max: number }): number {

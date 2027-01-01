@@ -37,6 +37,7 @@ import { DOUGH, painter, SAUCED } from './PizzaPicture';
 import { MissedSign } from './MissedSign';
 import { PauseMenu } from './PauseMenu';
 import { PrepView } from './PrepView';
+import { RushSign } from './RushSign';
 import { showDayReceipt, showGameReceipt, type Receipt } from './Receipt';
 import { NAV_TOP, StationNav } from './StationNav';
 import { Taps, type SwitchTap } from './Taps';
@@ -81,6 +82,7 @@ export class PlayScene extends Scene {
   private views!: Record<Station, StationView>;
   private nav!: StationNav;
   private missed!: MissedSign;
+  private rush!: RushSign;
   private tickets!: TicketBar;
   private details!: TicketDetails;
   private pause!: PauseMenu;
@@ -158,6 +160,7 @@ export class PlayScene extends Scene {
     this.tickets = new TicketBar(this, this.round);
     this.nav = new StationNav(this, this.round);
     this.missed = new MissedSign(this, this.round);
+    this.rush = new RushSign(this, this.round);
     this.pause = new PauseMenu(
       this,
       {
@@ -188,6 +191,7 @@ export class PlayScene extends Scene {
     this.details.update();
     this.nav.update();
     this.missed.update(passed);
+    this.rush.update(passed, this.missed.text !== '');
     this.pause.update(this.round.cutting);
     // Bleibt so immer bereit, auch wenn gerade keine Pizza darauf wartet.
     for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'ahead');
@@ -332,10 +336,10 @@ export class PlayScene extends Scene {
   /** Für Browser-Tests, siehe StartScene. */
   private report(): void {
     const { round, overSince } = this;
-    const { counter, prep, cut, oven, finish, nav, missed, tickets, details } = this;
+    const { counter, prep, cut, oven, finish, nav, missed, rush, tickets, details } = this;
     Object.assign(
       document.documentElement.dataset,
-      testState(round, { counter, prep, cut, oven, finish, nav, missed, tickets, details }),
+      testState(round, { counter, prep, cut, oven, finish, nav, missed, rush, tickets, details }),
       {
         mode: this.day?.id ?? 'endless',
         over: overSince === null ? '' : `sold:${round.sold}`,

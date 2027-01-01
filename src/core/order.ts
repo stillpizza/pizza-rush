@@ -31,13 +31,18 @@ export interface Order {
  * Eine zufällige Bestellung aus dem, was es gibt.
  *
  * @param random liefert Werte von 0 bis unter 1 wie Math.random
+ * @param full mit so vielen verschiedenen Zutaten wie möglich
  */
-export function createOrder(random: () => number, plan: Plan): Order {
+export function createOrder(random: () => number, plan: Plan, full = false): Order {
   const pick = (count: number) => Math.floor(random() * count);
   const cheeses = plan.ingredients.filter((kind) => CHEESES.includes(kind));
   const avoided = random() < plan.meatless ? [...CHEESES, ...MEATS] : CHEESES;
   const others = plan.ingredients.filter((kind) => !avoided.includes(kind));
-  const kinds = drawSome(others, MIN_KINDS + pick(MAX_KINDS - MIN_KINDS + 1), random);
+  const kinds = drawSome(
+    others,
+    full ? MAX_KINDS : MIN_KINDS + pick(MAX_KINDS - MIN_KINDS + 1),
+    random,
+  );
   if (random() < CHEESE_SHARE) kinds[pick(kinds.length)] = cheeses[pick(cheeses.length)]!;
   const extras = random() >= GARNISH_SHARE ? 0 : random() >= SECOND_GARNISH_SHARE ? 1 : 2;
   return {
