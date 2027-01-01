@@ -97,11 +97,12 @@ export const QUIT = [274, 354] as const;
 export const YES = [196, 358] as const;
 export const NO = RESUME;
 /** Die Knöpfe unter dem Kassenbon des endlosen Spiels. */
-export const LEAVE = [118, 575] as const;
-export const AGAIN = [275, 575] as const;
+export const LEAVE = [118, 600] as const;
+export const AGAIN = [275, 600] as const;
 /** Das Neonschild auf dem Startbildschirm und „Schließen“ auf der Tafel dahinter. */
 export const SIGN = [189, 216] as const;
-export const CLOSE_BOARD = [196, 590] as const;
+export const CLOSE_BOARD = [274, 590] as const;
+export const TURN_BOARD = [118, 590] as const;
 /** So lange zählt ein zweiter Tipp auf denselben Knopf am Tresen nicht, mit etwas Luft. */
 export const COUNTER_LOCK_MS = 250;
 /** Mitte eines schmalen Zettels, von links gezählt. */
@@ -277,8 +278,10 @@ export const finishedGame = (
   perfect: number,
   flawed: number,
   at = Date.now() - 60_000,
+  minutes = 12,
 ): FinishedGame => ({
   at,
+  playedMs: minutes * 60_000,
   perfect,
   flawed,
   missed: 10,

@@ -23,6 +23,7 @@ import {
   start,
   takeOut,
   tap,
+  TURN_BOARD,
   TWO_TOMATOES_ONE_CHEESE as order,
   YES,
 } from './game';
@@ -73,7 +74,7 @@ test('nach zehn verpassten Kunden ist Schluss, und das erste Spiel ist der Highs
   await expectState(
     page,
     'receipt',
-    /^Endloses Spiel · heute · [5-7] Min\. \| 1 × perfekt \| 0 × mit Fehlern \| 0 × verbrannt \| 10 × verpasst \| .* \| Gewinn: 6 \$ \| Bestellungen: 1 \| Geschlossen: 10 Kunden verpasst \| \[Neuer Highscore! Dein erstes Spiel\]$/,
+    /^Endloses Spiel · heute \| Dauer: [5-7] Min\. \| 1 × perfekt \| 0 × mit Fehlern \| 0 × verbrannt \| 10 × verpasst \| .* \| Gewinn: 6 \$ \| Bestellungen: 1 \| Geschlossen: 10 Kunden verpasst \| \[Neuer Highscore! Dein erstes Spiel\]$/,
   );
   await page.waitForTimeout(LOCK_MS);
   await page.screenshot({ path: info.outputPath('bon.png') });
@@ -81,7 +82,11 @@ test('nach zehn verpassten Kunden ist Schluss, und das erste Spiel ist der Highs
   await expectState(page, 'scene', 'start');
   await page.waitForTimeout(SETTLE_MS);
   await tap(page, SIGN);
-  await expectState(page, 'board', /^1 Bestellungen · heute \| .* \| 1\. heute 6 \$ 1 \| 2\. –/);
+  await expectState(
+    page,
+    'board',
+    /^1 Bestellungen · heute \| .* \| 1\. heute [5-7] 6 \$ 1 \| 2\. –/,
+  );
 
   // Auch nach dem Neuladen.
   await openGame(page, () => page.reload());
@@ -148,7 +153,7 @@ test('ein abgebrochenes Spiel zählt nicht', async ({ page }) => {
 test('das Schild zeigt Einzelheiten und die Top 5', async ({ page }, info) => {
   await saveGames(page, [
     finishedGame(20, 4, earlier(0)),
-    finishedGame(33, 8, new Date(2026, 11, 30, 12).getTime()),
+    finishedGame(33, 8, new Date(2026, 11, 30, 12).getTime(), 17),
   ]);
   await page.goto('./');
   await expectState(page, 'scene', /closed|start/);
@@ -171,9 +176,17 @@ test('das Schild zeigt Einzelheiten und die Top 5', async ({ page }, info) => {
   await expectState(
     page,
     'board',
-    '41 Bestellungen · 30. Dez. | Perfekt: 33 | Mit Fehlern: 8 | Verbrannte Pizzen: 2 | Eingenommen: 296 $ | Gewinn: 91 $ | 1. 30. Dez. 91 $ 41 | 2. heute 56 $ 24 | 3. – | 4. – | 5. –',
+    '41 Bestellungen · 30. Dez. | Dauer: 17 Min. | Perfekt: 33 | Mit Fehlern: 8 | Verbrannte Pizzen: 2 | Eingenommen: 296 $ | Gewinn: 91 $ | 1. 30. Dez. 17 91 $ 41 | 2. heute 12 56 $ 24 | 3. – | 4. – | 5. –',
   );
   await page.screenshot({ path: info.outputPath('tafel.png') });
+  // Auf der Rückseite stehen die letzten Spiele. Ein Doppeltipp dreht nur einmal um.
+  await tap(page, TURN_BOARD, 2);
+  await expectState(page, 'board', 'heute 12 56 $ 24 | 30. Dez. 17 91 $ 41');
+  await page.screenshot({ path: info.outputPath('letzte-spiele.png') });
+  await page.waitForTimeout(SETTLE_MS);
+  await tap(page, TURN_BOARD);
+  await expectState(page, 'board', /^41 Bestellungen/);
+  await page.waitForTimeout(SETTLE_MS);
   // Dahinter passiert nichts.
   // Dort liegt dahinter noch „Endloses Spiel“.
   await tap(page, [MODE.endless[0], 628]);

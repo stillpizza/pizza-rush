@@ -109,7 +109,7 @@ test('ein perfekter Montag endet nach vier Kunden mit drei Sternen', async ({
   await expectState(
     page,
     'receipt',
-    /^Tag 1\.1 · Montag \| 4 × perfekt \| 0 × mit Fehlern \| 0 × verbrannt \| 0 × verpasst \|/,
+    /^Tag 1\.1 · Montag \| Dauer: \d+ Min\. \| 4 × perfekt \| 0 × mit Fehlern \| 0 × verbrannt \| 0 × verpasst \|/,
     3000,
   );
   const day = await readState(page, 'receipt');
@@ -150,7 +150,7 @@ test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Karte', 
   await expectState(
     page,
     'receipt',
-    /^Tag 1\.5 · Freitag \| 0 × perfekt \| 4 × mit Fehlern \| 0 × verbrannt \| 4 × verpasst \| .* \| 0 ★ \| Noch \d+ \$ bis zum ersten Stern \| \[Nicht geschafft\]$/,
+    /^Tag 1\.5 · Freitag \| Dauer: \d+ Min\. \| 0 × perfekt \| 4 × mit Fehlern \| 0 × verbrannt \| 4 × verpasst \| .* \| 0 ★ \| Noch \d+ \$ bis zum ersten Stern \| \[Nicht geschafft\]$/,
   );
   // Zu früh, dann daneben getippt.
   await tap(page, MAIN);

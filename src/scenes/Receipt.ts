@@ -27,14 +27,17 @@ const ROW = { left: 66, right: 327 };
 /** Rechter Rand der Anzahl vor einem Posten und linker Rand des Textes dahinter. */
 const ITEM = { count: 92, name: 99 };
 /** Alles Weitere gemessen ab dem oberen Rand des Papiers. */
-const ITEMS = { first: 90, step: 24 };
-const INCOME_Y = 203;
+const DURATION_Y = 88;
+const ITEMS = { first: 114, step: 24 };
+const INCOME_Y = 227;
 /** Der Bon läuft von oben herein, danach landen Sterne und Stempel der Reihe nach darauf. */
 const SLIDE_MS = 450;
 const LANDING = { first: 480, step: 160, ms: 180, from: 1.7 };
 const STAR_KEYS = ['day.star.1', 'day.star.2', 'day.star.3'] as const;
 
 type Act = (tap: SwitchTap) => void;
+
+type Result = DaySummary & { readonly playedMs: number };
 
 /** Ein Kassenbon mit dem Ergebnis, über dem laufenden Bild. */
 export class Receipt {
@@ -51,7 +54,7 @@ export class Receipt {
     private readonly scene: Scene,
     private readonly height: number,
     subtitle: string,
-    { perfect, flawed, burnt, missed, income, tips, spent }: DaySummary,
+    { playedMs, perfect, flawed, burnt, missed, income, tips, spent }: Result,
   ) {
     this.layer = scene.add.layer().setDepth(DEPTH);
     const own = onLayer(this.layer);
@@ -65,6 +68,8 @@ export class Receipt {
     this.addLine(28, t('title'), 'heading');
     this.addLine(51, subtitle, 'small', TEXT.muted);
     this.addDashes(68);
+    const minutes = Math.max(1, Math.round(playedMs / 60_000));
+    this.addRow(DURATION_Y, 'receipt.duration', `${minutes} ${t('receipt.minutes')}`);
     const items = [
       [perfect, 'receipt.perfect'],
       [flawed, 'receipt.flawed'],
@@ -77,7 +82,7 @@ export class Receipt {
       this.write(ITEM.name, y, `×  ${t(key)}`, 'strong', TEXT.dark, 0);
       this.lines.push(`${count} × ${t(key)}`);
     });
-    this.addDashes(182);
+    this.addDashes(206);
     this.addRow(INCOME_Y, 'receipt.income', dollars(income));
     this.addRow(INCOME_Y + 24, 'receipt.tips', dollars(tips), true);
     this.addRow(INCOME_Y + 48, 'receipt.spent', dollars(-spent));
@@ -217,26 +222,26 @@ const colorOf = (profit: number): string => (profit < 0 ? TEXT.bad : TEXT.dark);
 export function showDayReceipt(
   scene: Scene,
   day: Day,
-  summary: DaySummary,
+  summary: Result,
   stars: number,
   on: { again: Act; leave: Act },
 ): Receipt {
-  const receipt = new Receipt(scene, 506, t(`day.${day.id}`), summary);
+  const receipt = new Receipt(scene, 530, t(`day.${day.id}`), summary);
   const profit = profitOf(summary);
-  receipt.addDashes(272);
-  receipt.addResult(307, 'receipt.profit', dollars(profit), colorOf(profit));
-  receipt.addDashes(342);
-  receipt.addStars(382, stars);
+  receipt.addDashes(296);
+  receipt.addResult(331, 'receipt.profit', dollars(profit), colorOf(profit));
+  receipt.addDashes(366);
+  receipt.addStars(406, stars);
   const goal = goalsFor(day.customers)[stars];
   if (goal !== undefined) {
     const missing = `${t('day.missing')} ${dollars(goal - profit)} ${t(STAR_KEYS[stars]!)}`;
-    receipt.addLine(423, missing, 'normal', TEXT.muted);
+    receipt.addLine(447, missing, 'normal', TEXT.muted);
   }
   const title = stars === 0 ? 'day.failed' : stars === MAX_STARS ? 'day.perfect' : 'day.passed';
-  receipt.addStamp(468, stars > 0, t(title));
+  receipt.addStamp(492, stars > 0, t(title));
   const leave = ['day.leave', on.leave] as const;
   const again = ['day.again', on.again] as const;
-  receipt.addButtons(588, stars > 0 ? [again, leave] : [leave, again]);
+  receipt.addButtons(608, stars > 0 ? [again, leave] : [leave, again]);
   return receipt;
 }
 
@@ -248,35 +253,29 @@ export function showDayReceipt(
 export function showGameReceipt(
   scene: Scene,
   game: FinishedGame,
-  { playedMs, tooManyMissed }: { readonly playedMs: number; readonly tooManyMissed: boolean },
+  tooManyMissed: boolean,
   best: FinishedGame | undefined,
   on: { again: Act; leave: Act },
 ): Receipt {
-  const minutes = Math.max(1, Math.round(playedMs / 60_000));
-  const receipt = new Receipt(
-    scene,
-    484,
-    [t('start.endless'), formatDay(game.at), `${minutes} ${t('receipt.minutes')}`].join(' · '),
-    game,
-  );
+  const receipt = new Receipt(scene, 508, `${t('start.endless')} · ${formatDay(game.at)}`, game);
   const [sold, before, profit] = [soldIn(game), best ? soldIn(best) : 0, profitOf(game)];
-  receipt.addRow(275, 'receipt.profit', dollars(profit), false, colorOf(profit));
-  receipt.addDashes(296);
-  receipt.addResult(331, 'receipt.orders', String(sold));
-  receipt.addDashes(366);
+  receipt.addRow(299, 'receipt.profit', dollars(profit), false, colorOf(profit));
+  receipt.addDashes(320);
+  receipt.addResult(355, 'receipt.orders', String(sold));
+  receipt.addDashes(390);
   const reason = tooManyMissed
     ? t('receipt.closed.missed').replace('{count}', String(game.missed))
     : t('receipt.closed.broke');
-  receipt.addLine(388, reason, 'strong', TEXT.bad);
+  receipt.addLine(412, reason, 'strong', TEXT.bad);
   if (sold > before) {
     const below = best
       ? t('highscore.before').replace('{count}', String(before))
       : t('highscore.first');
-    receipt.addStamp(443, true, t('highscore.new'), below);
+    receipt.addStamp(467, true, t('highscore.new'), below);
   } else if (best) {
-    receipt.addLine(430, t('highscore.best').replace('{count}', String(before)), 'strong');
+    receipt.addLine(454, t('highscore.best').replace('{count}', String(before)), 'strong');
   }
-  receipt.addButtons(575, [
+  receipt.addButtons(595, [
     ['over.leave', on.leave],
     ['day.again', on.again],
   ]);

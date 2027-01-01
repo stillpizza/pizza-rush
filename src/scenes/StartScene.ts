@@ -3,7 +3,7 @@ import { audioOutput } from '../audioOutput';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { soldIn } from '../core/day';
 import { addImage, loadImages } from '../images';
-import { bestGames } from '../highscores';
+import { bestGames, recentGames } from '../highscores';
 import { music } from '../music';
 import { loadNewVersion } from '../newVersion';
 import { toField, useSharpCamera, WIDTH } from '../screen';
@@ -271,7 +271,17 @@ export class StartScene extends Scene {
   private openBoard(): void {
     const [best, ...others] = bestGames();
     if (!best) return;
-    this.board = new HighscoreBoard(this, [best, ...others], () => this.closeBoard());
+    this.board = new HighscoreBoard(
+      this,
+      { best: [best, ...others], recent: recentGames() },
+      {
+        close: () => this.closeBoard(),
+        turn: () => {
+          this.readyAt = performance.now() + DOUBLE_TAP_MS;
+          this.report();
+        },
+      },
+    );
     this.report();
   }
 
