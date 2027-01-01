@@ -43,9 +43,9 @@ export type ImageName =
   | 'dough-0'
   | 'dough-box'
   | 'finish'
-  | 'gear'
   | 'fire'
   | 'gauge-late'
+  | 'gear'
   | `glow${'' | '-late'}`
   | 'hand'
   | 'header'
