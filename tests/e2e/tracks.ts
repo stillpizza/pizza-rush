@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 
 interface Track {
   at: number;
+  /** Stand der Tonuhr, als sie begann. */
+  since: number;
   offset: number;
   loop: boolean;
   /** Dauer der Schleife. */
@@ -49,7 +51,14 @@ export const recordTracks = (page: Page) =>
           energy += data[i]! ** 2;
         }
         tracks.push({
-          track: { at, offset, loop: this.loop, seconds, seam: difference / energy },
+          track: {
+            at,
+            since: this.context.currentTime,
+            offset,
+            loop: this.loop,
+            seconds,
+            seam: difference / energy,
+          },
           volume: targets.get(this) as GainNode,
         });
       }
@@ -67,6 +76,12 @@ export const breakAudio = (page: Page) =>
     context.resume = () => new Promise(() => {});
     await context.suspend();
   });
+
+/** Stand der Tonuhr in Sekunden. Angehalten bleibt auch sie stehen. */
+export const audioClock = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { contexts: AudioContext[] }).contexts.at(-1)!.currentTime,
+  );
 
 export const contextStates = (page: Page) =>
   page.evaluate(() =>

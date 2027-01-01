@@ -83,10 +83,18 @@ const URLS = import.meta.glob<string>('./*.svg', {
   import: 'default',
 });
 
-/** Zeichnet die SVG gleich in der Auflösung des Bildschirms, damit nichts verschwimmt. */
-export function loadImages(scene: Scene): void {
+/** Was der Startbildschirm mit allem braucht, was sich dort öffnet. */
+const AT_START =
+  /^(street|street-sky|skyline|start-front|steam|cloud|bus|car|taxi|taxi-left|walker-.+|gear|panel|bar|button-.+|switch-off|slider-knob|slider-knob-off)$/;
+
+/**
+ * Lädt zuerst nur die Bilder für den Startbildschirm, danach alle übrigen. Zeichnet die SVG gleich in
+ * der Auflösung des Bildschirms, damit nichts verschwimmt.
+ */
+export function loadImages(scene: Scene, part: 'start' | 'rest'): void {
   for (const [path, url] of Object.entries(URLS)) {
-    scene.load.svg(path.slice('./'.length, -'.svg'.length), url, { scale: PIXELS });
+    const name = path.slice('./'.length, -'.svg'.length);
+    if (AT_START.test(name) === (part === 'start')) scene.load.svg(name, url, { scale: PIXELS });
   }
 }
 
