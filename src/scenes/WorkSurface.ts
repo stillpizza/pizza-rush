@@ -11,6 +11,7 @@ import type { Bowls } from './Bowls';
 import type { Own } from './look';
 import { PIZZA_SPOT, PREP_ANGLE, touchesPizza } from './pizzaMoves';
 import { painter, PizzaPicture, type Loose } from './PizzaPicture';
+import { VARIANT } from '../variante';
 
 /** Mitte der Kelle, wenn sie im Topf steht. */
 export const POT = { x: 292, y: 419 };
@@ -61,7 +62,17 @@ type Grip =
   | { kind: 'ladle' }
   | { kind: 'pizza' }
   | { kind: 'ball'; view: GameObjects.Image }
-  | { kind: Ingredient; view: GameObjects.Image };
+  | {
+      kind: Ingredient;
+      view: GameObjects.Image;
+      /** Nur in Variante B: lässt das nächste Stück fallen, sobald die Portion über der Pizza ist. */
+      drop?: (from: Point) => boolean;
+      at?: Point;
+      way?: number;
+    };
+
+/** So weit zieht der Finger je Stück. */
+const WAY_PER_PIECE = 20;
 
 const isInArea = ({ x, y }: Point) => x >= 0 && x <= WIDTH && y >= AREA.top && y <= AREA.bottom;
 
@@ -112,6 +123,44 @@ export class WorkSurface {
       if (touchesPizza(this.ladle, point, LADLE_SIZE)) this.round.dough.addSauce();
       this.ladle.setPosition(x, y);
     }
+    if (VARIANT === 'b' && grip.kind !== 'ladle' && grip.kind !== 'pizza' && grip.kind !== 'ball')
+      this.sprinkle(pointer, grip, point);
+  }
+
+  /** Nur in Variante B: Der Finger verteilt die Portion selbst. */
+  private sprinkle(
+    pointer: number,
+    grip: Extract<Grip, { kind: Ingredient }> & { press: Press },
+    point: Point,
+  ): void {
+    const from = grip.at ?? point;
+    grip.at = point;
+    if (grip.press.isTap || !touchesPizza(point, point, TOPPING_SIZE)) return;
+    const { kind, view, press } = grip;
+    if (!grip.drop) {
+      const index = this.round.toppings.length;
+      const result = this.on.beforeTopping(kind) ? null : this.round.addTopping(kind);
+      if (result) this.on.topping(kind, result, press.time);
+      if (result !== 'placed') {
+        this.grips.delete(pointer);
+        this.glide(view, this.bowls.centerOf(kind), () => view.destroy());
+        return;
+      }
+      const dough = (this.dough ??= this.createDough());
+      grip.drop = dough.picture.trickle(
+        piecesOf(this.round.toppings, index),
+        ({ toppings }) => toppings.length > index,
+        () => (dough.landed = Math.max(dough.landed, index + 1)),
+      );
+      grip.way = WAY_PER_PIECE;
+    }
+    grip.way = (grip.way ?? 0) + Math.hypot(point.x - from.x, point.y - from.y);
+    for (; grip.way >= WAY_PER_PIECE; grip.way -= WAY_PER_PIECE) {
+      if (grip.drop(point)) continue;
+      view.destroy();
+      this.grips.delete(pointer);
+      return;
+    }
   }
 
   /** Ohne Punkt ist das Loslassen verloren gegangen, dann kehrt alles an seinen Platz zurück. */
@@ -119,7 +168,13 @@ export class WorkSurface {
     const grip = this.grips.get(pointer);
     if (!grip) return;
     if (point) this.move(pointer, point);
-    this.grips.delete(pointer);
+    // In Variante B kann die Hand mit dem letzten Stück Weg schon leer sein.
+    if (!this.grips.delete(pointer)) return;
+    if ('drop' in grip && grip.drop) {
+      while (grip.drop(grip.at!));
+      grip.view.destroy();
+      return;
+    }
     const { kind, press } = grip;
     const twice = point !== null && press.isTap && this.doubleTap.tap(kind, press.time);
     switch (kind) {
