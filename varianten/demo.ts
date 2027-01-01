@@ -7,7 +7,17 @@ import { START, StreetLife } from '../src/scenes/StreetLife';
 import { HEIGHT, PIXELS, toField, useSharpCamera, WIDTH } from '../src/screen';
 import { dollars } from '../src/texts';
 
-type Variant = 'a' | 'b' | 'c';
+type Variant = 'a' | 'b' | 'c' | 'd';
+/** Die Mischung: eine Ansicht nach der anderen. */
+const VIEWS: readonly [name: string, show: (demo: { show(what: Case | 'start'): void; story(stars: number): void; neon: number }) => void][] = [
+  ['Endlos: neuer Rekord', (d) => d.show('record')],
+  ['Endlos: kein Rekord', (d) => d.show('normal')],
+  ['Story: 3 Sterne', (d) => d.story(3)],
+  ['Story: 2 Sterne', (d) => d.story(2)],
+  ['Story: nicht geschafft', (d) => d.story(0)],
+  ['Start: Neon pulsiert', (d) => { d.neon = 0; d.show('start'); }],
+  ['Start: Neon wechselt', (d) => { d.neon = 1; d.show('start'); }],
+];
 type Case = 'record' | 'normal' | 'first';
 interface Result {
   perfect: number; flawed: number; missed: number; burnt: number;
@@ -45,6 +55,9 @@ export function run(variant: Variant): void {
     taps: { x: number; y: number; w: number; h: number; act: () => void }[] = [];
     readyAt = 0;
     case: Case = 'record';
+    neon = 0;
+    view = 0;
+    lights: GameObjects.Graphics[] = [];
 
     constructor() { super('demo'); }
     preload() { loadImages(this); loadFonts(this); }
@@ -63,9 +76,33 @@ export function run(variant: Variant): void {
       });
       for (const chip of document.querySelectorAll<HTMLElement>('[data-show]'))
         chip.addEventListener('click', () => this.show(chip.dataset.show as Case | 'start'));
-      this.show('record');
+      if (variant === 'd') {
+        for (const step of document.querySelectorAll<HTMLElement>('[data-step]'))
+          step.addEventListener('click', () => this.step(Number(step.dataset.step)));
+        this.step(0);
+      } else this.show('record');
     }
-    override update(_: number, delta: number) { this.street.update(delta); }
+    step(by: number) {
+      this.view = (this.view + by + VIEWS.length) % VIEWS.length;
+      const [name, show] = VIEWS[this.view]!;
+      document.querySelector('#view')!.textContent = name;
+      show(this);
+    }
+    override update(time: number, delta: number) {
+      this.street.update(delta);
+      const [pink, yellow] = this.lights;
+      if (!pink || !yellow) return;
+      // Ruhig genug: höchstens einmal je Sekunde hell und dunkel.
+      if (this.neon === 0) {
+        const light = 0.25 + 0.75 * Math.min(1, Math.max(0, 0.5 + 0.9 * Math.sin((time / 1400) * 2 * Math.PI)));
+        pink.setAlpha(light);
+        yellow.setAlpha(0);
+      } else {
+        const first = time % 1400 < 700;
+        pink.setAlpha(first ? 1 : 0.18);
+        yellow.setAlpha(first ? 0.18 : 1);
+      }
+    }
 
     show(what: Case | 'start') {
       if (what !== 'start') this.case = what;
@@ -73,13 +110,14 @@ export function run(variant: Variant): void {
         chip.classList.toggle('on', chip.dataset.show === what);
       this.clear();
       if (what === 'start') this.start();
-      else ({ a: () => this.endA(), b: () => this.endB(), c: () => this.endC() })[variant]();
+      else ({ a: () => this.endA(), b: () => this.endB(), c: () => this.endC(), d: () => this.endB() })[variant]();
       document.documentElement.dataset.ready = what;
     }
     clear() {
       this.tweens.killTweensOf(this.root);
       this.root.removeAll(true).setY(0);
       this.taps = [];
+      this.lights = [];
     }
     own = <T extends GameObjects.GameObject>(child: T): T => { this.root.add(child); return child; };
     text(x: number, y: number, s: string, size: TextSize, color = TEXT.dark, origin = 0.5) {
@@ -121,7 +159,7 @@ export function run(variant: Variant): void {
       this.own(addImage(this, 'gear', 360, 32));
       this.text(C, 651, 'Version 0.37.0', 'small');
       const best = String(orders(ranking(this.case)[0]!));
-      const open = () => ({ a: () => this.listA(), b: () => this.listB(0), c: () => this.listC(0) })[variant]();
+      const open = () => ({ a: () => this.listA(), b: () => this.listB(0), c: () => this.listC(0), d: () => this.listA() })[variant]();
       if (variant === 'a') this.button('light', `Highscore: ${best}`, 92, 31, 156, open);
       if (variant === 'b') {
         // Ein Bon, der am Truck klebt.
@@ -130,6 +168,7 @@ export function run(variant: Variant): void {
         this.text(50, 336, best, 'title');
         this.taps.push({ x: 50, y: 325, w: 84, h: 80, act: open });
       }
+      if (variant === 'd') this.neonSign(best, open);
       if (variant === 'c') {
         // Ein zweites Schild unter dem ersten, zwischen den Pfosten.
         for (const x of [130, 248]) this.own(this.add.rectangle(x, 188, 4, 16, 0x24262c));
@@ -141,6 +180,94 @@ export function run(variant: Variant): void {
         name.setX(189 - wide / 2);
         value.setX(189 - wide / 2 + name.width + 10);
         this.taps.push({ x: 189, y: 215, w: 186, h: 50, act: open });
+      }
+    }
+
+    /** Ein Werbeschild mit Leuchtröhren ringsum. */
+    neonSign(best: string, act: () => void) {
+      const [x, y, w, h] = [189, 216, 196, 50];
+      for (const at of [130, 248]) this.own(this.add.rectangle(at, 187, 4, 12, 0x24262c));
+      this.own(this.add.rectangle(x, y, w, h, 0x17181c).setRounded(14));
+      const tube = (color: number, core: number, inset: number) => {
+        const g = this.own(this.add.graphics());
+        const line = (width: number, tint: number, alpha: number) =>
+          g.lineStyle(width, tint, alpha).strokeRoundedRect(x - w / 2 + inset, y - h / 2 + inset, w - 2 * inset, h - 2 * inset, 14 - inset);
+        line(13, color, 0.14);
+        line(9, color, 0.22);
+        line(5, color, 1);
+        line(1.6, core, 1);
+        return g;
+      };
+      this.lights = [tube(0xff2f7d, 0xffd9e6, 1), tube(0xffc81e, 0xfff6d2, this.neon ? 7 : 1)];
+      const name = this.text(0, y, 'Highscore', 'strong', TEXT.light, 0);
+      const value = this.text(0, y, best, 'heading', TEXT.yellow, 0);
+      const wide = name.width + 10 + value.width;
+      name.setX(x - wide / 2);
+      value.setX(x - wide / 2 + name.width + 10);
+      this.taps.push({ x, y, w: w + 8, h: h + 4, act });
+    }
+
+    // ---------- D: Kassenbon für einen Arbeitstag ----------
+    story(stars: number) {
+      this.clear();
+      const r = [R(1, 4, 3, 2, 31, 4, 33, 4, ''), null, R(5, 2, 1, 1, 74, 17, 45, 4, ''), R(8, 0, 0, 0, 88, 24, 42, 4, '')][stars]!;
+      const title = stars === 0 ? 'Nicht geschafft' : stars === 3 ? 'Voller Erfolg!' : 'Geschafft!';
+      const missing = ['Noch 18 $ bis zum ersten Stern', '', 'Noch 11 $ bis zum dritten Stern', ''][stars]!;
+      const top = 22;
+      const y = (n: number) => top + n;
+      this.dim();
+      this.slip(C, top, 304, 496);
+      this.text(C, y(28), 'Pizza Rush', 'heading');
+      this.text(C, y(51), 'Tag 1.5 · Freitag', 'small', TEXT.muted);
+      this.dashes(y(68));
+      [[r.perfect, 'perfekt'], [r.flawed, 'mit Fehlern'], [r.burnt, 'verbrannt'], [r.missed, 'verpasst']].forEach(([count, name], i) => {
+        this.text(92, y(90 + i * 24), String(count), 'strong', TEXT.dark, 1);
+        this.text(99, y(90 + i * 24), `×  ${name}`, 'strong', TEXT.dark, 0);
+      });
+      this.dashes(y(182));
+      this.pair(y(203), 'Eingenommen', dollars(r.income), true, 66, 327);
+      this.pair(y(227), 'Davon Trinkgeld', dollars(r.tips), false, 66, 327);
+      this.pair(y(251), 'Ausgegeben', dollars(-r.spent), true, 66, 327);
+      this.dashes(y(272));
+      this.text(66, y(307), 'Gewinn', 'heading', TEXT.dark, 0);
+      this.text(327, y(307), dollars(profit(r)), 'name', TEXT.dark, 1);
+      this.dashes(y(342));
+      const places = [C - 72, C, C + 72];
+      for (const x of places) this.own(addImage(this, 'star-off', x, y(382), 0.9));
+      this.text(C, y(424), missing, 'normal', TEXT.muted);
+      this.slideIn();
+      // Die Sterne landen einer nach dem anderen, zuletzt der Stempel.
+      places.slice(0, stars).forEach((x, i) => {
+        const star = this.own(addImage(this, 'star', x, y(382), 0.9));
+        this.stampIn(star, 480 + i * 160);
+      });
+      this.stamp(y(464), title, '', stars === 0 ? 0xcf2222 : 0x1d8a35, 480 + stars * 160);
+      this.button('light', stars ? 'Noch einmal' : 'Zur Karte', HALF.left, 588, HALF.width, () => this.step(0));
+      this.button('green', stars ? 'Zur Karte' : 'Noch einmal', HALF.right, 588, HALF.width, () => this.step(0));
+      document.documentElement.dataset.ready = 'story';
+    }
+    stampIn(target: GameObjects.Image | GameObjects.Container, delay: number) {
+      const { scale } = target;
+      target.setAlpha(0).setScale(scale * 1.7);
+      this.tweens.add({ targets: target, alpha: 1, scale, delay, duration: 180, ease: 'Quad.easeIn' });
+    }
+    stamp(y: number, title: string, below: string, color: number, delay: number) {
+      const ink = `#${color.toString(16).padStart(6, '0')}`;
+      const stamp = this.own(this.add.container(C, y));
+      stamp.add([
+        this.add.rectangle(0, 0, 246, below ? 56 : 46, PAPER).setRounded(10).setStrokeStyle(4, color),
+        addText(this, 0, below ? -8 : 0, title, 'heading', ink),
+      ]);
+      if (below) stamp.add(addText(this, 0, 15, below, 'small', ink));
+      stamp.setAngle(-3);
+      this.stampIn(stamp, delay);
+    }
+    /** Alles bis hierher läuft von oben herein, nur der dunkle Grund steht still. */
+    slideIn() {
+      for (const part of this.root.list.slice(1) as GameObjects.Image[]) {
+        const { y } = part;
+        part.y = y - 540;
+        this.tweens.add({ targets: part, y, duration: 450, ease: 'Quad.easeOut' });
       }
     }
 

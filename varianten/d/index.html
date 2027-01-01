@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Highscore: Mischung</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #141519; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+      nav { height: 44px; display: flex; gap: 6px; align-items: center; justify-content: center; font: 600 13px system-ui, sans-serif; }
+      nav > * { color: #fff; background: #34373f; border: 0; border-radius: 9px; padding: 9px 8px; font: inherit; text-decoration: none; }
+      nav button { padding: 9px 14px; }
+      nav #view { width: 172px; background: none; text-align: center; padding: 0; }
+      nav .on { background: #ffc81e; color: #17181c; }
+      #game { height: calc(100dvh - 44px); }
+    </style>
+  </head>
+  <body>
+    <nav><a href="../index.html">← Zurück</a><button data-step="-1" aria-label="Vorige Ansicht">◀</button><span id="view"></span><button data-step="1" aria-label="Nächste Ansicht">▶</button></nav>
+    <div id="game"></div>
+    <script type="module">import { run } from '../demo.ts'; run('d');</script>
+  </body>
+</html>
