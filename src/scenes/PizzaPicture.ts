@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import type { Piece } from '../core/spread';
-import { addImage, paintAhead, type ImageName } from '../images';
+import { addImage, addTexture, paintAhead, type ImageName } from '../images';
 import { release, scaleOf, SHADOW, view, type Angle, type Picture } from '../pizza/canvas';
 import { sideColor, type Recipe } from '../pizza/paint';
 import { keyOf, Painter, type Urgency } from '../pizza/painter';
@@ -42,7 +42,7 @@ let pictures = 0;
 function addPicture(scene: Scene, picture: Picture, angle: Angle, side: string): GameObjects.Image {
   const canvas = view(picture, angle, side, PIXELS);
   const key = `picture-${pictures++}`;
-  scene.textures.addCanvas(key, canvas);
+  addTexture(scene, key, canvas);
   const middle = (SHADOW + (angle.width * angle.squash) / 2) * PIXELS;
   return scene.add
     .image(0, 0, key)

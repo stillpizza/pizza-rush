@@ -99,6 +99,15 @@ export function loadImages(scene: Scene, part: 'start' | 'rest'): void {
   }
 }
 
+/**
+ * Macht ein gemaltes Bild zur Textur. Phasers `addCanvas` würde es dafür ganz aus der Grafikkarte
+ * zurücklesen, damit man einzelne Bildpunkte ändern kann. Das hielt das Spiel jedes Mal kurz an.
+ */
+export function addTexture(scene: Scene, key: string, canvas: HTMLCanvasElement): void {
+  const { width, height } = canvas;
+  scene.textures.create(key, canvas, width, height)?.add('__BASE', 0, 0, 0, width, height);
+}
+
 /** Bilder von Pizza und geschnittenen Zutaten, die noch nicht gemalt sind. Sie gelten für alle Szenen. */
 const unpainted = smallPictures(PIXELS);
 
@@ -110,7 +119,7 @@ export function paintAhead(scene: Scene, ms: number): boolean {
     while (!step.done && performance.now() < end) step = steps.next();
     if (!step.done) return false;
     unpainted.delete(name);
-    scene.textures.addCanvas(name, step.value);
+    addTexture(scene, name, step.value);
     if (performance.now() >= end) break;
   }
   return unpainted.size === 0;
@@ -121,7 +130,7 @@ function paintNow(scene: Scene, name: ImageName): void {
   const steps = unpainted.get(name as PaintedName);
   if (!steps) return;
   unpainted.delete(name as PaintedName);
-  scene.textures.addCanvas(name, finish(steps));
+  addTexture(scene, name, finish(steps));
 }
 
 /** Ein Bild in seiner Größe aus der Datei, auf Wunsch verkleinert. */
