@@ -88,6 +88,7 @@ Neues wird aus diesen Teilen gebaut. Fehlt eines, kommt es erst hierher und dann
 - **Abdunkeln:** Steht das Spiel still, ist es hinter der Tafel dunkel. Läuft es weiter wie beim Bestellzettel, bleibt es gut zu sehen.
 - **Farbiges Feld** (`addField`): hebt in einer Tafel genau eine Sache hervor, etwa „Neu“ oder den Gewinn.
 - **Runde Nummer** (`addNumber`): gehört zu einer Bestellung und sieht überall gleich aus.
+- **Ladebild:** eine Pizza von oben, die sich auf Fast-Schwarz dreht, darunter ein Streifen Taxi-Karo. Steht in `index.html` und braucht weder Programm noch Schrift, damit es sofort da ist.
 - **Zahl auf Schwarz:** sagt, wie viele warten, übrig oder verpasst sind.
 - **Leiste unten:** vier Stationen, immer an derselben Stelle. Ihre Symbole haben dieselben Farben wie die Dinge im Spiel, der Food Truck ist also türkis mit gelb-schwarzer Markise.
 - **Zahnrad:** rund, 46 breit, öffnet oben rechts auf dem Startbildschirm die Einstellungen. Der einzige Knopf ohne Wort, weil man ihn selten braucht und das Zeichen kennt.

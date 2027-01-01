@@ -30,9 +30,73 @@
       #game {
         height: 100dvh;
       }
+      /* Zu sehen, bis der Startbildschirm steht. Ohne Programm und ohne Dateien, damit es sofort da ist. */
+      #loading {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        background: #141519;
+        pointer-events: none;
+        transition: opacity 0.2s;
+      }
+      #loading.done {
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.2s,
+          visibility 0s 0.2s;
+      }
+      .pizza {
+        width: 132px;
+        animation: turn 2.4s linear infinite;
+        will-change: transform;
+      }
+      .tape {
+        width: 160px;
+        height: 16px;
+        border-radius: 4px;
+        background: repeating-conic-gradient(#ffc81e 0 25%, #17181c 0 50%) 0 0 / 16px 16px;
+      }
+      @keyframes turn {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pizza {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>
+    <div id="loading" role="img" aria-label="Pizza Rush lädt">
+      <svg class="pizza" viewBox="-60 -60 120 120" aria-hidden="true">
+        <circle r="57" fill="#b8702c" />
+        <circle r="54" fill="#eeb263" />
+        <circle r="46" fill="#d8431f" />
+        <circle r="43" fill="#ffd35c" />
+        <g fill="#c8301f">
+          <circle cx="0" cy="-26" r="9" />
+          <circle cx="25" cy="-9" r="9" />
+          <circle cx="16" cy="21" r="9" />
+          <circle cx="-15" cy="22" r="9" />
+          <circle cx="-26" cy="-7" r="9" />
+          <circle cx="0" cy="1" r="9" />
+        </g>
+        <path
+          d="M0 -57V57M-49.400 -28.500L49.400 28.500M-49.400 28.500L49.400 -28.500"
+          stroke="#a65a1d"
+          stroke-width="2"
+        />
+      </svg>
+      <div class="tape"></div>
+    </div>
     <div id="game"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -1,6 +1,7 @@
 import { AUTO, Game, Scale } from 'phaser';
 import { audioOutput } from './audioOutput';
 import { music } from './music';
+import { watchVersion } from './newVersion';
 import { HEIGHT, PIXELS, WIDTH } from './screen';
 import { speaker } from './sound';
 import { MapScene } from './scenes/MapScene';
@@ -11,6 +12,7 @@ audioOutput.init(
   (context) => speaker.attach(context),
   (context) => music.attach(context),
 );
+watchVersion();
 new Game({
   type: AUTO,
   parent: 'game',

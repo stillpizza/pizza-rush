@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import pkg from './package.json' with { type: 'json' };
 
@@ -19,10 +20,25 @@ const commit =
   process.env.GITHUB_SHA ??
   execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
 
+const version = `${pkg.version} (${commit.slice(0, 7)})`;
+
+/** Neben dem Spiel liegt seine Version. Ein noch offenes älteres Spiel erkennt daran, dass es eine neue gibt. */
+const versionFile: Plugin = {
+  name: 'version',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'version.json',
+      source: JSON.stringify({ version }),
+    });
+  },
+};
+
 export default defineConfig({
   // Relative Pfade: läuft unter GitHub Pages, in Vorschau-Ordnern und später in einer App-Hülle.
   base: './',
-  define: { __VERSION__: JSON.stringify(`${pkg.version} (${commit.slice(0, 7)})`) },
+  define: { __VERSION__: JSON.stringify(version) },
+  plugins: [versionFile],
   build: {
     chunkSizeWarningLimit: 2000,
     rolldownOptions: { input: ['index.html', ...variants] },

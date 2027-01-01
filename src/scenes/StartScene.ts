@@ -1,10 +1,11 @@
-import { Scene, Scenes, type GameObjects } from 'phaser';
+import { Loader, Scene, Scenes, type GameObjects } from 'phaser';
 import { audioOutput } from '../audioOutput';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
 import { soldIn } from '../core/day';
 import { addImage, loadImages } from '../images';
 import { bestGames } from '../highscores';
 import { music } from '../music';
+import { loadNewVersion } from '../newVersion';
 import { toField, useSharpCamera, WIDTH } from '../screen';
 import { catchUp, progress, startNewGame } from '../story';
 import { t } from '../texts';
@@ -53,6 +54,11 @@ const HINT_Y = 567;
 /** Das Zahnrad. Selten gebraucht, deshalb klein und oben. */
 const SETTINGS = { x: 360, y: 31, radius: 23 };
 
+/** Das Ladebild steht in index.html. */
+function showLoading(shown: boolean): void {
+  document.getElementById('loading')?.classList.toggle('done', !shown);
+}
+
 /** Browser geben den Ton erst nach einer Berührung frei. Damit Musik zu hören ist, öffnet die erste nur. */
 export class StartScene extends Scene {
   private hint!: GameObjects.Text;
@@ -74,7 +80,7 @@ export class StartScene extends Scene {
   preload(): void {
     // Nach dem Beenden eines Spiels ist alles noch da.
     if (this.textures.exists('start-front')) return;
-    loadImages(this);
+    loadImages(this, 'start');
     loadFonts(this);
   }
 
@@ -87,6 +93,13 @@ export class StartScene extends Scene {
     this.settings = null;
     this.board = null;
     useSharpCamera(this.cameras.main);
+    // Das Ladebild aus index.html blendet sich aus.
+    showLoading(false);
+    // Alles für Karte und Spiel kommt nebenher.
+    if (!this.textures.exists('map')) {
+      loadImages(this, 'rest');
+      this.load.start();
+    }
     this.street = new StreetLife(this, START, (child) => child);
     // Leuchtschrift: innen hell, der Rand in der Farbe der Röhre.
     addText(this, WIDTH / 2, NAME_Y, t('title'), 'name', TEXT.light)
@@ -168,17 +181,30 @@ export class StartScene extends Scene {
   }
 
   override update(time: number, delta: number): void {
+    void loadNewVersion(() => this.isIdle);
     this.street.update(delta);
     this.sign?.update(time);
     document.documentElement.dataset.glow = this.sign?.brightness.toFixed(2) ?? '';
     if (!this.opened && !audioOutput.blocked) this.open();
     // Gemalte Bilder braucht erst das Spiel, sie entstehen hier nebenher.
-    prepareGame(this, PAINTING_MS);
+    if (!this.load.isLoading()) prepareGame(this, PAINTING_MS);
+  }
+
+  /** Nichts ist offen, und kein Spiel läuft. */
+  private get isIdle(): boolean {
+    return (
+      this.readyAt < Infinity &&
+      this.scene.isActive() &&
+      !this.question &&
+      !this.settings &&
+      !this.board
+    );
   }
 
   private choose(mode: Mode, tap?: SwitchTap): void {
-    if (mode === 'endless') this.scene.start('play', { day: null, tap } satisfies PlayData);
-    else if (mode === 'continue') this.scene.start('map');
+    if (mode === 'endless')
+      this.leave(() => this.scene.start('play', { day: null, tap } satisfies PlayData));
+    else if (mode === 'continue') this.openMap();
     else this.chooseNew();
   }
 
@@ -187,12 +213,28 @@ export class StartScene extends Scene {
     catchUp();
     if (progress.total > 0) this.ask();
     // Ohne Stern gibt es nichts zu vergessen. Im endlosen Spiel gelesene Hinweise bleiben gelesen.
-    else this.scene.start('map');
+    else this.openMap();
   }
 
   private startNew(): void {
     startNewGame();
-    this.scene.start('map');
+    this.openMap();
+  }
+
+  private openMap(): void {
+    this.leave(() => this.scene.start('map'));
+  }
+
+  /** Wer sehr schnell ist, wartet noch kurz auf die übrigen Bilder. */
+  private leave(go: () => void): void {
+    if (this.readyAt === Infinity) return;
+    if (!this.load.isLoading()) return go();
+    this.readyAt = Infinity;
+    showLoading(true);
+    this.load.once(Loader.Events.COMPLETE, () => {
+      showLoading(false);
+      go();
+    });
   }
 
   /** Fragt nach, bevor der Fortschritt verloren geht. */

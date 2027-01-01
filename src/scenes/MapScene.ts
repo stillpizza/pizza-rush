@@ -4,6 +4,7 @@ import type { Point } from '../core/flight';
 import { DAYS, MAX_STARS, type Day } from '../core/story';
 import { addImage } from '../images';
 import { music } from '../music';
+import { loadNewVersion } from '../newVersion';
 import { toField, useSharpCamera } from '../screen';
 import { arriveAt, progress } from '../story';
 import { t } from '../texts';
@@ -79,6 +80,7 @@ export class MapScene extends Scene {
   }
 
   override update(time: number): void {
+    void loadNewVersion(() => this.scene.isActive() && !this.card && !this.drive);
     this.glow?.setAlpha(0.15 + 0.85 * pulseAt(time));
     prepareGame(this, PAINTING_MS);
     this.report();
