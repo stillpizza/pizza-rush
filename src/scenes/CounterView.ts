@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { waitedTooLong, type Customer } from '../core/customers';
+import { LOOKS, PATIENCE_MS, waitedTooLong, type Customer } from '../core/customers';
 import type { Point } from '../core/flight';
 import type { ReadyPizza, Round } from '../core/round';
 import type { Ticket } from '../core/tickets';
@@ -7,7 +7,6 @@ import { addImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
 import { dollars, t } from '../texts';
 import { Figure, type Spot } from './Figure';
-import { MissedSign } from './MissedSign';
 import { MoneyView } from './MoneyView';
 import { STREET, StreetLife } from './StreetLife';
 import {
@@ -32,6 +31,14 @@ const QUEUE: readonly Spot[] = [
 /** Rechts wartet, wer schon bestellt hat. Vor dem vordersten steht sein Karton auf dem Tresen. */
 const EXPECTING = QUEUE.map(({ x, size }): Spot => ({ x: WIDTH - x, size }));
 const CARTON = { x: WIDTH - 50, y: 362 };
+/** Wer die volle Schlange sieht, kommt hinten bis in die Lücke, schaut kurz und geht weiter. */
+const PASSING = {
+  from: -40,
+  to: { x: WIDTH / 2, size: 0.28 },
+  arriveMs: 900,
+  lookMs: 900,
+  leaveMs: 1100,
+};
 /** So weit gehen Kunden, bis sie nicht mehr zu sehen sind. */
 const AWAY = WIDTH + 70;
 
@@ -60,13 +67,14 @@ export class CounterView {
   private readonly own: Own;
   private readonly street: StreetLife;
   private readonly figures = new Map<Customer, Figure>();
+  /** So viele verpasste Kunden sind schon vorbeigegangen. */
+  private passed = 0;
   /** Der Karton auf dem Tresen. */
   private carton: { pizza: ReadyPizza; root: GameObjects.Container } | null = null;
   private readonly orderCard: GameObjects.Container;
   private readonly billCard: GameObjects.Container;
   private readonly billPaper: GameObjects.Image;
   readonly money: MoneyView;
-  readonly missed: MissedSign;
   readonly accept: Button;
   readonly collect: Button;
   /** Wann der letzte Tipp auf diesen Knopf gewirkt hat. */
@@ -92,7 +100,6 @@ export class CounterView {
     this.orderCard = own(scene.add.container(0, 0).setDepth(22));
     this.billCard = own(scene.add.container(0, 0).setDepth(22));
     this.money = new MoneyView(scene, round, own);
-    this.missed = new MissedSign(scene, own);
     this.accept = new Button(scene, LEFT.center, BUTTON_Y, 176);
     this.collect = new Button(scene, RIGHT.center, BUTTON_Y, 176);
     own(this.accept.root.setDepth(23));
@@ -134,7 +141,6 @@ export class CounterView {
     this.updatePeople();
     this.updateCarton();
     this.money.update();
-    this.missed.update(this.round);
     this.updateOrder();
     this.updateBill();
   }
@@ -161,11 +167,35 @@ export class CounterView {
     expecting.forEach((ticket, i) =>
       place(ticket.customer, EXPECTING[i]!, 10 + QUEUE.length - i, ticket),
     );
+    if (queue.missed > this.passed) {
+      this.passed = queue.missed;
+      if (this.layer.visible) this.passBy([...here].map(({ look }) => look));
+    }
     for (const [customer, figure] of this.figures) {
       if (here.has(customer)) continue;
       this.figures.delete(customer);
       figure.leave(AWAY);
     }
+  }
+
+  /** @param taken wie alle aussehen, die schon am Tresen stehen */
+  private passBy(taken: readonly number[]): void {
+    const { scene } = this;
+    const { from, to, arriveMs, lookMs, leaveMs } = PASSING;
+    const look = Array.from({ length: LOOKS }, (_, index) => index).find(
+      (i) => !taken.includes(i),
+    )!;
+    const { root } = new Figure(scene, { look, waitedMs: PATIENCE_MS }, { ...to, x: from });
+    // Hinter allen, die in der Schlange stehen.
+    this.own(root.setDepth(0.5));
+    scene.tweens.chain({
+      targets: root,
+      tweens: [
+        { x: to.x, duration: arriveMs, ease: 'Quad.easeOut' },
+        { x: AWAY, duration: leaveMs, delay: lookMs, ease: 'Quad.easeIn' },
+      ],
+      onComplete: () => root.destroy(),
+    });
   }
 
   private updateCarton(): void {

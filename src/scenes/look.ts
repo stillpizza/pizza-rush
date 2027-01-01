@@ -57,7 +57,13 @@ export const TEXT = {
 /** Leuchtröhre um den Namen des Spiels, sonst nur im Hintergrund. */
 export const NEON = '#ff2f7d';
 /** Das Neonschild mit dem Highscore: Grund, Halter, Leuchtröhre und ihr heller Kern. */
-export const SIGN = { ground: 0x17181c, holder: 0x24262c, tube: 0xff2f7d, core: 0xffd9e6 };
+export const SIGN = {
+  ground: 0x17181c,
+  alarm: 0xd81f1f,
+  holder: 0x24262c,
+  tube: 0xff2f7d,
+  core: 0xffd9e6,
+};
 /** Kassenbon: Papier, gestrichelte Linien und die Ränder der Stempel, sonst wie `TEXT`. */
 export const RECEIPT = { paper: 0xfffdf6, dash: 0x9aa1a8, good: 0x1d8a35, bad: 0xcf2222 };
 /** Trennlinien auf Papier. */

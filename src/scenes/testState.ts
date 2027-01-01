@@ -5,6 +5,7 @@ import type { Round } from '../core/round';
 import type { CounterView } from './CounterView';
 import type { CutView } from './CutView';
 import type { FinishView } from './FinishView';
+import type { MissedSign } from './MissedSign';
 import type { OvenView } from './OvenView';
 import type { PrepView } from './PrepView';
 import type { StationNav } from './StationNav';
@@ -18,6 +19,7 @@ interface Views {
   readonly oven: OvenView;
   readonly finish: FinishView;
   readonly nav: StationNav;
+  readonly missed: MissedSign;
   readonly tickets: TicketBar;
   readonly details: TicketDetails;
 }
@@ -86,6 +88,7 @@ export function testState(round: Round, views: Views) {
     money: round.money,
     tablet: round.station === 'counter' && !round.cutting ? views.counter.money.text : '',
     change: views.counter.money.change,
-    missed: views.counter.missed.text,
+    missed: views.missed.text,
+    next: finish.next.key,
   };
 }

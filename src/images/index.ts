@@ -11,7 +11,7 @@ export type ImageName =
   | Ingredient
   | Seasoning
   | 'mold'
-  | `badge${'' | '-go' | '-late' | '-orders' | '-pickups'}`
+  | `badge${'' | '-go' | '-late' | '-orders' | '-orders-full' | '-pickups'}`
   | `bowl${'' | '-garnish'}`
   | `button-${'yellow' | 'green' | 'red' | 'light' | 'off'}`
   | `card-${'order' | 'pickup' | 'empty'}`

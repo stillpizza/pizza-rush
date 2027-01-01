@@ -289,7 +289,7 @@ test('jede Pizza bringt ihre eigenen drei Extras mit', async ({ page }) => {
 
 test('zuerst herausgeholt, zuerst eingepackt, der Spieler bleibt an der Station', async ({
   page,
-}) => {
+}, info) => {
   test.slow();
   await start(page);
   for (let i = 0; i < 2; i++) await accept(page);
@@ -301,9 +301,12 @@ test('zuerst herausgeholt, zuerst eingepackt, der Spieler bleibt an der Station'
   await goTo(page, 'finish');
   await expectState(page, 'board', /^2:\w+:0: 1:\w+:0:$/);
   await expectState(page, 'tickets', /^1:\w+ 2:\w+:cuts:0/);
+  await expectState(page, 'next', '1');
+  await page.screenshot({ path: info.outputPath('danach.png') });
   await drag(page, ...across(90));
   await tap(page, PACK);
   await expectState(page, 'board', /^1:\w+:0:$/);
+  await expectState(page, 'next', '');
   await expectState(page, 'badges', /pickups:1 .*finish:1/);
   await expectState(page, 'station', 'finish');
   // Es wartet noch eine, also geht es hier weiter und nicht am Tresen.

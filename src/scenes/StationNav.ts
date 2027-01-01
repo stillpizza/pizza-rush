@@ -31,6 +31,8 @@ interface Counts {
   prep: number;
   oven: number;
   finish: number;
+  /** Die Schlange ist voll, der Nächste geht weiter. */
+  full: boolean;
   /** Was der Ofen gerade meldet. */
   signal: Signal | null;
 }
@@ -107,11 +109,14 @@ export class StationNav {
       prep: round.open.length,
       oven: pizzas.length,
       finish: round.board.pizzas.length,
+      full: round.queue.full,
       signal,
     };
     const badges = Object.entries(counts)
       .filter(([, count]) => count)
-      .map(([name, count]) => (name === 'signal' ? count : `${name}:${count}`))
+      .map(([name, count]) =>
+        name === 'signal' ? count : name === 'full' ? name : `${name}:${count}`,
+      )
       .join(' ');
     const shown = `${round.station} ${badges}`;
     if (shown === this.shown) return;
@@ -131,6 +136,9 @@ export class StationNav {
         .setText(String(count));
     };
     const top = (view: typeof counter) => view.paper.y - view.paper.displayHeight / 2 + 4;
+    this.orders.paper.setTexture(
+      (counts.full ? 'badge-orders-full' : 'badge-orders') satisfies ImageName,
+    );
     write(this.orders, counts.orders, top(counter) + 13);
     write(this.pickups, counts.pickups, top(counter) + (counts.orders ? 38 : 13));
     write(this.prep, counts.prep, top(prep) + 13);

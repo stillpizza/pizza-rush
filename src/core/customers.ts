@@ -21,11 +21,11 @@ export interface Customer {
 }
 
 /** Zufriedenheit von 1 bei der Ankunft bis 0. */
-export function patienceOf({ waitedMs }: Customer): number {
+export function patienceOf({ waitedMs }: Pick<Customer, 'waitedMs'>): number {
   return Math.max(0, 1 - waitedMs / PATIENCE_MS);
 }
 
-export function moodOf(customer: Customer): Mood {
+export function moodOf(customer: Pick<Customer, 'waitedMs'>): Mood {
   const patience = patienceOf(customer);
   return patience > 0.5 ? 'happy' : patience > 0.25 ? 'impatient' : 'angry';
 }
@@ -80,6 +80,11 @@ export class Queue {
     if (this.waiting.length < MAX_WAITING) this.arrive();
     else this.missed++;
     this.untilNext += this.nextGap();
+  }
+
+  /** Ist kein Platz mehr und kommt noch jemand? Der geht dann weiter. */
+  get full(): boolean {
+    return this.waiting.length >= MAX_WAITING && this.arrived < this.plan.customers;
   }
 
   /** So viele Kunden waren schon da. Auch die verpassten zählen mit. */

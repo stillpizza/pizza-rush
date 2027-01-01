@@ -34,6 +34,7 @@ import { GuidingHand } from './GuidingHand';
 import { HintCard, type Subject } from './HintCard';
 import { OvenView } from './OvenView';
 import { DOUGH, painter, SAUCED } from './PizzaPicture';
+import { MissedSign } from './MissedSign';
 import { PauseMenu } from './PauseMenu';
 import { PrepView } from './PrepView';
 import { showDayReceipt, showGameReceipt, type Receipt } from './Receipt';
@@ -79,6 +80,7 @@ export class PlayScene extends Scene {
   private finish!: FinishView;
   private views!: Record<Station, StationView>;
   private nav!: StationNav;
+  private missed!: MissedSign;
   private tickets!: TicketBar;
   private details!: TicketDetails;
   private pause!: PauseMenu;
@@ -155,6 +157,7 @@ export class PlayScene extends Scene {
     this.details = new TicketDetails(this, this.round);
     this.tickets = new TicketBar(this, this.round);
     this.nav = new StationNav(this, this.round);
+    this.missed = new MissedSign(this, this.round);
     this.pause = new PauseMenu(
       this,
       {
@@ -177,12 +180,14 @@ export class PlayScene extends Scene {
 
   override update(_time: number, delta: number): void {
     // Steht schon etwas zum Erklären an, bewegt sich vorher nichts mehr.
-    this.round.advance(this.hintInSight ? 0 : delta);
+    const passed = this.hintInSight ? 0 : delta;
+    this.round.advance(passed);
     for (const station of STATIONS) this.views[station].update(delta);
     this.cut.update();
     this.tickets.update();
     this.details.update();
     this.nav.update();
+    this.missed.update(passed);
     this.pause.update(this.round.cutting);
     // Bleibt so immer bereit, auch wenn gerade keine Pizza darauf wartet.
     for (const recipe of [DOUGH, SAUCED]) painter.want(recipe, 'ahead');
@@ -327,10 +332,10 @@ export class PlayScene extends Scene {
   /** Für Browser-Tests, siehe StartScene. */
   private report(): void {
     const { round, overSince } = this;
-    const { counter, prep, cut, oven, finish, nav, tickets, details } = this;
+    const { counter, prep, cut, oven, finish, nav, missed, tickets, details } = this;
     Object.assign(
       document.documentElement.dataset,
-      testState(round, { counter, prep, cut, oven, finish, nav, tickets, details }),
+      testState(round, { counter, prep, cut, oven, finish, nav, missed, tickets, details }),
       {
         mode: this.day?.id ?? 'endless',
         over: overSince === null ? '' : `sold:${round.sold}`,
