@@ -7,7 +7,7 @@ Beschreibt, was sich auf der Straße im Hintergrund bewegt und was dabei nicht s
 ## Requirements
 
 ### Requirement: Die Straße lebt
-Am Tresen und auf dem Startbildschirm SHALL sich der Hintergrund bewegen: Wolken ziehen, Taxis, ein Bus und Autos fahren in beide Richtungen, Passanten gehen auf der anderen Straßenseite, manche mit Hund. Taxis SHALL am häufigsten sein. Der Verkehr SHALL keinen Ton haben und nichts am Spiel ändern.
+Am Tresen und auf dem Startbildschirm SHALL sich der Hintergrund bewegen: Wolken ziehen, Taxis, ein Bus und Autos fahren in beide Richtungen, Passanten gehen auf der anderen Straßenseite, manche mit Hund, und aus einem Gulli dampft es. Fahrzeuge SHALL in der Mitte ihrer Spur fahren. Taxis SHALL am häufigsten sein. Der Verkehr SHALL keinen Ton haben und nichts am Spiel ändern.
 
 #### Scenario: Beim ersten Blick
 - **WHEN** der Spieler ein Spiel beginnt
