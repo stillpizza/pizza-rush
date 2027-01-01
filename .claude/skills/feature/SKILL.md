@@ -12,7 +12,7 @@ Ziel: Der PO entscheidet genau einmal, beim Vorschlag. Alles andere läuft durch
 - Nur fragen, was Umfang oder sichtbares Verhalten ändert. Kleinigkeiten als Annahme festhalten.
 - Issue suchen oder anlegen (`gh issue create`): Wunsch und Nutzen in wenigen Sätzen.
 - Zu groß für einen Pull Request? In mehrere Issues teilen und mit dem kleinsten spielbaren Teil beginnen.
-- Hängt das Ergebnis am Geschmack (Optik, Spielgefühl, Texte, Sound)? Erst `/varianten`.
+- Hängt das Ergebnis am Geschmack (Optik, Spielgefühl, Texte, Sound)? Erst `/varianten`. Geht es um Tempo, Geld oder Schwierigkeit? Erst `/balancing`.
 
 ## 2. Vorschlag
 - Branch `feature/<change-name>` von aktuellem `main`.
@@ -34,7 +34,7 @@ Ziel: Der PO entscheidet genau einmal, beim Vorschlag. Alles andere läuft durch
 - Version in `package.json` erhöhen (`npm version minor --no-git-tag-version`, bei Korrekturen `patch`). Sie steht auf dem Startbildschirm.
 - Pull Request mit `Closes #<Issue>`, Annahmen und Testauftrag fürs iPhone. Dann `gh pr merge --auto --squash`.
 - Bei roten Checks Ursache beheben, nie Checks abschwächen.
-- Nach dem Merge dem PO den Live-Link mit `?v=<kurzer Commit>` nennen und was er auf dem iPhone prüfen soll. Sein Feedback wird zu neuen Issues.
+- Nach dem Merge dem PO den Live-Link mit `?v=<kurzer Commit>` nennen und was er auf dem iPhone prüfen soll. Seine Rückmeldung läuft über `/rueckmeldung`.
 
 ## 6. Übergabe
 - Hat der PO die Version bestätigt, beginnt der nächste größere Schritt in einer neuen Session. Korrekturen an der gerade gelieferten Version bleiben hier.
