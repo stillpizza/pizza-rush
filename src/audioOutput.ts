@@ -3,11 +3,14 @@ type Client = (context: AudioContext) => void;
 
 /** So lange nach einer Berührung muss die Tonausgabe spätestens laufen. */
 const START_LIMIT_MS = 1000;
+/** So lange hat die alte Tonausgabe nach einer Rückkehr Zeit, von selbst weiterzulaufen. */
+const RETURN_LIMIT_MS = 400;
 
 /**
  * Die eine Tonausgabe für Geräusche und Musik.
  * Safari lässt sie manchmal für immer hängen, wenn der Browser im Hintergrund war: `resume()` wirkt dann
- * nicht mehr, oder sie gilt als laufend und bleibt stumm. Deshalb wird sie nach jeder Rückkehr erneuert.
+ * nicht mehr, oder sie gilt als laufend, und ihre Uhr steht. Eine neue braucht auf dem iPhone aber erst eine
+ * Berührung. Deshalb darf die alte nach jeder Rückkehr kurz zeigen, dass sie noch läuft.
  */
 class AudioOutput {
   private context: AudioContext | null = null;
@@ -32,14 +35,26 @@ class AudioOutput {
         void this.context?.suspend().catch(() => {});
         return;
       }
-      this.renew();
-      this.wake();
+      this.comeBack();
     });
   }
 
   /** Der Browser wartet noch auf eine Berührung. Ohne jede Tonausgabe gibt es nichts zu warten. */
   get blocked(): boolean {
     return this.context !== null && this.context.state !== 'running';
+  }
+
+  /** Setzt die alte Tonausgabe fort. Bleibt ihre Uhr stehen, kommt eine neue. */
+  private comeBack(): void {
+    const { context } = this;
+    this.wake();
+    const time = context?.currentTime ?? 0;
+    setTimeout(() => {
+      if (document.hidden || this.context !== context) return;
+      if (context?.state === 'running' && context.currentTime > time) return;
+      this.renew();
+      this.wake();
+    }, RETURN_LIMIT_MS);
   }
 
   private touch(): void {

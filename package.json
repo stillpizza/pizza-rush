@@ -1,7 +1,7 @@
 {
   "name": "pizza-rush",
   "private": true,
-  "version": "0.41.1",
+  "version": "0.41.2",
   "type": "module",
   "engines": {
     "node": ">=24"
