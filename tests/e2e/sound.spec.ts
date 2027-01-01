@@ -29,7 +29,14 @@ import {
   TWO_TOMATOES_ONE_CHEESE,
 } from './game';
 import { openGame, setHidden } from './open';
-import { breakAudio, contextStates, hasAudio, readTracks, recordTracks } from './tracks';
+import {
+  audioClock,
+  breakAudio,
+  contextStates,
+  hasAudio,
+  readTracks,
+  recordTracks,
+} from './tracks';
 
 /** Der Alarm hat keine eigene Datei. */
 const SOUND_COUNT = '36';
@@ -338,6 +345,7 @@ for (const [name, stuck] of [
     await page.waitForTimeout(1500);
     await setHidden(page, true);
     await expectState(page, 'audio', 'suspended');
+    const clock = await audioClock(page);
     if (stuck) await breakAudio(page);
     // Verdeckt vergeht für die Musik keine Zeit.
     await page.waitForTimeout(2000);
@@ -346,8 +354,10 @@ for (const [name, stuck] of [
     await expectState(page, 'audio', 'running');
     const tracks = await readTracks(page);
     expect(tracks).toHaveLength(2);
-    expect(tracks[1]!.offset).toBeGreaterThan(1.5);
-    expect(tracks[1]!.offset).toBeLessThan(3.4);
+    const [first, second] = tracks;
+    const played = clock - first!.since;
+    expect(played).toBeGreaterThan(1);
+    expect(Math.abs(second!.offset - first!.offset - played)).toBeLessThan(0.3);
     // Der alte Durchlauf darf nicht mitspielen.
     await expect.poll(() => contextStates(page)).toEqual(['closed', 'running']);
   });
