@@ -1,0 +1,1 @@
+import{i,n,r,t}from"./bell-c-DC6wgq7t.js";var e=Object.fromEntries(Object.entries({a:r,b:n,c:t,ofen:i}).map(([i,n])=>[i,new Audio(n)]));for(let i of document.querySelectorAll(`button`))i.addEventListener(`click`,()=>{let n=e[i.dataset.klang];n.currentTime=0,n.play()});
