@@ -168,6 +168,35 @@ describe('Kunden verpassen', () => {
     expect(starsFor(profit, CUSTOMERS)).toBe(stars);
   });
 
+  test('im endlosen Spiel ist nach dem zehnten verpassten Kunden Schluss', () => {
+    const cues: Cue[] = [];
+    const round = new Round(seeded(), (cue) => cues.push(cue));
+    serve(round);
+    while (round.queue.waiting.length === 0) round.advance(50);
+    round.accept();
+    bake(round);
+    while (round.queue.missed < 9) round.advance(50);
+    expect(round.over).toBe(false);
+    while (round.queue.missed < 10) round.advance(50);
+    // Auch wenn noch eine Pizza im Ofen liegt und Geld da ist.
+    expect(round.oven.pizzas).toHaveLength(1);
+    expect(round.tooManyMissed).toBe(true);
+    expect(round.over).toBe(true);
+    const played = round.playedMs;
+    run(round, 60_000, 50);
+    expect(round.queue.missed).toBe(10);
+    expect(round.playedMs).toBe(played);
+    expect(round.summary).toMatchObject({ perfect: 1, flawed: 0, missed: 10 });
+    expect(cues.filter((cue) => cue === 'over')).toHaveLength(1);
+  });
+
+  test('pleite ist etwas anderes als zu viele verpasste Kunden', () => {
+    const round = new Round(seeded());
+    round.money = 1;
+    expect(round.over).toBe(true);
+    expect(round.tooManyMissed).toBe(false);
+  });
+
   test('im endlosen Spiel kommen weiter Kunden, und nach acht Pizzen ist nicht Schluss', () => {
     const round = new Round(seeded());
     for (let i = 0; i < 9; i++) serve(round);

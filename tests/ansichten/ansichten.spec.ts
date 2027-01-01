@@ -4,7 +4,9 @@ import {
   addToppings,
   bake,
   BAKE,
+  COLLECT,
   expectState,
+  finishedGame,
   goTo,
   makeDough,
   openDay,
@@ -12,7 +14,9 @@ import {
   openSettings,
   pack,
   PAUSE,
+  saveGames,
   saveStory,
+  SIGN,
   skip,
   SLOTS,
   start,
@@ -41,11 +45,37 @@ async function goBroke(page: Page): Promise<void> {
   await expectState(page, 'over', /^sold/);
 }
 
+const games = [
+  finishedGame(33, 8, Date.UTC(2026, 11, 30, 12)),
+  finishedGame(25, 6, Date.UTC(2026, 11, 29, 12)),
+  finishedGame(9, 4, Date.UTC(2026, 11, 28, 12)),
+];
+
+/** Verkauft eine Pizza und verpasst danach zehn Kunden. */
+async function missTen(page: Page): Promise<void> {
+  await accept(page);
+  await bake(page, ['tomato', 'tomato', 'cheese']);
+  await takeOut(page, 0, 'classic');
+  await pack(page, { cuts: 2 });
+  await goTo(page, 'counter');
+  await tap(page, COLLECT);
+  await expectState(page, 'tickets', '');
+  await skip(page, 360);
+  await expectState(page, 'over', 'sold:1');
+}
+
 /** Jede Ansicht für sich: Lässt sich eine nicht mehr erreichen, fehlen die anderen nicht. */
 const VIEWS: Record<string, (page: Page) => Promise<void>> = {
   start: async (page) => {
     await saveStory(page, STARS, '1.6');
+    await saveGames(page, games);
     await openGame(page);
+  },
+  highscore: async (page) => {
+    await saveGames(page, games);
+    await openGame(page);
+    await tap(page, SIGN);
+    await expectState(page, 'modes', 'highscore');
   },
   einstellungen: async (page) => {
     await openGame(page);
@@ -64,7 +94,7 @@ const VIEWS: Record<string, (page: Page) => Promise<void>> = {
   },
   tresen: async (page) => {
     await start(page, { order, extras });
-    await skip(page, 60);
+    await skip(page, 150);
   },
   zettel: async (page) => {
     await start(page, { order, extras });
@@ -122,11 +152,15 @@ const VIEWS: Record<string, (page: Page) => Promise<void>> = {
   tagesabschluss: async (page) => {
     await start(page, { order: TWO_TOMATOES_ONE_CHEESE, day: '1.1' });
     await goBroke(page);
-    await expectState(page, 'day', /^Tag/);
   },
   endbild: async (page) => {
+    await saveGames(page, games);
     await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
     await goBroke(page);
+  },
+  rekord: async (page) => {
+    await start(page, { order: TWO_TOMATOES_ONE_CHEESE });
+    await missTen(page);
   },
 };
 

@@ -22,7 +22,7 @@ const PAPER = { width: 340, corner: 40, shadow: 3.5 };
 const TITLE_WIDTH = 296;
 const TEXT_WIDTH = 292;
 /** Vom oberen Rand bis zur Mitte der ersten Zeile, je nach ihrer Größe. */
-const ABOVE = { title: 44, shout: 54, normal: 34 };
+const ABOVE = { title: 44, normal: 34 };
 /** Von der Mitte des letzten Knopfs bis zum unteren Rand. */
 const BELOW = 44;
 
@@ -43,10 +43,30 @@ export function addPaper(scene: Scene, own: Own, { first, size = 'title', last }
   const top = first - ABOVE[size];
   const height = last + BELOW + PAPER.shadow - top;
   const { width, corner } = PAPER;
-  own(scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0, DIM.stopped));
+  addDim(scene, own);
   own(
     addWideImage(scene, 'panel', { x: CENTER, y: top + height / 2, width, height, corner }, true),
   );
+}
+
+/** Hinter Tafeln und Kassenbon ist es dunkel. */
+export function addDim(scene: Scene, own: Own): void {
+  own(scene.add.rectangle(CENTER, HEIGHT / 2, WIDTH, HEIGHT, 0, DIM.stopped));
+}
+
+/** Eine Zeile mit Name links und Wert rechts. Einzelheiten zur Zeile darüber sind grau und eingerückt. */
+export function addPair(
+  scene: Scene,
+  own: Own,
+  { left, right, y }: { left: number; right: number; y: number },
+  label: string,
+  value: string,
+  { detail = false, valueColor }: { detail?: boolean; valueColor?: string | undefined } = {},
+): void {
+  const size = detail ? 'normal' : 'strong';
+  const color = detail ? TEXT.muted : TEXT.dark;
+  own(addText(scene, left + (detail ? 16 : 0), y, label, size, color, 0));
+  own(addText(scene, right, y, value, size, valueColor ?? color, 1));
 }
 
 /** Ein farbiges Feld über die ganze Breite der Tafel. */
@@ -70,13 +90,13 @@ export class Panel<Act> {
   constructor(
     private readonly scene: Scene,
     title: string,
-    { first, size = 'title', last }: Size & { readonly size?: 'title' | 'shout' },
+    { first, last }: Omit<Size, 'size'>,
   ) {
     this.layer = scene.add.layer().setDepth(50);
     this.own = onLayer(this.layer);
     const { own } = this;
-    addPaper(scene, own, { first, size, last });
-    const heading = own(addText(scene, CENTER, first, title, size, TEXT.dark));
+    addPaper(scene, own, { first, last });
+    const heading = own(addText(scene, CENTER, first, title, 'title', TEXT.dark));
     heading.setScale(Math.min(1, TITLE_WIDTH / heading.width));
   }
 

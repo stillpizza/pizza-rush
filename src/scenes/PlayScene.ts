@@ -19,6 +19,7 @@ import { ENDLESS } from '../core/plan';
 import { Round } from '../core/round';
 import { STATIONS, type Station } from '../core/stations';
 import type { Day } from '../core/story';
+import { bestGames, recordGame } from '../highscores';
 import { paintAhead } from '../images';
 import { music } from '../music';
 import { toField, useSharpCamera } from '../screen';
@@ -27,9 +28,7 @@ import { tutorials } from '../settings';
 import { markSeen, progress, recordDay } from '../story';
 import { CounterView } from './CounterView';
 import { CutView } from './CutView';
-import { DayEnd } from './DayEnd';
 import { FinishView } from './FinishView';
-import { showGameOver, type GameOver } from './gameOver';
 import { gestureFor } from './gestures';
 import { GuidingHand } from './GuidingHand';
 import { HintCard, type Subject } from './HintCard';
@@ -37,6 +36,7 @@ import { OvenView } from './OvenView';
 import { DOUGH, painter, SAUCED } from './PizzaPicture';
 import { PauseMenu } from './PauseMenu';
 import { PrepView } from './PrepView';
+import { showDayReceipt, showGameReceipt, type Receipt } from './Receipt';
 import { NAV_TOP, StationNav } from './StationNav';
 import { Taps, type SwitchTap } from './Taps';
 import { HEADER_BOTTOM, TicketBar } from './TicketBar';
@@ -44,7 +44,7 @@ import { testState } from './testState';
 import { TicketDetails } from './TicketDetails';
 
 export interface PlayData {
-  /** Der Arbeitstag. Ohne ihn endet das Spiel erst mit der Pleite. */
+  /** Der Arbeitstag. Ohne ihn ist es das endlose Spiel. */
   readonly day: Day | null;
   /** Der Tipp, der das Spiel begonnen hat. Dort liegt danach etwas anderes. */
   readonly tap?: SwitchTap;
@@ -91,10 +91,9 @@ export class PlayScene extends Scene {
   private switchTap: SwitchTap | null = null;
   /** Seit wann der letzte Kunde des Tages bezahlt hat. */
   private doneSince: number | null = null;
-  /** Seit wann das Endbild oder der Tagesabschluss steht. */
+  /** Seit wann der Kassenbon mit dem Ergebnis da ist. */
   private overSince: number | null = null;
-  private dayEnd: DayEnd | null = null;
-  private gameOver: GameOver | null = null;
+  private receipt: Receipt | null = null;
 
   constructor() {
     super('play');
@@ -107,10 +106,9 @@ export class PlayScene extends Scene {
     this.round = new Round(Math.random, onCue, day ?? ENDLESS);
     this.doneSince = null;
     this.overSince = null;
-    this.dayEnd = null;
+    this.receipt = null;
     this.soldNoted = false;
     this.switchTap = tap ?? null;
-    this.gameOver = null;
 
     this.taps = new Taps();
     this.counter = new CounterView(this, this.round);
@@ -231,20 +229,18 @@ export class PlayScene extends Scene {
     this.overSince = now;
     this.releaseAll();
     this.details.close();
-    const { day } = this;
+    const { day, round } = this;
+    const { summary } = round;
+    const on = { again: (tap: SwitchTap) => this.playAgain(tap), leave: () => this.quit() };
     if (day) {
-      const { summary } = this.round;
       const stars = starsFor(profitOf(summary), day.customers);
       recordDay(day, stars);
-      this.dayEnd = new DayEnd(this, day, summary, stars, {
-        again: (tap) => this.playAgain(tap),
-        leave: () => this.quit(),
-      });
+      this.receipt = showDayReceipt(this, day, summary, stars, on);
     } else {
-      this.gameOver = showGameOver(this, this.round.sold, {
-        again: (tap) => this.playAgain(tap),
-        leave: () => this.quit(),
-      });
+      const game = { ...summary, at: Date.now() };
+      const [best] = bestGames();
+      recordGame(game);
+      this.receipt = showGameReceipt(this, game, round, best, on);
     }
   }
 
@@ -338,7 +334,8 @@ export class PlayScene extends Scene {
       {
         mode: this.day?.id ?? 'endless',
         over: overSince === null ? '' : `sold:${round.sold}`,
-        day: this.dayEnd?.text ?? '',
+        receipt: this.receipt?.text ?? '',
+        landing: this.receipt?.landing ?? '',
         hand: this.hand.text,
       },
     );
@@ -480,8 +477,8 @@ export class PlayScene extends Scene {
   }
 
   private pressAtEnd(event: PointerEvent, point: Point): void {
-    if (this.gameOver?.switched(point) || this.locked) return;
-    const act = (this.dayEnd ?? this.gameOver)?.tapAt(point);
+    if (this.locked) return;
+    const act = this.receipt?.tapAt(point);
     const tap = { point, time: event.timeStamp };
     if (act) this.taps.press(event, point, () => act(tap));
   }

@@ -2,7 +2,7 @@ import type { GameObjects, Scene } from 'phaser';
 import { LANES, placeOf, type Lane, type LaneName, type Traveller } from '../core/traffic';
 import { addImage, type ImageName } from '../images';
 import { HEIGHT, PIXELS, WIDTH } from '../screen';
-import type { Own } from './look';
+import { prefersStill, type Own } from './look';
 
 /** Unterkante und Größe je Spur, gemessen im Bild der Straße. Sie gelten an beiden Orten. */
 const SPOTS: Record<Exclude<LaneName, 'clouds'>, Readonly<Record<'y' | 'scale', number>>> = {
@@ -68,8 +68,7 @@ export class StreetLife {
   private readonly moving: Moving[] = [];
   private readonly puffs: GameObjects.Image[] = [];
   private seconds = 0;
-  /** Wer am Gerät weniger Bewegung wünscht, sieht ein stehendes Bild. */
-  private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly still = prefersStill();
 
   constructor(
     private readonly scene: Scene,

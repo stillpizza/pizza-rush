@@ -1,6 +1,7 @@
 import { LESSONS, type Lesson } from './hints';
 import { isGarnish } from './ingredients';
 import { ENDLESS, GROUP_GAP_MS, type Plan } from './plan';
+import { asCount, asRecord, parseJson } from './saved';
 
 /** Unter diesen Namen ist der Fortschritt gespeichert, sie bleiben. */
 export type DayId = `1.${1 | 2 | 3 | 4 | 5 | 6 | 7}`;
@@ -114,7 +115,7 @@ export class Progress {
 
   /** @param saved was `serialize` einmal geliefert hat. Unlesbares zählt nicht. */
   constructor(saved: string | null = null) {
-    const data = parse(saved);
+    const data = asRecord(parseJson(saved));
     const stars = asRecord(data.stars);
     for (const day of DAYS) {
       const count = stars[day.id];
@@ -220,18 +221,3 @@ export class Progress {
     });
   }
 }
-
-function parse(saved: string | null): Record<string, unknown> {
-  try {
-    return asRecord(JSON.parse(saved ?? '{}'));
-  } catch {
-    return {};
-  }
-}
-
-/** Eine Anzahl, unlesbar ist 0. */
-const asCount = (value: unknown): number =>
-  Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : 0;
-
-const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};

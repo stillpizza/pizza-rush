@@ -7,6 +7,7 @@ import { addImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
 import { dollars, t } from '../texts';
 import { Figure, type Spot } from './Figure';
+import { MissedSign } from './MissedSign';
 import { MoneyView } from './MoneyView';
 import { STREET, StreetLife } from './StreetLife';
 import {
@@ -65,6 +66,7 @@ export class CounterView {
   private readonly billCard: GameObjects.Container;
   private readonly billPaper: GameObjects.Image;
   readonly money: MoneyView;
+  readonly missed: MissedSign;
   readonly accept: Button;
   readonly collect: Button;
   /** Wann der letzte Tipp auf diesen Knopf gewirkt hat. */
@@ -90,6 +92,7 @@ export class CounterView {
     this.orderCard = own(scene.add.container(0, 0).setDepth(22));
     this.billCard = own(scene.add.container(0, 0).setDepth(22));
     this.money = new MoneyView(scene, round, own);
+    this.missed = new MissedSign(scene, own);
     this.accept = new Button(scene, LEFT.center, BUTTON_Y, 176);
     this.collect = new Button(scene, RIGHT.center, BUTTON_Y, 176);
     own(this.accept.root.setDepth(23));
@@ -131,6 +134,7 @@ export class CounterView {
     this.updatePeople();
     this.updateCarton();
     this.money.update();
+    this.missed.update(this.round);
     this.updateOrder();
     this.updateBill();
   }

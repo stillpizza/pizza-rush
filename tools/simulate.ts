@@ -30,10 +30,8 @@ const PLAYERS: readonly Player[] = [
 ];
 
 const STEP_MS = 50;
-/** So lange läuft das endlose Spiel höchstens. */
-const ENDLESS_MS = 10 * 60_000;
-/** Ein Tag, der so lange dauert, hängt. */
-const STUCK_MS = 30 * 60_000;
+/** Ein Tag oder ein endloses Spiel, das so lange dauert, hängt. */
+const STUCK_MS = 90 * 60_000;
 
 interface Result {
   readonly stars: number;
@@ -58,7 +56,6 @@ function play(plan: Plan, player: Player, seed: number): Result {
   const random = deriveRandom(() => seed / 2 ** 32);
   const round = new Round(random, undefined, plan);
   const slips = () => random() < player.slip;
-  const limit = plan.customers === Infinity ? ENDLESS_MS : STUCK_MS;
   let time = 0;
   let idle = 0;
   const wait = (ms: number) => {
@@ -67,7 +64,7 @@ function play(plan: Plan, player: Player, seed: number): Result {
       time += STEP_MS;
     }
   };
-  while (!round.over && time < limit) {
+  while (!round.over && time < STUCK_MS) {
     const job = nextJob(round, player, slips, wait);
     if (!job) {
       wait(STEP_MS);
@@ -81,7 +78,7 @@ function play(plan: Plan, player: Player, seed: number): Result {
     wait(player.thinkMs + job.moves * player.moveMs);
     job.act();
   }
-  if (time >= limit && plan.customers !== Infinity) throw new Error('Der Tag endet nicht');
+  if (time >= STUCK_MS) throw new Error('Das Spiel endet nicht');
   const { summary, sold } = round;
   const profit = profitOf(summary);
   return {

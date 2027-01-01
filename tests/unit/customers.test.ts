@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { moodOf, patienceOf, type Customer } from '../../src/core/customers';
+import { moodOf, patienceOf, Queue, type Customer } from '../../src/core/customers';
 import { STAGE_MS } from '../../src/core/oven';
+import { ENDLESS } from '../../src/core/plan';
 import { Round } from '../../src/core/round';
 import { bakeNext, finish, hang, run, seeded } from './helpers';
 
@@ -45,9 +46,11 @@ describe('Kunden stellen sich an', () => {
 
   test.each([
     [0, 18_000, 26_000],
-    [10, 16_500, 24_500],
-    [20, 15_000, 23_000],
-    [40, 15_000, 23_000],
+    [10, 16_000, 24_000],
+    [20, 13_000, 21_000],
+    [40, 7000, 15_000],
+    [60, 6000, 14_000],
+    [200, 1000, 9000],
   ])('nach %i verkauften Pizzen kommt alle %i bis %i ms einer', (sold, min, max) => {
     const gaps = gapsAfter(sold);
     expect(gaps.length).toBeGreaterThan(40);
@@ -73,21 +76,22 @@ describe('Kunden stellen sich an', () => {
       return ms;
     };
     const fresh = gapAfter(0);
-    expect(gapAfter(4)).toBeCloseTo(fresh - 600, -2);
+    expect(gapAfter(4)).toBeCloseTo(fresh - 800, -2);
     expect(gapAfter(0)).toBe(fresh);
   });
 
   test('höchstens vier warten, und niemand geht weg', () => {
-    const round = new Round(seeded());
-    const first = round.queue.waiting[0]!;
-    run(round, 300_000, 50);
-    expect(round.queue.waiting).toHaveLength(4);
-    expect(round.queue.waiting[0]).toBe(first);
-    expect(first.waitedMs).toBeCloseTo(300_000, 3);
+    const queue = new Queue(seeded());
+    const [oldest] = queue.waiting;
+    for (let i = 0; i < 6000; i++) queue.advance(50);
+    expect(queue.waiting).toHaveLength(4);
+    expect(queue.waiting[0]).toBe(oldest);
+    expect(oldest!.waitedMs).toBeCloseTo(300_000, 3);
   });
 
   test('auch bei acht Kunden am Tresen sieht keiner aus wie ein anderer', () => {
-    const round = new Round(seeded());
+    // So lange, dass sonst längst zu viele verpasst wären.
+    const round = new Round(seeded(), undefined, { ...ENDLESS, maxMissed: Infinity });
     const looks = () =>
       [...round.queue.waiting, ...round.expecting.map(({ customer }) => customer)].map(
         ({ look }) => look,

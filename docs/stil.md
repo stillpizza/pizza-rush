@@ -22,7 +22,7 @@ Im Zweifel gewinnt die untere Zeile: Stört der Hintergrund die Bedienung, wird 
 - **Kein Dauergeräusch.** Brutzeln klang nach Fritteuse und störte auf Dauer. Auch Holz- und Elektroofen gefielen nicht.
 - **Extras klingen nur, solange etwas herauskommt:** Öl fließt leise, Streuer rasseln, Blätter rascheln. Eine Flasche klirrt, wenn sie wieder steht.
 - **Gleich laut:** Handgriffe ähnlich laut, die Ofenglocke am lautesten, das Wischen kaum hörbar.
-- **Hintergrundmusik:** fröhlich, modern-italienisch, 125 Schläge pro Minute, von einer Musik-KI. Deutlich leiser als die Geräusche, auf dem Startbildschirm, auf der Karte und während des Spiels, nicht auf dem Endbild. Selbst berechnete Tarantella, Funk und Jazz gefielen nicht.
+- **Hintergrundmusik:** fröhlich, modern-italienisch, 125 Schläge pro Minute, von einer Musik-KI. Deutlich leiser als die Geräusche, auf dem Startbildschirm, auf der Karte und während des Spiels, nicht beim Ergebnis. Selbst berechnete Tarantella, Funk und Jazz gefielen nicht.
 
 ## Optik
 
@@ -53,7 +53,7 @@ Eine Farbe heißt überall dasselbe. Alle Farben der Bedienung stehen in `src/sc
 | Fast-Schwarz | Grund, Leisten, ausgeschaltet | Leiste unten, „Musik: aus“ |
 | Grau | gerade nichts zu tun, Nebensache | „Alles voll“, „Noch nichts fertig“ |
 | Türkis | nur der Food Truck, nie Bedienung | Startbildschirm, Karte, Symbol „Tresen“ |
-| Pink | nur Leuchtschrift und Hintergrund, nie Bedienung | „Pizza Rush“, Ladenschild, Irokese |
+| Pink | nur Leuchtschrift und Hintergrund, nie Bedienung, einzige Ausnahme ist das Neonschild mit dem Highscore | „Pizza Rush“, Ladenschild, Irokese |
 
 Der Food Truck ist türkis, damit er sich vom schwarzen Schild, von Taxis und Gehweg abhebt. Rot und Creme standen zur Wahl. Auf dem Startbildschirm steht er im Mittelpunkt, Koch und Kunden schauen nach vorn. Eine große Pizza im Vordergrund, der Truck als Menü und Figuren von der Seite standen zur Wahl.
 
@@ -63,11 +63,11 @@ Der Food Truck ist türkis, damit er sich vom schwarzen Schild, von Taxis und Ge
 | --- | --- | --- | --- | --- |
 | Klein | `small` | 14 | normal | Namen unter Bildern, Angaben auf Zetteln, Zähler |
 | Normal | `normal` | 16 | normal | Erklärungen, Stationen, graue Nebensätze |
-| Betont | `strong` | 18 | normal | Knöpfe, Beträge, Zeilen im Tagesabschluss |
+| Betont | `strong` | 18 | normal | Knöpfe, Beträge, Zeilen auf dem Kassenbon |
 | Überschrift | `heading` | 22 | fett | Teile einer Tafel, Zahlen auf der Karte, Ergebnis |
 | Titel | `title` | 30 | fett | Titel jeder Tafel, Ort des Tages, kurze Hinweise im Spiel |
-| Meldung | `shout` | 42 | fett | „Spiel vorbei“ und „Alles voll“ |
-| Name | `name` | 58 | fett | nur „Pizza Rush“ auf dem Startbildschirm |
+| Meldung | `shout` | 42 | fett | „Alles voll“ |
+| Name | `name` | 58 | fett | „Pizza Rush“ auf dem Startbildschirm und die eine Zahl, auf die es bei einem Ergebnis ankommt |
 
 1. Kleiner als 14 wird Text nie. Normale Stärke bis 18, fett ab 22.
 2. Passt ein Text nicht, wird er gekürzt oder bekommt mehr Platz. Er wird nicht kleiner.
@@ -80,10 +80,13 @@ Neues wird aus diesen Teilen gebaut. Fehlt eines, kommt es erst hierher und dann
 
 - **Knopf** (`Button`): 48 hoch, runde Ecken, weißer Rand, Schrift „Betont“, ein bis drei Wörter. Schalter sehen genauso aus und sind genauso groß.
 - **Tafel** (`Panel`): helles Papier mit gelbem Rand, 340 breit. Ihre Höhe folgt aus dem Inhalt: Titel 44 unter dem oberen Rand, mit kleiner Zeile darüber 34, und 20 frei unter dem letzten Knopf. Der wichtigste Knopf ist grün und steht ganz unten, bei zwei nebeneinander rechts. Wird etwas gelöscht, ist er rot, und ganz unten steht „Abbrechen“.
+- **Kassenbon** (`Receipt`): zeigt jedes Ergebnis, am Ende eines Arbeitstags und eines endlosen Spiels. Weißes Papier ohne gelben Rand, 304 breit, unten gezackt, gestrichelte Linien zwischen den Teilen, darunter zwei Knöpfe. Er läuft von oben herein. Eine Tafel wie sonst und eine Rangliste standen zur Wahl.
+- **Stempel:** sagt auf dem Kassenbon, wie es ausgegangen ist, grün oder rot, leicht schräg. Er landet als Letztes, nach den Sternen.
+- **Neonschild** (`HighscoreSign`): hängt unter „Pizza Rush“, zeigt den Highscore und öffnet die fünf besten Spiele. Der pinke Rand pulsiert, die Schrift bleibt ruhig. Ein Knopf oben links, ein Bon am Truck und ein Wechsel aus Pink und Gelb standen zur Wahl.
 - **Abdunkeln:** Steht das Spiel still, ist es hinter der Tafel dunkel. Läuft es weiter wie beim Bestellzettel, bleibt es gut zu sehen.
 - **Farbiges Feld** (`addField`): hebt in einer Tafel genau eine Sache hervor, etwa „Neu“ oder den Gewinn.
 - **Runde Nummer** (`addNumber`): gehört zu einer Bestellung und sieht überall gleich aus.
-- **Zahl auf Schwarz:** sagt, wie viele warten oder übrig sind.
+- **Zahl auf Schwarz:** sagt, wie viele warten, übrig oder verpasst sind.
 - **Leiste unten:** vier Stationen, immer an derselben Stelle. Ihre Symbole haben dieselben Farben wie die Dinge im Spiel, der Food Truck ist also türkis mit gelb-schwarzer Markise.
 - **Zahnrad:** rund, 46 breit, öffnet oben rechts auf dem Startbildschirm die Einstellungen. Der einzige Knopf ohne Wort, weil man ihn selten braucht und das Zeichen kennt.
 
@@ -97,12 +100,12 @@ Neues wird aus diesen Teilen gebaut. Fehlt eines, kommt es erst hierher und dann
 ## Bewegung
 
 1. **Der Hintergrund lebt, aber leise.** Wolken ziehen, Taxis, ein Bus und Autos fahren, Passanten gehen, manchmal mit Hund, und ein Gulli dampft. Alles ohne Ton.
-2. **Ruhig:** nie mehr als zwei Fahrzeuge je Spur, dazwischen ist die Straße auch einmal leer. Nichts blinkt, nichts hält an.
+2. **Ruhig:** nie mehr als zwei Fahrzeuge je Spur, dazwischen ist die Straße auch einmal leer. Nichts blinkt, nichts hält an. Einzige Ausnahme ist das Neonschild mit dem Highscore: Es wirbt wie eine Leuchtreklame, aber höchstens einmal je Sekunde.
 3. **Immer dahinter:** Der Verkehr fährt hinter Kunden, Tresen und Knöpfen. Niemand davon sieht aus wie ein Kunde, der bestellen will: klein, auf der anderen Straßenseite, ohne Gesicht zum Spieler. Fahrzeuge fahren in der Mitte ihrer Spur, nie auf Linie oder Bordstein. Kleidung hebt sich von dunklen Türen und Schaufenstern ab.
 4. **Nur dort, wo die Straße ist:** am Tresen und auf dem Startbildschirm. Beide zeigen dieselbe Straße aus denselben Bildern, nur anders eingerahmt. Auf dem Startbildschirm fehlen die Ladenschilder: Dicht unter „Pizza Rush“ sähen sie aus, als gehörten sie dazu. Beim Zubereiten, Schneiden, Backen und Anrichten bleibt der Grund still.
-5. **Bewegung in der Bedienung hat einen Grund:** Etwas ist angekommen, fertig oder dringend. Sie dauert höchstens eine halbe Sekunde. Nur ein Alarm pulsiert weiter.
+5. **Bewegung in der Bedienung hat einen Grund:** Etwas ist angekommen, fertig oder dringend. Sie dauert höchstens eine halbe Sekunde. Nur beim Ergebnis landen Sterne und Stempel nacheinander, zusammen in höchstens anderthalb. Nur ein Alarm pulsiert weiter.
 6. Was stehen bleibt, verrutscht nicht: Wechselt nur ein Teil einer Ansicht, behält alles andere seinen Platz.
-7. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht ein stehendes Straßenbild.
+7. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht ein stehendes Straßenbild, ein ruhig leuchtendes Neonschild und sofort den ganzen Kassenbon.
 
 ## Aufräumen
 

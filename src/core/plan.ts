@@ -15,13 +15,16 @@ export type Pace =
       readonly firstMs: number;
       readonly startMs: number;
       readonly endMs: number;
-      readonly perSaleMs: number;
+      /** Um wie viel schneller jede Pizza es macht, jeweils bis zu dieser Zahl verkaufter Pizzen. */
+      readonly steps: readonly { readonly until: number; readonly perSaleMs: number }[];
     };
 
 /** Was es in einem Spiel gibt und wer kommt. Nur darin unterscheiden sich Arbeitstage und endloses Spiel. */
 export interface Plan {
   /** So viele Kunden kommen insgesamt. */
   readonly customers: number;
+  /** Nach so vielen verpassten Kunden ist Schluss. Ohne Angabe beendet das kein Spiel. */
+  readonly maxMissed?: number;
   readonly ingredients: readonly Ingredient[];
   readonly garnishes: readonly Garnish[];
   /** Was davon noch nie vorkam. Der erste Kunde bestellt etwas davon. */
@@ -44,6 +47,7 @@ export const START_PORTIONS = 3;
 /** Das endlose Spiel: alles von Anfang an. */
 export const ENDLESS: Plan = {
   customers: Infinity,
+  maxMissed: 10,
   ingredients: INGREDIENTS,
   garnishes: GARNISHES,
   fresh: [],
@@ -51,5 +55,15 @@ export const ENDLESS: Plan = {
   pieces: [4, 6, 8],
   meatless: 0,
   stock: { known: START_PORTIONS, fresh: START_PORTIONS },
-  pace: { firstMs: 10_000, startMs: 22_000, endMs: 19_000, perSaleMs: 150 },
+  // Erst sanft, dann mittel. Ab 11 Sekunden kommt kaum jemand mit, danach steigt es nur noch wenig.
+  pace: {
+    firstMs: 10_000,
+    startMs: 22_000,
+    endMs: 5000,
+    steps: [
+      { until: 10, perSaleMs: 200 },
+      { until: 40, perSaleMs: 300 },
+      { until: Infinity, perSaleMs: 50 },
+    ],
+  },
 };
