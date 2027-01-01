@@ -71,7 +71,7 @@ Der Gewinn SHALL das Konto am Ende des Tages abzüglich der 20 $ vom Anfang sein
 - **THEN** beträgt der Gewinn 40 $, und es gibt drei Sterne
 
 ### Requirement: Tagesabschluss zeigt die Summen
-Der Tagesabschluss SHALL ein Kassenbon sein, der von oben hereinläuft. Er SHALL zeigen: Nummer und Wochentag, perfekte Pizzen, Pizzen mit Fehlern, verbrannte Pizzen, verpasste Kunden, Einnahmen mit dem Anteil Trinkgeld, Ausgaben, groß den Gewinn und drei Sterne, die erreichten golden. Fehlt noch ein Stern, SHALL dort stehen, wie viel Gewinn der nächste braucht. Einzelne Bestellungen SHALL er nicht auflisten.
+Der Tagesabschluss SHALL ein Kassenbon sein, der von oben hereinläuft. Er SHALL zeigen: Nummer und Wochentag, Dauer in Minuten, perfekte Pizzen, Pizzen mit Fehlern, verbrannte Pizzen, verpasste Kunden, Einnahmen mit dem Anteil Trinkgeld, Ausgaben, groß den Gewinn und drei Sterne, die erreichten golden. Fehlt noch ein Stern, SHALL dort stehen, wie viel Gewinn der nächste braucht. Einzelne Bestellungen SHALL er nicht auflisten.
 
 #### Scenario: Zwei Sterne
 - **WHEN** am Tag 1.5 5 Pizzen perfekt und 2 mit Fehlern verkauft sind, 1 Kunde verpasst und 1 Pizza verbrannt ist und der Spieler 74 $ eingenommen, davon 17 $ Trinkgeld, und 45 $ ausgegeben hat

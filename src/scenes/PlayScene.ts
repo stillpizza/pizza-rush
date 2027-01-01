@@ -235,12 +235,12 @@ export class PlayScene extends Scene {
     if (day) {
       const stars = starsFor(profitOf(summary), day.customers);
       recordDay(day, stars);
-      this.receipt = showDayReceipt(this, day, summary, stars, on);
+      this.receipt = showDayReceipt(this, day, { ...summary, playedMs: round.playedMs }, stars, on);
     } else {
-      const game = { ...summary, at: Date.now() };
+      const game = { ...summary, at: Date.now(), playedMs: Math.round(round.playedMs) };
       const [best] = bestGames();
       recordGame(game);
-      this.receipt = showGameReceipt(this, game, round, best, on);
+      this.receipt = showGameReceipt(this, game, round.tooManyMissed, best, on);
     }
   }
 

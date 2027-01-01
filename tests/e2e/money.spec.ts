@@ -128,7 +128,7 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await expectState(
     page,
     'receipt',
-    /^Endloses Spiel · heute · 1 Min\. \| .* \| 2 × verbrannt \| .* Gewinn: −19 \$ \| Bestellungen: 0 \| Geschlossen: Pleite$/,
+    /^Endloses Spiel · heute \| Dauer: 1 Min\. \| .* \| 2 × verbrannt \| .* Gewinn: −19 \$ \| Bestellungen: 0 \| Geschlossen: Pleite$/,
   );
   await expectState(page, 'early', 'ignored');
   // Nach dem Spielende gibt es nichts anzuhalten.

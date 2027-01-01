@@ -16,6 +16,7 @@ import {
   PAUSE,
   saveGames,
   saveStory,
+  SETTLE_MS,
   SIGN,
   skip,
   SLOTS,
@@ -24,6 +25,7 @@ import {
   takeOut,
   tap,
   ticketAt,
+  TURN_BOARD,
   TWO_TOMATOES_ONE_CHEESE,
   WITH_TWO_EXTRAS as order,
 } from '../e2e/game';
@@ -76,6 +78,14 @@ const VIEWS: Record<string, (page: Page) => Promise<void>> = {
     await openGame(page);
     await tap(page, SIGN);
     await expectState(page, 'modes', 'highscore');
+  },
+  'letzte-spiele': async (page) => {
+    await saveGames(page, games);
+    await openGame(page);
+    await tap(page, SIGN);
+    await expectState(page, 'modes', 'highscore');
+    await page.waitForTimeout(SETTLE_MS);
+    await tap(page, TURN_BOARD);
   },
   einstellungen: async (page) => {
     await openGame(page);

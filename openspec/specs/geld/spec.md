@@ -155,7 +155,7 @@ Liegt das Konto unter 2 $ und ist weder ein Teig im Ausrollbereich noch eine Piz
 - **THEN** ist nur das neue Spiel oder der Startbildschirm zu sehen, und der zweite Tipp löst dort nichts aus
 
 ### Requirement: Kassenbon im endlosen Spiel
-Der Kassenbon SHALL von oben hereinlaufen und zeigen: Dauer in Minuten, perfekte Pizzen, Pizzen mit Fehlern, verbrannte Pizzen, verpasste Kunden, Einnahmen mit dem Anteil Trinkgeld, Ausgaben, Gewinn und groß die Zahl der Bestellungen, also aller verkauften Pizzen. Darunter SHALL der Vergleich mit dem Highscore stehen.
+Der Kassenbon SHALL von oben hereinlaufen und zeigen: in einer eigenen Zeile die Dauer in Minuten, perfekte Pizzen, Pizzen mit Fehlern, verbrannte Pizzen, verpasste Kunden, Einnahmen mit dem Anteil Trinkgeld, Ausgaben, Gewinn und groß die Zahl der Bestellungen, also aller verkauften Pizzen. Darunter SHALL der Vergleich mit dem Highscore stehen.
 
 #### Scenario: Neuer Highscore
 - **WHEN** der Highscore 41 ist und ein Spiel mit 38 perfekten Pizzen und 9 mit Fehlern endet
@@ -175,4 +175,4 @@ Der Kassenbon SHALL von oben hereinlaufen und zeigen: Dauer in Minuten, perfekte
 
 #### Scenario: Pause zählt nicht
 - **WHEN** ein Spiel 9 Minuten gelaufen ist und dazwischen 5 Minuten angehalten war
-- **THEN** steht auf dem Bon „9 Min.“
+- **THEN** steht auf dem Bon bei „Dauer“ „9 Min.“

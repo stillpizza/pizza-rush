@@ -1,11 +1,19 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { bestOf, parseGames, serializeGames, type FinishedGame } from '../../src/core/highscore';
+import {
+  bestOf,
+  minutesOf,
+  parseGames,
+  recentOf,
+  serializeGames,
+  type FinishedGame,
+} from '../../src/core/highscore';
 import { soldIn } from '../../src/core/day';
 import { formatDay } from '../../src/texts';
 
 /** Ein Spiel mit so vielen verkauften Pizzen und so viel Gewinn. */
 const game = (sold: number, profit = 10, at = sold): FinishedGame => ({
   at,
+  playedMs: 720_000,
   perfect: Math.ceil(sold / 2),
   flawed: Math.floor(sold / 2),
   missed: 10,
@@ -32,6 +40,21 @@ describe('Die besten Spiele', () => {
     expect(bestOf([game(0)])).toEqual([]);
   });
 
+  test('die letzten zehn bleiben dazu, das neueste zuerst und auch ohne verkaufte Pizza', () => {
+    const games = Array.from({ length: 11 }, (_, index) => game(index, 10, 100 + index));
+    expect(sold(recentOf(games.slice(0, 6), games.slice(4)))).toEqual([
+      10, 9, 8, 7, 6, 5, 4, 3, 2, 1,
+    ]);
+    expect(sold(recentOf([game(0)]))).toEqual([0]);
+  });
+
+  test('die Dauer steht in vollen Minuten da, bei alten Spielen fehlt sie', () => {
+    const minutes = (playedMs: number) => minutesOf({ ...game(3), playedMs });
+    expect([minutes(5000), minutes(520_000), minutes(0)]).toEqual([1, 9, null]);
+    const [old] = parseGames('[{"at":1,"perfect":3}]');
+    expect(minutesOf(old!)).toBeNull();
+  });
+
   test('was gespeichert war, kommt genauso zurück', () => {
     const games = bestOf([game(12, -30), game(7)]);
     expect(parseGames(serializeGames(games))).toEqual(games);
@@ -39,7 +62,7 @@ describe('Die besten Spiele', () => {
 
   test.each([null, '', '{kaputt', '{}', '3', '[null, 4, "x", {}]', '[{"at":1,"perfect":-3}]'])(
     'unlesbar gespeichert: %s',
-    (saved) => expect(parseGames(saved)).toEqual([]),
+    (saved) => expect(bestOf(parseGames(saved))).toEqual([]),
   );
 });
 
@@ -64,6 +87,14 @@ describe('Gespeichert auf dem Gerät', () => {
     expect(sold(second.bestGames())).toEqual([20, 15]);
     expect(sold(first.bestGames())).toEqual([20, 15]);
     expect(sold((await openTab()).bestGames())).toEqual([20, 15]);
+  });
+
+  test('die Liste der letzten Spiele beginnt mit den besten von früher', async () => {
+    localStorage.setItem('highscores', serializeGames([game(30, 10, 5), game(20, 10, 9)]));
+    const tab = await openTab();
+    expect(sold(tab.recentGames())).toEqual([20, 30]);
+    tab.recordGame(game(3, 10, 12));
+    expect(sold((await openTab()).recentGames())).toEqual([3, 20, 30]);
   });
 
   test('ein neues Spiel und zurückgesetzte Tutorials ändern nichts daran', async () => {
