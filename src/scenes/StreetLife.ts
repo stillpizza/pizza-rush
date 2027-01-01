@@ -1,46 +1,47 @@
 import type { GameObjects, Scene } from 'phaser';
 import { LANES, placeOf, type Lane, type LaneName, type Traveller } from '../core/traffic';
 import { addImage, type ImageName } from '../images';
-import { PIXELS, WIDTH } from '../screen';
+import { HEIGHT, PIXELS, WIDTH } from '../screen';
 import type { Own } from './look';
 
-/** Unterkante und Größe je Spur. */
-type Spot = Readonly<Record<'y' | 'scale', number>>;
+/** Unterkante und Größe je Spur, gemessen im Bild der Straße. Sie gelten an beiden Orten. */
+const SPOTS: Record<Exclude<LaneName, 'clouds'>, Readonly<Record<'y' | 'scale', number>>> = {
+  walkers: { y: 249, scale: 0.64 },
+  walkersBack: { y: 246, scale: 0.6 },
+  far: { y: 281, scale: 0.68 },
+  near: { y: 311, scale: 0.88 },
+};
+/** Der Gully, aus dem es dampft. Rechts, sonst verdeckt ihn auf dem Startbildschirm der Food Truck. */
+const GULLY = { x: 346, y: 307 };
+
+/** Dieselbe Straße, nur anders eingerahmt. */
 interface Place {
-  /** Vorsilbe der drei Bilder: Himmel, Häuser mit Straße, alles davor. */
-  readonly name: 'street' | 'start';
-  readonly top: number;
-  readonly lanes: Record<LaneName, Spot>;
-  /** Der Gully, aus dem es dampft. */
-  readonly steam: { readonly x: number; readonly y: number };
+  /** Alles, was vor dem Verkehr steht, und seine Oberkante. */
+  readonly front: { readonly name: 'street-front' | 'start-front'; readonly top: number };
+  /** So weit ist die Straße nach unten gerückt. */
+  readonly shift: number;
+  /** So weit stehen die Hochhäuser tiefer, damit ihre Spitzen zu sehen sind. */
+  readonly skyline: number;
+  readonly clouds: Readonly<Record<'y' | 'scale', number>>;
+  /** Nur dieser Teil ist zu sehen. */
+  readonly view: { readonly top: number; readonly bottom: number };
 }
 
 /** Hinter dem Tresen. */
 export const STREET: Place = {
-  name: 'street',
-  top: 82,
-  lanes: {
-    clouds: { y: 136, scale: 0.6 },
-    walkers: { y: 257, scale: 0.64 },
-    walkersBack: { y: 254, scale: 0.6 },
-    far: { y: 275, scale: 0.62 },
-    near: { y: 300, scale: 0.8 },
-  },
-  steam: { x: 212, y: 291 },
+  front: { name: 'street-front', top: 82 },
+  shift: 8,
+  skyline: 90,
+  clouds: { y: 136, scale: 0.6 },
+  view: { top: 82, bottom: 372 },
 };
 /** Auf dem Startbildschirm, hinter Schild und Food Truck. */
 export const START: Place = {
-  name: 'start',
-  top: 0,
-  lanes: {
-    clouds: { y: 40, scale: 0.7 },
-    walkers: { y: 249, scale: 0.64 },
-    walkersBack: { y: 246, scale: 0.6 },
-    far: { y: 281, scale: 0.68 },
-    near: { y: 311, scale: 0.88 },
-  },
-  // Rechts neben dem Food Truck, sonst wäre er verdeckt.
-  steam: { x: 346, y: 307 },
+  front: { name: 'start-front', top: 0 },
+  shift: 0,
+  skyline: 0,
+  clouds: { y: 40, scale: 0.7 },
+  view: { top: 0, bottom: HEIGHT },
 };
 
 /** Wo im Bild der Boden ist, als Anteil der Höhe. */
@@ -68,19 +69,23 @@ export class StreetLife {
     private readonly place: Place,
     private readonly own: Own,
   ) {
-    const { name, top, steam } = place;
+    const { front, shift, skyline, view } = place;
     // Von hinten nach vorn: Wolken ziehen hinter den Häusern, Autos fahren hinter den Kunden.
-    const layer = (part: ImageName) => own(addImage(scene, part, WIDTH / 2, top)).setOrigin(0.5, 0);
-    layer(`${name}-sky`);
+    const layer = (part: ImageName, top: number) =>
+      own(addImage(scene, part, WIDTH / 2, top)).setOrigin(0.5, 0);
+    const crop = [0, (view.top - shift) * PIXELS, WIDTH * PIXELS] as const;
+    const height = (view.bottom - view.top) * PIXELS;
+    layer('street-sky', shift).setCrop(...crop, height);
     this.addLane('clouds');
-    layer(name);
+    layer('skyline', shift + skyline);
+    layer('street', shift).setCrop(...crop, height);
     this.addLane('walkersBack');
     this.addLane('walkers');
     this.addLane('far');
     for (let i = 0; i < STEAM.puffs; i++)
-      this.puffs.push(own(addImage(scene, 'steam', steam.x, 0)));
+      this.puffs.push(own(addImage(scene, 'steam', GULLY.x, 0)));
     this.addLane('near');
-    layer(`${name}-front`);
+    layer(front.name, front.top);
     this.update(0);
   }
 
@@ -107,7 +112,9 @@ export class StreetLife {
   private addLane(name: LaneName): void {
     const { scene, own, place, moving } = this;
     const lane: Lane = LANES[name];
-    const { y, scale } = place.lanes[name];
+    const spot = name === 'clouds' ? place.clouds : SPOTS[name];
+    const y = spot.y + (name === 'clouds' ? 0 : place.shift);
+    const { scale } = spot;
     const left = lane.direction < 0;
     lane.plan.forEach(([start, who], index) => {
       const picture: ImageName = who.startsWith('walker')
@@ -126,12 +133,12 @@ export class StreetLife {
   }
 
   private steam(): void {
-    const { steam } = this.place;
+    const ground = GULLY.y + this.place.shift;
     this.puffs.forEach((puff, index) => {
       const age = (this.seconds / STEAM.seconds + index / STEAM.puffs) % 1;
       puff
-        .setY(steam.y - 4 - age * STEAM.rise)
-        .setX(steam.x + Math.sin(age * 5 + index) * 2)
+        .setY(ground - 4 - age * STEAM.rise)
+        .setX(GULLY.x + Math.sin(age * 5 + index) * 2)
         .setScale((0.25 + age * 0.35) / PIXELS)
         .setAlpha(0.5 * Math.min(1, age * 5) * (1 - age));
     });
