@@ -43,6 +43,7 @@ export type ImageName =
   | 'dough-0'
   | 'dough-box'
   | 'finish'
+  | 'gear'
   | 'fire'
   | 'gauge-late'
   | `glow${'' | '-late'}`
@@ -66,7 +67,7 @@ export type ImageName =
   | 'stand'
   | `star${'' | '-off'}`
   | 'steam'
-  | `street${'' | '-sky' | '-front'}`
+  | `street${'' | '-sky' | '-front' | '-signs'}`
   | 'start-front'
   | 'skyline'
   | 'tablet'

@@ -112,7 +112,7 @@ Auf dem Startbildschirm, auf der Karte und während eines Spiels SHALL Musik lau
 - **THEN** beginnt das Spiel sofort, und die Musik setzt ein, sobald sie da ist
 
 #### Scenario: Über die Karte
-- **WHEN** auf dem Startbildschirm Musik läuft, der Spieler „Neues Spiel starten“ antippt und einen Tag beginnt
+- **WHEN** auf dem Startbildschirm Musik läuft, der Spieler „Neues Spiel“ antippt und einen Tag beginnt
 - **THEN** läuft sie auf der Karte, während der Fahrt und am Tresen ohne Unterbrechung weiter
 
 #### Scenario: Vom Tagesabschluss zur Karte

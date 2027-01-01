@@ -38,3 +38,10 @@ In der Pause und während eines Hinweises SHALL auch die Straße stillstehen. Is
 #### Scenario: Bewegung reduzieren
 - **WHEN** am Gerät „Bewegung reduzieren“ eingestellt ist und am Tresen eine Sekunde vergeht
 - **THEN** ist jedes Auto noch an derselben Stelle, und ein Taxi ist zu sehen
+
+### Requirement: Ladenschilder nur am Tresen
+Die Namen der Läden SHALL am Tresen zu lesen sein. Auf dem Startbildschirm SHALL sie fehlen, damit sie nicht zum Schild „Pizza Rush“ zu gehören scheinen.
+
+#### Scenario: Startbildschirm
+- **WHEN** der Startbildschirm zu sehen ist
+- **THEN** steht an keinem Laden ein Name

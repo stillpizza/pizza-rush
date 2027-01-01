@@ -41,7 +41,7 @@ Jeder Hinweis SHALL je Spielstand nur einmal erscheinen, bis „OK“ gedrückt 
 - **THEN** erscheint der Hinweis zum Schimmel
 
 #### Scenario: Im anderen Modus schon gelesen
-- **WHEN** der Spieler im endlosen Spiel „Das wäre zu viel“ gelesen hat, danach ohne Stern „Neues Spiel starten“ antippt und am Tag 1.1 eine nicht bestellte Zutat auflegt
+- **WHEN** der Spieler im endlosen Spiel „Das wäre zu viel“ gelesen hat, danach ohne Stern „Neues Spiel“ antippt und am Tag 1.1 eine nicht bestellte Zutat auflegt
 - **THEN** erscheint kein Hinweis
 
 #### Scenario: Schon weiter in der Story
