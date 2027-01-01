@@ -7,6 +7,7 @@ import type { BakeState, Round, ToppingResult } from '../core/round';
 import { addImage } from '../images';
 import { WIDTH } from '../screen';
 import { t, type TextKey } from '../texts';
+import { VARIANT } from '../variante';
 import { Bowls } from './Bowls';
 import { Button, onLayer, TEXT, type ButtonLook } from './look';
 import { Notice } from './Notice';
@@ -52,15 +53,22 @@ export class PrepView {
   ) {
     this.layer = scene.add.layer();
     const own = onLayer(this.layer);
-    own(addImage(scene, 'bench', WIDTH / 2, 315.5));
-    this.seam = own(addImage(scene, 'seam', 0, 316));
+    own(addImage(scene, VARIANT ? `bench-${VARIANT}` : 'bench', WIDTH / 2, 315.5));
+    this.seam = own(addImage(scene, 'seam', 0, 316)).setAlpha(VARIANT ? 0 : 1);
     this.tools = own(
       scene.add.container(0, 0, [
         addImage(scene, 'dough-box', DOUGH_BOX.x, DOUGH_BOX.y),
         addImage(scene, 'pot', POT.x, POT.y + 6),
       ]),
     );
-    own(addImage(scene, 'mat', PIZZA_SPOT.x, 218).setDepth(2));
+    own(
+      addImage(
+        scene,
+        VARIANT ? `flour-${VARIANT}` : 'mat',
+        PIZZA_SPOT.x,
+        VARIANT ? 222 : 218,
+      ).setDepth(2),
+    );
     this.bowls = new Bowls(scene, own, round);
     this.work = new WorkSurface(scene, round, own, this.bowls, this.bench, {
       broke: () => this.notice.show(t('prep.broke'), NOTICE, TEXT.badLight),

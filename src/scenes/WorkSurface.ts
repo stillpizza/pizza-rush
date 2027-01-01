@@ -7,6 +7,7 @@ import type { Round, ToppingResult } from '../core/round';
 import { SHAPES, spreadToppings } from '../core/spread';
 import { addImage } from '../images';
 import { WIDTH } from '../screen';
+import { VARIANT } from '../variante';
 import type { Bowls } from './Bowls';
 import type { Own } from './look';
 import { PIZZA_SPOT, PREP_ANGLE, touchesPizza } from './pizzaMoves';
@@ -161,15 +162,27 @@ export class WorkSurface {
     const { picture, ball, landed } = view;
     if (view.taps !== dough.taps) {
       view.taps = dough.taps;
-      const size = SIZE_AFTER[dough.taps]!;
-      this.scene.tweens.add({
-        targets: picture.root,
-        scaleX: size,
-        scaleY: { from: size * 0.75, to: size },
-        duration: 100,
-      });
+      if (VARIANT) {
+        // Jede Stufe hat ihre eigene Form und geht weich in die nächste über.
+        if (dough.taps < 3) ball.setTexture(`dough-${dough.taps}`);
+        this.scene.tweens.add({
+          targets: picture.root,
+          scaleX: { from: 0.8, to: 1 },
+          scaleY: { from: 0.66, to: 1 },
+          ease: 'Back.easeOut',
+          duration: 190,
+        });
+      } else {
+        const size = SIZE_AFTER[dough.taps]!;
+        this.scene.tweens.add({
+          targets: picture.root,
+          scaleX: size,
+          scaleY: { from: size * 0.75, to: size },
+          duration: 100,
+        });
+      }
     }
-    if (dough.taps === 0) return;
+    if (dough.taps === 0 || (VARIANT && dough.taps < 3)) return;
     const urgency = station === 'prep' ? 'now' : 'ahead';
     const recipe = { stage: 'raw', sauced: dough.sauced, toppings } as const;
     // Während die Stücke noch fallen, entsteht schon das Bild, auf dem sie liegen.
