@@ -6,6 +6,7 @@ Browser-Spiel (Phaser 4, TypeScript, Vite). Spielidee: `docs/spielidee.md`. Gül
 
 - Neue Features und Änderungen am Spielverhalten laufen über `/feature`. Der Product Owner (PO) gibt den OpenSpec-Vorschlag frei, vorher wird nichts umgesetzt. Danach läuft alles ohne Rückfrage bis live.
 - Bei Optik, Spielgefühl, Texten und Sound nicht raten: erst `/varianten`, dann der PO wählt.
+- Rückmeldungen vom Testen laufen über `/rueckmeldung`, immer ein Punkt nach dem anderen. Zu leicht, zu schwer, zu langsam: erst `/balancing`, dann der PO wählt.
 - Bei einer neuen Idee zuerst fragen, wie der PO sie sich vorstellt, dann einen Prototyp zeigen statt einer Liste von Lösungen.
 - Je größerem Schritt eine neue Session. Was sie wissen muss, steht im Issue.
 - Kleine Korrekturen ohne neues Verhalten brauchen keinen OpenSpec-Change, aber immer Branch und Pull Request.
