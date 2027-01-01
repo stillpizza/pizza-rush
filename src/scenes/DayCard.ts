@@ -29,8 +29,8 @@ const NEWS = { y: 349, height: 126 };
 const NEWS_TITLE_Y = 302;
 const LESSON_Y = 325;
 /** Mitte der Bilder. Ohne den Satz darüber rücken sie höher. */
-const KINDS = { y: 362, yAlone: 350, step: 77, size: 40 };
-const KIND_NAME = { below: 35 };
+const KINDS = { y: 365, yAlone: 350, step: 77, size: 40 };
+const KIND_NAME = { below: 34 };
 /** Das Feld darunter. Dafür ist die Karte höher, und alles darüber rückt nach oben. */
 const CHALLENGE = {
   y: 391,
@@ -61,7 +61,7 @@ export class DayCard {
     const own = onLayer(this.layer);
     const line = (y: number, text: string, size: TextSize, color: string) =>
       own(addText(scene, CENTER, y, text, size, color));
-    const goals = goalsFor(day.customers);
+    const goals = goalsFor(day);
     const lift = day.challenge ? CHALLENGE.lift : 0;
     const customers = `${day.customers} ${t('map.customers')}`;
     const best = BEST_KEYS[stars - 1];

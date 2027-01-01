@@ -1,3 +1,4 @@
+import type { Guest } from './customers';
 import type { Order, Review } from './order';
 
 /** Alle Beträge in ganzen Dollar. */
@@ -15,6 +16,9 @@ const MISTAKE_COST = 2;
 /** Trinkgeld ohne Fehler und mit wenigen. Mit mehr Fehlern gibt es keins. */
 const TIP = { perfect: 3, good: 1 };
 const GOOD_MISTAKES = 2;
+/** In Eile gibt es doppelt so viel. Die Kritik zahlt das nur für eine Pizza ohne Fehler, sonst gar nichts. */
+const HURRIED_TIPS = 2;
+const CRITIC_TIP = 20;
 
 export interface Bill {
   readonly price: number;
@@ -22,11 +26,16 @@ export interface Bill {
   readonly total: number;
 }
 
-/** Das volle Trinkgeld gibt es nur ganz ohne Fehler. */
-export const isPerfect = ({ tip }: Bill): boolean => tip === TIP.perfect;
+/** So viel gibt es nur ganz ohne Fehler, auch von eiligen Kunden. */
+export const isPerfect = ({ tip }: Bill): boolean => tip >= TIP.perfect;
 
 /** @param late musste der Kunde zu lange warten? */
-export function billFor(order: Order, review: Review, late: boolean): Bill {
+export function billFor(
+  order: Order,
+  review: Review,
+  late: boolean,
+  guest: Guest | null = null,
+): Bill {
   const { mistakes, garnishMistakes, piecesHit, stageHit } = review;
   const add = (parts: readonly { readonly count: number }[]) =>
     parts.reduce((sum, { count }) => sum + count, 0);
@@ -34,7 +43,10 @@ export function billFor(order: Order, review: Review, late: boolean): Bill {
   // Fehlende Schnitte zählen zusammen als ein Fehler, sonst wären 8 Stücke riskanter als 4.
   const others = [!piecesHit, !stageHit, late].filter(Boolean).length;
   const wrong = add(mistakes) + add(garnishMistakes) + others;
+  const perfect = wrong === 0;
+  if (guest === 'critic' && !perfect) return { price: 0, tip: 0, total: 0 };
   const price = Math.max(0, BASE_PRICE + PRICE_PER_ITEM * ordered - MISTAKE_COST * wrong);
-  const tip = wrong === 0 ? TIP.perfect : wrong <= GOOD_MISTAKES ? TIP.good : 0;
+  const usual = perfect ? TIP.perfect : wrong <= GOOD_MISTAKES ? TIP.good : 0;
+  const tip = guest === 'critic' ? CRITIC_TIP : guest === 'hurried' ? usual * HURRIED_TIPS : usual;
   return { price, tip, total: price + tip };
 }

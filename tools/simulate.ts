@@ -82,7 +82,7 @@ function play(plan: Plan, player: Player, seed: number): Result {
   const { summary, sold } = round;
   const profit = profitOf(summary);
   return {
-    stars: plan.customers === Infinity ? 0 : starsFor(profit, plan.customers),
+    stars: plan.customers === Infinity ? 0 : starsFor(profit, plan),
     profit,
     sold,
     perfect: summary.perfect,

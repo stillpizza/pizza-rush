@@ -98,9 +98,9 @@ test('jede Tageskarte zeigt, was zum ersten Mal dabei ist, auch nach einem gesch
     '1.2': 'Zutaten selbst schneiden, Zwiebel, Paprika, Speck',
     '1.3': 'Extras nach dem Backen, Basilikum, Rucola, Parmesan',
     '1.4': 'Kunden wählen die Bräunung, Mais, Oliven',
-    '1.5': 'Chiliöl, Knoblauchöl, Chiliflocken, Oregano',
+    '1.5': 'Manche haben es eilig, Chiliöl, Knoblauchöl, Chiliflocken, Oregano',
     '1.6': 'Brokkoli, Aubergine',
-    '1.7': 'Mozzarella',
+    '1.7': 'Zuletzt kommt die Zeitung, Mozzarella',
   } as const;
   const challenges: Partial<Record<string, string>> = {
     '1.3': 'Viele Kunden essen kein Fleisch',

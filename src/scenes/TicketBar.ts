@@ -173,6 +173,7 @@ export class TicketBar {
       scene.tweens.add({ targets: root, y: 0, duration: 220, ease: 'Back.easeOut' });
     }
     const mood = moodOf(ticket.customer);
+    const { guest } = ticket.customer;
     const content = [mood, contentOf(slip)].filter(Boolean).join(':');
     if (view.content !== content) {
       view.content = content;
@@ -190,6 +191,9 @@ export class TicketBar {
               addImage(scene, `mood-${mood}`, 40, 34, 0.59),
             ]),
         ...view.bar.parts,
+        ...(guest
+          ? [addImage(scene, `guest-${guest}`, missing ? 52 : 50, missing ? 18 : 21, 0.28)]
+          : []),
         ...(slip.type === 'counting'
           ? slip.entries.flatMap((entry, i) => this.entry(entry, i, slip.entries.length))
           : []),

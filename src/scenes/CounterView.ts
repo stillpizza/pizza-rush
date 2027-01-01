@@ -185,7 +185,11 @@ export class CounterView {
     const look = Array.from({ length: LOOKS }, (_, index) => index).find(
       (i) => !taken.includes(i),
     )!;
-    const { root } = new Figure(scene, { look, waitedMs: PATIENCE_MS }, { ...to, x: from });
+    const { root } = new Figure(
+      scene,
+      { look, guest: null, waitedMs: PATIENCE_MS },
+      { ...to, x: from },
+    );
     // Hinter allen, die in der Schlange stehen.
     this.own(root.setDepth(0.5));
     scene.tweens.chain({

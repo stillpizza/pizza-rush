@@ -66,6 +66,9 @@ export class TicketDetails {
         addImage(scene, 'panel', x, y),
         title,
         ...addNumber(scene, ticket, left + title.width + 28, y - 114, 38),
+        ...(customer.guest
+          ? [addImage(scene, `guest-${customer.guest}`, left + title.width + 74, y - 114, 0.62)]
+          : []),
         ...items.flatMap(({ kind, count }, i) => [
           addKind(scene, kind, {
             x: left + 22 + i * 64,

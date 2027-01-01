@@ -101,7 +101,7 @@ Oben links SHALL ein Pfeil zur Startseite zurückführen.
 - **THEN** ist der Startbildschirm mit seinen Knöpfen zu sehen
 
 ### Requirement: Tageskarte zeigt Neues
-Jede Tageskarte SHALL unter „Neu“ zeigen, was an keinem Tag davor vorkam: jede neue Zutat und jedes neue Extra mit Bild und Namen, und an den Tagen 1.1 bis 1.4 die neue Mechanik in einem kurzen Satz.
+Jede Tageskarte SHALL unter „Neu“ zeigen, was an keinem Tag davor vorkam: jede neue Zutat und jedes neue Extra mit Bild und Namen, und an allen Tagen außer 1.6 die neue Mechanik in einem kurzen Satz.
 
 #### Scenario: Dienstag
 - **WHEN** der Spieler 1.2 antippt
@@ -109,11 +109,15 @@ Jede Tageskarte SHALL unter „Neu“ zeigen, was an keinem Tag davor vorkam: je
 
 #### Scenario: Sonntag
 - **WHEN** der Spieler 1.7 antippt
-- **THEN** steht unter „Neu“ nur Mozzarella mit Bild
+- **THEN** stehen unter „Neu“ der Satz „Zuletzt kommt die Zeitung“ und Mozzarella mit Bild
 
 #### Scenario: Geschaffter Tag
 - **WHEN** 1.3 schon zwei Sterne hat und der Spieler ihn antippt
 - **THEN** stehen dort „Bisher 2 Sterne“ und unter „Neu“ Basilikum, Rucola und Parmesan
+
+#### Scenario: Freitag
+- **WHEN** der Spieler 1.5 antippt
+- **THEN** stehen unter „Neu“ der Satz „Manche haben es eilig“ und die vier neuen Öle und Gewürze mit Bild
 
 ### Requirement: Tageskarte zeigt die Herausforderung
 Die Tageskarten von 1.3, 1.4 und 1.7 SHALL unter „Neu“ ein Feld „Herausforderung“ zeigen: am 1.3 „Viele Kunden essen kein Fleisch“, am 1.4 „Kunden kommen zu zweit“ und am 1.7 „Kunden kommen in Wellen“. An den anderen Tagen SHALL es das Feld nicht geben.

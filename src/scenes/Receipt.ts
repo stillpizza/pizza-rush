@@ -232,7 +232,7 @@ export function showDayReceipt(
   receipt.addResult(331, 'receipt.profit', dollars(profit), colorOf(profit));
   receipt.addDashes(366);
   receipt.addStars(406, stars);
-  const goal = goalsFor(day.customers)[stars];
+  const goal = goalsFor(day)[stars];
   if (goal !== undefined) {
     const missing = `${t('day.missing')} ${dollars(goal - profit)} ${t(STAR_KEYS[stars]!)}`;
     receipt.addLine(447, missing, 'normal', TEXT.muted);

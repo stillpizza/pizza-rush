@@ -10,7 +10,7 @@ export type DayId = `1.${1 | 2 | 3 | 4 | 5 | 6 | 7}`;
 export interface Day extends Plan {
   readonly id: DayId;
   /** Was der Spieler an diesem Tag zum ersten Mal tun muss. */
-  readonly lesson?: 'basics' | 'cutting' | 'extras' | 'stages';
+  readonly lesson?: 'basics' | 'cutting' | 'extras' | 'stages' | 'hurried' | 'critic';
   /** Was nur diesen Tag besonders macht. */
   readonly challenge?: 'meatless' | 'pairs' | 'waves';
 }
@@ -79,6 +79,9 @@ const FRIDAY = dayAfter(THURSDAY, {
   id: '1.5',
   customers: 8,
   fresh: ['chili-oil', 'garlic-oil', 'chili', 'oregano'],
+  lesson: 'hurried',
+  hurriedOneIn: 4,
+  extraGoal: 6,
   stages: ENDLESS.stages,
   pace: { gapsMs: [15_000] },
 });
@@ -86,6 +89,8 @@ const SATURDAY = dayAfter(FRIDAY, {
   id: '1.6',
   customers: 8,
   fresh: ['broccoli', 'eggplant'],
+  hurriedOneIn: 4,
+  extraGoal: 6,
   pace: { gapsMs: [14_000] },
 });
 /** Zweimal Stoßzeit: zwei einzelne Kunden, dann drei auf einmal, danach eine längere Pause. */
@@ -93,6 +98,11 @@ const SUNDAY = dayAfter(SATURDAY, {
   id: '1.7',
   customers: 10,
   fresh: ['mozzarella'],
+  lesson: 'critic',
+  hurriedOneIn: 5,
+  critic: true,
+  // Ohne die Kritik sind höchstens etwa 55 $ möglich.
+  extraGoal: 10,
   challenge: 'waves',
   pace: { gapsMs: [16_000, 16_000, GROUP_GAP_MS, GROUP_GAP_MS, 29_000] },
 });

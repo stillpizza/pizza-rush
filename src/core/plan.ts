@@ -39,6 +39,12 @@ export interface Plan {
   /** Portionen am Anfang. Bei „endless“ bleiben die Schalen voll, und niemand muss schneiden. */
   readonly stock: { readonly known: number; readonly fresh: number } | 'endless';
   readonly pace: Pace;
+  /** Von so vielen Kunden hintereinander hat es einer eilig. Ohne Angabe niemand. */
+  readonly hurriedOneIn?: number;
+  /** Ist der letzte Kunde von der Zeitung? */
+  readonly critic?: boolean;
+  /** So viel Gewinn verlangt der dritte Stern wegen dieser Gäste mehr. */
+  readonly extraGoal?: number;
 }
 
 /** So viele Portionen liegen meistens am Anfang in jeder Schale. */

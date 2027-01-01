@@ -45,6 +45,9 @@ export function testState(round: Round, views: Views) {
     details: views.details.content,
     waiting: round.queue.waiting.length,
     people: views.counter.people,
+    guests: [...round.queue.waiting, ...round.rail.tickets.map(({ customer }) => customer)]
+      .map(({ guest }) => guest ?? '-')
+      .join(' '),
     offer: views.counter.offer,
     accept: views.counter.accept.text,
     bill: views.counter.bill,

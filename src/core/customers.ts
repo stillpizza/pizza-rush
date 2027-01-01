@@ -6,8 +6,13 @@ export const MAX_WAITING = 4;
 const GAP_SPREAD_MS = 4000;
 /** Nach dieser Zeit ist die Zufriedenheit leer. */
 export const PATIENCE_MS = 180_000;
+/** Wer es eilig hat, wartet ein Drittel weniger lang. */
+export const HURRIED_PATIENCE_MS = 120_000;
 /** Verschiedene Figuren. Eine mehr, als bestellen und auf ihre Pizza warten können. */
 export const LOOKS = 9;
+
+/** Wer anders zahlt als die anderen: in Eile oder von der Zeitung. */
+export type Guest = 'hurried' | 'critic';
 
 export type Mood = 'happy' | 'impatient' | 'angry';
 
@@ -16,16 +21,19 @@ export interface Customer {
   /** Welche Figur, ab 0. */
   readonly look: number;
   readonly order: Order;
+  readonly guest: Guest | null;
   /** Zeit seit der Ankunft. */
   waitedMs: number;
 }
 
+type Waiting = Pick<Customer, 'waitedMs' | 'guest'>;
+
 /** Zufriedenheit von 1 bei der Ankunft bis 0. */
-export function patienceOf({ waitedMs }: Pick<Customer, 'waitedMs'>): number {
-  return Math.max(0, 1 - waitedMs / PATIENCE_MS);
+export function patienceOf({ waitedMs, guest }: Waiting): number {
+  return Math.max(0, 1 - waitedMs / (guest === 'hurried' ? HURRIED_PATIENCE_MS : PATIENCE_MS));
 }
 
-export function moodOf(customer: Pick<Customer, 'waitedMs'>): Mood {
+export function moodOf(customer: Waiting): Mood {
   const patience = patienceOf(customer);
   return patience > 0.5 ? 'happy' : patience > 0.25 ? 'impatient' : 'angry';
 }
@@ -50,6 +58,8 @@ export class Queue {
   /** Wer nur an der vollen Schlange vorbeikam. */
   missed = 0;
   private nextId = 0;
+  /** In welcher Gruppe es zuletzt um Eile ging und der wievielte Kunde des Tages es dort eilig hat. */
+  private hurry = { group: -1, place: -1 };
   private untilNext: number;
 
   /**
@@ -108,13 +118,30 @@ export class Queue {
     return this.waiting.shift() ?? null;
   }
 
+  /** In jeder Gruppe von so vielen Kunden hat es einer eilig, nie der erste. Zuletzt kommt die Kritik. */
+  private nextGuest(): Guest | null {
+    const { customers, critic, hurriedOneIn } = this.plan;
+    const place = this.arrived;
+    if (critic && place === customers - 1) return 'critic';
+    if (!hurriedOneIn) return null;
+    const group = Math.floor(place / hurriedOneIn);
+    if (group !== this.hurry.group) {
+      const first = group * hurriedOneIn;
+      // Die Kritik hat es nie eilig.
+      const size = Math.min(hurriedOneIn, customers - first - (critic ? 1 : 0));
+      this.hurry = { group, place: first + 1 + Math.floor(this.random() * (size - 1)) };
+    }
+    return place === this.hurry.place ? 'hurried' : null;
+  }
+
   private arrive(): void {
+    const guest = this.nextGuest();
     const id = this.nextId++;
     const order = (id === 0 ? createFirstOrder : createOrder)(this.random, this.plan);
     // Reihum, aber nie wie jemand, der schon am Tresen steht.
     const looks = [...this.waiting, ...this.others()].map((customer) => customer.look);
     let look = id % LOOKS;
     while (looks.includes(look)) look = (look + 1) % LOOKS;
-    this.waiting.push({ id, look, order, waitedMs: 0 });
+    this.waiting.push({ id, look, order, guest, waitedMs: 0 });
   }
 }
