@@ -57,7 +57,7 @@ async function spendAll(page: Page): Promise<void> {
   await expectState(page, 'money', '1');
 }
 
-test('„Zum Start“ führt vom Endbild zum Startbildschirm, ein Doppeltipp nicht weiter', async ({
+test('„Zum Start“ führt vom Kassenbon zum Startbildschirm, ein Doppeltipp nicht weiter', async ({
   page,
 }, info) => {
   test.slow();
@@ -124,8 +124,14 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
   await expectState(page, 'over', '');
   await tap(page, SLOTS[1]!);
   await expectState(page, 'over', 'sold:0');
+  // Ohne verkaufte Pizza gibt es keinen Highscore, also auch keinen Vergleich.
+  await expectState(
+    page,
+    'receipt',
+    /^Endloses Spiel · heute · 1 Min\. \| .* \| 2 × verbrannt \| .* Gewinn: −19 \$ \| Bestellungen: 0 \| Geschlossen: Pleite$/,
+  );
   await expectState(page, 'early', 'ignored');
-  // Auf dem Endbild gibt es nichts anzuhalten.
+  // Nach dem Spielende gibt es nichts anzuhalten.
   await page.keyboard.press('Escape');
   await setHidden(page, true);
   await setHidden(page, false);
@@ -141,23 +147,10 @@ test('ohne Geld ist das Spiel vorbei und beginnt erst nach einer Sekunde neu', a
     expect(track!.volume).toBeLessThan(0.002);
   }
 
-  // Die Schalter ändern nur den Ton und beginnen kein Spiel.
   const press = async (point: Point) => {
     if (hasTouch) await page.touchscreen.tap(...(await at(page, point)));
     else await tap(page, point);
   };
-  for (const [name, x] of [
-    ['sound', 118],
-    ['music', 274],
-  ] as const) {
-    for (const state of ['off', 'on']) {
-      await press([x, 322]);
-      await expectState(page, name, state);
-      await expectState(page, 'over', 'sold:0');
-      await expectState(page, 'track', 'silent');
-    }
-  }
-  if (await hasAudio(page)) expect(await readTracks(page)).toHaveLength(1);
   // Neben den Knöpfen passiert nichts, auch nicht dort, wo gleich „Annehmen“ liegt.
   for (const point of [ACCEPT, [196, 100]] as const) await press(point);
   await page.waitForTimeout(100);

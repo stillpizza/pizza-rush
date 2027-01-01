@@ -1,5 +1,5 @@
 import { createFirstOrder, createOrder, type Order } from './order';
-import { ENDLESS, GROUP_GAP_MS, type Plan } from './plan';
+import { ENDLESS, GROUP_GAP_MS, type Pace, type Plan } from './plan';
 
 export const MAX_WAITING = 4;
 /** So viel kürzer oder länger kann ein Abstand zufällig sein. */
@@ -32,6 +32,17 @@ export function moodOf(customer: Customer): Mood {
 
 /** Nur wer noch zufrieden ist, zahlt den vollen Preis. */
 export const waitedTooLong = (customer: Customer): boolean => moodOf(customer) !== 'happy';
+
+/** Der Abstand im Mittel, wenn im endlosen Spiel so viele Pizzen verkauft sind. */
+function gapAfter(sold: number, { startMs, endMs, steps }: Extract<Pace, { startMs: number }>) {
+  let gap = startMs;
+  let from = 0;
+  for (const { until, perSaleMs } of steps) {
+    gap -= Math.max(0, Math.min(sold, until) - from) * perSaleMs;
+    from = until;
+  }
+  return Math.max(endMs, gap);
+}
 
 /** Die Schlange am Tresen. Vorne steht, wer am längsten wartet. */
 export class Queue {
@@ -83,7 +94,7 @@ export class Queue {
     const mean =
       'gapsMs' in pace
         ? pace.gapsMs[(this.arrived - 1) % pace.gapsMs.length]!
-        : Math.max(pace.endMs, pace.startMs - this.sold() * pace.perSaleMs);
+        : gapAfter(this.sold(), pace);
     return mean === GROUP_GAP_MS ? mean : mean + (this.random() * 2 - 1) * GAP_SPREAD_MS;
   }
 

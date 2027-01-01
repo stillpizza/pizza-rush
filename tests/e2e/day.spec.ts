@@ -33,9 +33,9 @@ import {
 } from './game';
 import { openGame, setHidden } from './open';
 
-/** Unten steht nach einem geschafften Tag „Zur Karte“, sonst „Noch einmal“. */
-const UPPER = [196, 530] as const;
-const LOWER = [196, 587] as const;
+/** Rechts steht nach einem geschafften Tag „Zur Karte“, sonst „Noch einmal“. */
+const OTHER = [118, 588] as const;
+const MAIN = [275, 588] as const;
 /** So lange reagiert der Tagesabschluss auf nichts. */
 const LOCK_MS = 1100;
 
@@ -100,22 +100,23 @@ test('ein perfekter Montag endet nach vier Kunden mit drei Sternen', async ({
   await expectState(page, 'waiting', '1');
   await expectState(page, 'tickets', '');
   for (let i = 0; i < 4; i++) {
-    await expectState(page, 'day', '');
+    await expectState(page, 'receipt', '');
     await serve(page);
   }
   // Erst ist der letzte Betrag zu sehen und die Musik klingt aus, dann kommt der Tagesabschluss.
   await expectState(page, 'change', /^\+\d+\s\$$/);
-  expect(await readState(page, 'day')).toBe('');
+  expect(await readState(page, 'receipt')).toBe('');
   await expectState(
     page,
-    'day',
-    /^Tag 1\.1 · Montag \| 3 Voller Erfolg! \| Bestellungen: 4 \| Perfekt: 4 \|/,
+    'receipt',
+    /^Tag 1\.1 · Montag \| 4 × perfekt \| 0 × mit Fehlern \| 0 × verbrannt \| 0 × verpasst \|/,
     3000,
   );
-  const day = await readState(page, 'day');
-  expect(day).toMatch(/Mit Fehlern: 0 \| Verpasst: 0 \| Verbrannte Pizzen: 0/);
+  const day = await readState(page, 'receipt');
   expect(day).toMatch(/Davon Trinkgeld: 12\s\$/);
-  expect(day).toMatch(/Gewinn: 24\s\$$/);
+  expect(day).toMatch(/Gewinn: 24 \$ \| 3 ★ \| \[Voller Erfolg!\]$/);
+  // Erst der Bon, dann drei Sterne und der Stempel.
+  await expectState(page, 'landing', '5');
   await expectState(page, 'money', '44');
   await expectState(page, 'track', 'silent');
   await expectState(page, 'sounds', /^(?!.*over.*over).* over$/);
@@ -124,7 +125,7 @@ test('ein perfekter Montag endet nach vier Kunden mit drei Sternen', async ({
 
   // Auf der Karte stehen die Sterne, der nächste Tag ist offen, und die Musik beginnt von vorn.
   await page.waitForTimeout(LOCK_MS);
-  await tap(page, LOWER);
+  await tap(page, MAIN);
   await expectState(page, 'scene', 'map');
   await expectState(page, 'days', /^1\.1:3 1\.2:next 1\.3:closed /);
   await expectState(page, 'truck', '1.1');
@@ -142,17 +143,17 @@ test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Karte', 
   await skip(page, 240);
   await expectState(page, 'waiting', '4');
   for (let i = 0; i < 4; i++) {
-    await expectState(page, 'day', '');
+    await expectState(page, 'receipt', '');
     await serve(page);
   }
   // Alle vier haben zu lange gewartet.
   await expectState(
     page,
-    'day',
-    /^Tag 1\.5 · Freitag \| 0 Nicht geschafft \| Noch \d+\s\$ bis zum ersten Stern \| Bestellungen: 8 \| Perfekt: 0 \| Mit Fehlern: 4 \| Verpasst: 4 \|/,
+    'receipt',
+    /^Tag 1\.5 · Freitag \| 0 × perfekt \| 4 × mit Fehlern \| 0 × verbrannt \| 4 × verpasst \| .* \| 0 ★ \| Noch \d+ \$ bis zum ersten Stern \| \[Nicht geschafft\]$/,
   );
   // Zu früh, dann daneben getippt.
-  await tap(page, LOWER);
+  await tap(page, MAIN);
   await page.waitForTimeout(LOCK_MS);
   await tap(page, [196, 300]);
   await page.keyboard.press('Space');
@@ -160,13 +161,13 @@ test('verpasste Kunden zählen mit, danach geht es noch einmal oder zur Karte', 
   await setHidden(page, true);
   await setHidden(page, false);
   await nextFrame(page);
-  await expectState(page, 'day', / 0 Nicht geschafft /);
+  await expectState(page, 'receipt', /Nicht geschafft/);
   await expectState(page, 'paused', '');
   await page.screenshot({ path: info.outputPath('verpasst.png') });
 
   // Der zweite Tipp eines Doppeltipps trifft im neuen Tag keinen Knopf.
-  await tap(page, LOWER, 2);
-  await expectState(page, 'day', '');
+  await tap(page, MAIN, 2);
+  await expectState(page, 'receipt', '');
   await expectState(page, 'mode', '1.5');
   await expectState(page, 'station', 'counter');
   await expectState(page, 'money', '20');
@@ -194,12 +195,12 @@ test('pleite endet der Tag ohne Stern, und es geht zur Karte', async ({ page }, 
   await tap(page, SLOTS[1]!);
   await expectState(
     page,
-    'day',
-    /^Tag 1\.3 · Mittwoch \| 0 Nicht geschafft \| Noch 31\s\$ bis zum ersten Stern \| Bestellungen: 0 .* Verbrannte Pizzen: 2 \| Eingenommen: 0\s\$ .* Ausgegeben: −19\s\$ \| Gewinn: −19\s\$$/,
+    'receipt',
+    /^Tag 1\.3 · Mittwoch \| .* 2 × verbrannt \| .* \| Eingenommen: 0 \$ .* Ausgegeben: −19 \$ \| Gewinn: −19 \$ \| 0 ★ \| Noch 31 \$ bis zum ersten Stern \| \[Nicht geschafft\]$/,
   );
   await page.waitForTimeout(LOCK_MS);
   await page.screenshot({ path: info.outputPath('pleite.png') });
-  await tap(page, UPPER);
+  await tap(page, OTHER);
   await expectState(page, 'scene', 'map');
   await expectState(page, 'days', /^1\.1:1 1\.2:1 1\.3:next 1\.4:closed /);
 });
@@ -221,7 +222,7 @@ test('neu starten beginnt denselben Tag von vorn', async ({ page }) => {
   await expectState(page, 'station', 'counter');
   await expectState(page, 'money', '20');
   await expectState(page, 'tickets', '');
-  await expectState(page, 'day', '');
+  await expectState(page, 'receipt', '');
 });
 
 test('ein Doppeltipp auf „Endloses Spiel“ wechselt nicht gleich die Station', async ({ page }) => {

@@ -92,6 +92,8 @@ export class Round {
   private burnt = 0;
   private income = 0;
   private tips = 0;
+  /** So lange läuft das Spiel schon, ohne Pausen. */
+  playedMs = 0;
   private ended = false;
   private readonly thrower: Thrower;
   private readonly choiceRandom: () => number;
@@ -121,9 +123,18 @@ export class Round {
     this.extrasRandom = deriveRandom(random);
   }
 
-  /** Ist der Spieler pleite oder der Arbeitstag geschafft, ist Schluss. */
+  /** Ist der Spieler pleite, der Arbeitstag geschafft oder sind zu viele Kunden verpasst, ist Schluss. */
   get over(): boolean {
-    return this.broke || this.done;
+    return this.broke || this.done || this.tooManyMissed;
+  }
+
+  /** Nach so vielen verpassten Kunden ist Schluss. */
+  get maxMissed(): number {
+    return this.plan.maxMissed ?? Infinity;
+  }
+
+  get tooManyMissed(): boolean {
+    return this.queue.missed >= this.maxMissed;
   }
 
   /** Haben alle Kunden des Tages bezahlt oder sind weitergegangen? */
@@ -214,6 +225,7 @@ export class Round {
       this.ended = true;
       return;
     }
+    this.playedMs += ms;
     this.queue.advance(ms);
     for (const { customer } of this.rail.tickets) customer.waitedMs += ms;
     this.oven.advance(ms);

@@ -1,11 +1,15 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
 import { audioOutput } from '../audioOutput';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
+import { soldIn } from '../core/day';
 import { addImage, loadImages } from '../images';
+import { bestGames } from '../highscores';
 import { music } from '../music';
 import { toField, useSharpCamera, WIDTH } from '../screen';
 import { catchUp, progress, startNewGame } from '../story';
 import { t } from '../texts';
+import { HighscoreBoard } from './HighscoreBoard';
+import { HighscoreSign } from './HighscoreSign';
 import { addText, Button, loadFonts, NEON, TEXT, type ButtonLook } from './look';
 import { Panel } from './Panel';
 import { prepareGame } from './PizzaPicture';
@@ -57,6 +61,9 @@ export class StartScene extends Scene {
   private modes: { mode: Mode; button: Button }[] = [];
   private question: Panel<() => void> | null = null;
   private settings: SettingsPanel | null = null;
+  /** Nur da, wenn es einen Highscore gibt. */
+  private sign: HighscoreSign | null = null;
+  private board: HighscoreBoard | null = null;
   /** Vorher zählt kein Tipp, damit ein Doppeltipp nicht trifft, was danach unter dem Finger liegt. */
   private readyAt = 0;
 
@@ -78,12 +85,16 @@ export class StartScene extends Scene {
     this.modes = [];
     this.question = null;
     this.settings = null;
+    this.board = null;
     useSharpCamera(this.cameras.main);
     this.street = new StreetLife(this, START, (child) => child);
     // Leuchtschrift: innen hell, der Rand in der Farbe der Röhre.
     addText(this, WIDTH / 2, NAME_Y, t('title'), 'name', TEXT.light)
       .setStroke(NEON, 9)
       .setPadding(12, 10);
+    const [best] = bestGames();
+    this.sign = best ? new HighscoreSign(this, soldIn(best)) : null;
+    document.documentElement.dataset.sign = best ? String(soldIn(best)) : '';
     this.hint = addText(this, WIDTH / 2, HINT_Y, t('start.open'), 'heading', TEXT.dark).setAlpha(0);
     this.tweens.add({ targets: this.hint, alpha: 1, delay: OPEN_HINT_DELAY_MS, duration: 200 });
     addText(this, WIDTH / 2, 651, `${t('start.version')} ${__VERSION__}`, 'small', TEXT.dark);
@@ -101,6 +112,8 @@ export class StartScene extends Scene {
         const point = toField(this.scale, event);
         if (this.question) return this.question.tapAt(point)?.();
         if (this.settings) return this.settings.press(event.pointerId, point);
+        if (this.board) return this.board.tapAt(point)?.();
+        if (this.sign?.contains(point)) return this.openBoard();
         if (Math.hypot(point.x - SETTINGS.x, point.y - SETTINGS.y) <= SETTINGS.radius)
           return this.openSettings();
         const hit = this.modes.find(({ button }) => button.contains(point.x, point.y));
@@ -133,6 +146,10 @@ export class StartScene extends Scene {
           if (event.code === 'Escape') this.closeSettings();
           return;
         }
+        if (this.board) {
+          if (event.code === 'Escape') this.closeBoard();
+          return;
+        }
         if (event.code !== 'Space') return;
         if (this.opened) this.choose(progress.total > 0 ? 'continue' : 'new');
         else this.open();
@@ -150,8 +167,10 @@ export class StartScene extends Scene {
     if (!audioOutput.blocked || !music.enabled) this.open();
   }
 
-  override update(_time: number, delta: number): void {
+  override update(time: number, delta: number): void {
     this.street.update(delta);
+    this.sign?.update(time);
+    document.documentElement.dataset.glow = this.sign?.brightness.toFixed(2) ?? '';
     if (!this.opened && !audioOutput.blocked) this.open();
     // Gemalte Bilder braucht erst das Spiel, sie entstehen hier nebenher.
     prepareGame(this, PAINTING_MS);
@@ -207,6 +226,20 @@ export class StartScene extends Scene {
     this.report();
   }
 
+  private openBoard(): void {
+    const [best, ...others] = bestGames();
+    if (!best) return;
+    this.board = new HighscoreBoard(this, [best, ...others], () => this.closeBoard());
+    this.report();
+  }
+
+  private closeBoard(): void {
+    this.board?.destroy();
+    this.board = null;
+    this.readyAt = performance.now() + DOUBLE_TAP_MS;
+    this.report();
+  }
+
   private showModes(): void {
     for (const { button } of this.modes) button.root.destroy();
     this.modes = (progress.total > 0 ? WITH_PROGRESS : FIRST_TIME).map(
@@ -223,7 +256,8 @@ export class StartScene extends Scene {
   private report(): void {
     const modes = this.modes.map(({ mode }) => mode).join(' ');
     const front = this.question ? 'question' : this.settings && 'settings';
-    document.documentElement.dataset.modes = front ?? modes;
+    document.documentElement.dataset.modes = front ?? (this.board ? 'highscore' : modes);
+    document.documentElement.dataset.board = this.board?.text ?? '';
   }
 
   private open(): void {

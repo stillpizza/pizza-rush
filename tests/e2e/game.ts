@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { Queue } from '../../src/core/customers';
 import { Thrower, type FlyingKind } from '../../src/core/flight';
+import { bestOf, serializeGames, type FinishedGame } from '../../src/core/highscore';
 import { LESSONS, type Lesson } from '../../src/core/hints';
 import { INGREDIENTS, type Garnish, type Ingredient } from '../../src/core/ingredients';
 import { createChoice, createExtras, type Order } from '../../src/core/order';
@@ -95,9 +96,12 @@ export const RESTART = [118, 354] as const;
 export const QUIT = [274, 354] as const;
 export const YES = [196, 358] as const;
 export const NO = RESUME;
-/** Die Knöpfe auf dem Endbild des endlosen Spiels. */
-export const AGAIN = [196, 462] as const;
-export const LEAVE = [196, 393] as const;
+/** Die Knöpfe unter dem Kassenbon des endlosen Spiels. */
+export const LEAVE = [118, 575] as const;
+export const AGAIN = [275, 575] as const;
+/** Das Neonschild auf dem Startbildschirm und „Schließen“ auf der Tafel dahinter. */
+export const SIGN = [189, 216] as const;
+export const CLOSE_BOARD = [196, 590] as const;
 /** So lange zählt ein zweiter Tipp auf denselben Knopf am Tresen nicht, mit etwas Luft. */
 export const COUNTER_LOCK_MS = 250;
 /** Mitte eines schmalen Zettels, von links gezählt. */
@@ -267,6 +271,31 @@ export const saveStory = (
   page.addInitScript((saved) => {
     if (localStorage.getItem('story') === null) localStorage.setItem('story', saved);
   }, JSON.stringify({ stars, current, hints }));
+
+/** Ein endloses Spiel mit so vielen perfekten Pizzen und Pizzen mit Fehlern. */
+export const finishedGame = (
+  perfect: number,
+  flawed: number,
+  at = Date.now() - 60_000,
+): FinishedGame => ({
+  at,
+  perfect,
+  flawed,
+  missed: 10,
+  burnt: 2,
+  income: 8 * perfect + 4 * flawed,
+  tips: 2 * perfect,
+  spent: 5 * (perfect + flawed),
+});
+
+/** Legt vor dem ersten Laden beendete Spiele an. */
+export const saveGames = (page: Page, games: readonly FinishedGame[]) =>
+  page.addInitScript(
+    (saved) => {
+      if (localStorage.getItem('highscores') === null) localStorage.setItem('highscores', saved);
+    },
+    serializeGames(bestOf(games)),
+  );
 
 export async function openSettings(page: Page): Promise<void> {
   await tap(page, SETTINGS);

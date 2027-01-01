@@ -86,5 +86,6 @@ export function testState(round: Round, views: Views) {
     money: round.money,
     tablet: round.station === 'counter' && !round.cutting ? views.counter.money.text : '',
     change: views.counter.money.change,
+    missed: views.counter.missed.text,
   };
 }

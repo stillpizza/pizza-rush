@@ -5,7 +5,7 @@
 export const goalsFor = (customers: number): readonly number[] =>
   [2, 3.5, 5].map((share) => Math.round(share * customers));
 
-/** Was an einem Tag zusammenkommt, alle Beträge in Dollar. */
+/** Was an einem Tag oder in einem endlosen Spiel zusammenkommt, alle Beträge in Dollar. */
 export interface DaySummary {
   readonly perfect: number;
   readonly flawed: number;
@@ -19,6 +19,9 @@ export interface DaySummary {
 }
 
 export const profitOf = ({ income, spent }: DaySummary): number => income - spent;
+
+/** Alle verkauften Pizzen, mit und ohne Fehler. */
+export const soldIn = ({ perfect, flawed }: DaySummary): number => perfect + flawed;
 
 /** @param customers so viele Kunden hat der Tag */
 export const starsFor = (profit: number, customers: number): number =>

@@ -12,7 +12,9 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 
 ## Story und endloses Spiel
 
-- Auf dem Startbildschirm wählt der Spieler „Neues Spiel“ oder „Endloses Spiel“. Hat er schon einen Stern, steht darüber „Story fortsetzen“, und ein neues Spiel gibt es erst nach einer Rückfrage: Sterne und geschaffte Tage gehen dabei verloren. Das endlose Spiel hört erst mit der Pleite auf.
+- Auf dem Startbildschirm wählt der Spieler „Neues Spiel“ oder „Endloses Spiel“. Hat er schon einen Stern, steht darüber „Story fortsetzen“, und ein neues Spiel gibt es erst nach einer Rückfrage: Sterne und geschaffte Tage gehen dabei verloren. Das endlose Spiel hört mit der Pleite auf oder wenn 10 Kunden verpasst sind. Ab dem ersten steht das am Tresen.
+- Vom endlosen Spiel bleiben die fünf besten gespeichert. Es zählt, wie viele Bestellungen abgefertigt sind, mit und ohne Fehler zusammen. Den Highscore zeigt ein Neonschild auf dem Startbildschirm, ein Tipp darauf die Einzelheiten und die Top 5. Abgebrochene Spiele zählen nicht, und ein neues Spiel in der Story löscht ihn nicht.
+- Jedes Ergebnis kommt als Kassenbon, in der Story mit Sternen, im endlosen Spiel mit dem Vergleich zum Highscore.
 - Am Tresen und auf dem Startbildschirm ist New York in Bewegung: Taxis, ein Bus, Passanten mit Hund und Wolken. Das ist nur Kulisse, ohne Ton und ohne Einfluss aufs Spiel.
 - In den Einstellungen, dem Zahnrad auf dem Startbildschirm, lassen sich Geräusche und Musik leiser stellen oder ausschalten. Die Tutorials, das sind die Hand am Anfang und die Hinweise, gibt es für Story und endloses Spiel getrennt an und aus, und sie lassen sich zurücksetzen, ohne Sterne zu verlieren.
 - Die Story beginnt auf einer Straßenkarte von Brooklyn mit den sieben Tagen aus Woche 1, von 1.1 am Montag bis 1.7 am Sonntag. Ein Tipp auf einen Tag zeigt Ort, Kundenzahl, die Ziele für die Sterne und unter „Neu“, was dort zum ersten Mal vorkommt. Dann fährt der Food Truck hin.
@@ -22,7 +24,7 @@ Zuerst fielen die Zutaten in Spalten, und der Spieler fing sie mit einem bewegte
 - Jeder Arbeitstag beginnt mit 20 $. Er endet, wenn alle bezahlt haben oder verpasst sind, oder mit der Pleite. Wie viele noch kommen, steht nirgends.
 - Ist die Schlange voll, geht der nächste Kunde gleich weiter. Er ist verpasst und zählt wie eine nicht erfüllte Bestellung.
 - Sterne gibt es nur nach dem Gewinn des Tages: 2 $ je Kunde bringen einen, 3,50 $ zwei und 5 $ drei, bei 8 Kunden also 16, 28 und 40 $. Darunter ist der Tag nicht geschafft. Fehler und Wartezeiten senken den Gewinn schon, ein zweites Maß braucht es nicht.
-- Der Tagesabschluss zeigt nur Summen: Bestellungen, verbrannte Pizzen, Einnahmen, Ausgaben und Gewinn. Einzelne Belege kommen später als „Details“ dazu.
+- Der Tagesabschluss zeigt nur Summen: perfekte, fehlerhafte und verbrannte Pizzen, verpasste Kunden, Einnahmen, Ausgaben und Gewinn. Einzelne Belege kommen später als „Details“ dazu.
 - Danach kommt Woche 2 in Manhattan und wird schwerer.
 
 ## Woche 1
@@ -57,7 +59,7 @@ Nur neue Zutaten je Tag wären zu wenig. Jeder Tag bringt etwas Neues, fühlt si
 - Links nimmt man Bestellungen an, rechts übergibt man fertige Pizzen und kassiert. Beides geht unabhängig voneinander.
 - Höchstens vier Bestellungen sind gleichzeitig offen.
 - Jeder Kunde hat Geduld, ab dem Moment, in dem er sich anstellt. Erst ist er zufrieden, dann ungeduldig, dann verärgert. Gehen wird er nicht, aber sobald er nicht mehr zufrieden ist, zählt das als Fehler.
-- Im endlosen Spiel kommt am Anfang im Mittel alle 22 Sekunden ein Kunde. Mit jeder verkauften Pizza geht es ein wenig schneller, bis zu 19 Sekunden nach 20 Pizzen. Auch dann sollen geübte Spieler noch alle zufrieden bedienen können, aber ohne Ruhepausen.
+- Im endlosen Spiel kommt am Anfang im Mittel alle 22 Sekunden ein Kunde. Mit jeder verkauften Pizza geht es schneller: bis zur 10. sanft auf 20 Sekunden, bis zur 40. deutlicher auf 11, wo kaum noch jemand mitkommt, und danach nur noch wenig. So endet jedes Spiel von selbst.
 
 ## Zubereiten
 

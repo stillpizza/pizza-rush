@@ -50,7 +50,7 @@ Jeder gelungene Handgriff SHALL sofort ein eigenes Geräusch auslösen.
 - **THEN** klingt jedes anders, und es ist nur zu hören, solange etwas auf der Pizza landet
 
 ### Requirement: Geräusche abschalten
-Die Einstellungen, das Pause-Menü und das Endbild SHALL einen Schalter für die Geräusche zeigen. Anfangs sind sie an.
+Die Einstellungen und das Pause-Menü SHALL einen Schalter für die Geräusche zeigen. Anfangs sind sie an.
 
 #### Scenario: Ausschalten
 - **WHEN** der Spieler in den Einstellungen die Geräusche ausschaltet und ein Spiel beginnt
@@ -61,7 +61,7 @@ Die Einstellungen, das Pause-Menü und das Endbild SHALL einen Schalter für die
 - **THEN** verstummt er sofort
 
 #### Scenario: Schalter startet kein Spiel
-- **WHEN** der Spieler in den Einstellungen oder auf dem Endbild den Schalter antippt
+- **WHEN** der Spieler in den Einstellungen den Schalter antippt
 - **THEN** ändert sich nur der Schalter, und es beginnt kein Spiel
 
 #### Scenario: Wahl bleibt gespeichert
@@ -120,7 +120,7 @@ Auf dem Startbildschirm, auf der Karte und während eines Spiels SHALL Musik lau
 - **THEN** läuft auf der Karte die Musik vom Anfang des Stücks
 
 ### Requirement: Musik abschalten
-Die Einstellungen, das Pause-Menü und das Endbild SHALL einen Schalter für die Musik zeigen, unabhängig von dem für die Geräusche. Anfangs ist sie an.
+Die Einstellungen und das Pause-Menü SHALL einen Schalter für die Musik zeigen, unabhängig von dem für die Geräusche. Anfangs ist sie an.
 
 #### Scenario: Auf dem Startbildschirm ausschalten
 - **WHEN** auf dem Startbildschirm Musik läuft und der Spieler sie in den Einstellungen ausschaltet
@@ -139,7 +139,7 @@ Die Einstellungen, das Pause-Menü und das Endbild SHALL einen Schalter für die
 - **THEN** ist Musik zu hören, aber kein Geräusch
 
 #### Scenario: Musikschalter startet kein Spiel
-- **WHEN** der Spieler in den Einstellungen oder auf dem Endbild den Schalter für die Musik antippt
+- **WHEN** der Spieler in den Einstellungen den Schalter für die Musik antippt
 - **THEN** ändert sich nur dieser Schalter, und es beginnt kein Spiel
 
 #### Scenario: Wahl für die Musik bleibt gespeichert
