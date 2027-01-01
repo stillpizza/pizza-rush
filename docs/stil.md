@@ -95,9 +95,10 @@ Neues wird aus diesen Teilen gebaut. Fehlt eines, kommt es erst hierher und dann
 1. **Der Hintergrund lebt, aber leise.** Wolken ziehen, Taxis, ein Bus und Autos fahren, Passanten gehen, manchmal mit Hund, und ein Gulli dampft. Alles ohne Ton.
 2. **Ruhig:** nie mehr als zwei Fahrzeuge je Spur, dazwischen ist die Straße auch einmal leer. Nichts blinkt, nichts hält an.
 3. **Immer dahinter:** Der Verkehr fährt hinter Kunden, Tresen und Knöpfen. Niemand davon sieht aus wie ein Kunde, der bestellen will: klein, auf der anderen Straßenseite, ohne Gesicht zum Spieler. Fahrzeuge fahren in der Mitte ihrer Spur, nie auf Linie oder Bordstein. Kleidung hebt sich von dunklen Türen und Schaufenstern ab.
-4. **Nur dort, wo die Straße ist:** am Tresen und auf dem Startbildschirm. Beim Zubereiten, Schneiden, Backen und Anrichten bleibt der Grund still.
+4. **Nur dort, wo die Straße ist:** am Tresen und auf dem Startbildschirm. Beide zeigen dieselbe Straße aus denselben Bildern, nur anders eingerahmt. Beim Zubereiten, Schneiden, Backen und Anrichten bleibt der Grund still.
 5. **Bewegung in der Bedienung hat einen Grund:** Etwas ist angekommen, fertig oder dringend. Sie dauert höchstens eine halbe Sekunde. Nur ein Alarm pulsiert weiter.
-6. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht ein stehendes Straßenbild.
+6. Was stehen bleibt, verrutscht nicht: Wechselt nur ein Teil einer Ansicht, behält alles andere seinen Platz.
+7. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht ein stehendes Straßenbild.
 
 ## Aufräumen
 

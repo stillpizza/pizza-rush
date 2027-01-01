@@ -41,13 +41,14 @@ const WITH_PROGRESS: readonly ModeButton[] = [
 ];
 /** Die Rückfrage vor einem neuen Spiel. */
 const QUESTION = { title: 220, text: 284, yes: 358, no: 428 };
-/** Unter dem Namen steht anfangs noch, wie man öffnet. Danach rückt er in die Mitte des Schilds. */
-const NAME = { closed: 109, open: 121 };
+/** Mitte des Schilds. */
+const NAME_Y = 121;
+/** Wie man öffnet, steht dort, wo danach die Knöpfe sind. */
+const HINT_Y = 555;
 const SETTINGS = { y: 613, width: 362 };
 
 /** Browser geben den Ton erst nach einer Berührung frei. Damit Musik zu hören ist, öffnet die erste nur. */
 export class StartScene extends Scene {
-  private name!: GameObjects.Text;
   private hint!: GameObjects.Text;
   private street!: StreetLife;
   private opened = false;
@@ -64,7 +65,7 @@ export class StartScene extends Scene {
 
   preload(): void {
     // Nach dem Beenden eines Spiels ist alles noch da.
-    if (this.textures.exists('start')) return;
+    if (this.textures.exists('start-front')) return;
     loadImages(this);
     loadFonts(this);
   }
@@ -79,10 +80,10 @@ export class StartScene extends Scene {
     useSharpCamera(this.cameras.main);
     this.street = new StreetLife(this, START, (child) => child);
     // Leuchtschrift: innen hell, der Rand in der Farbe der Röhre.
-    this.name = addText(this, WIDTH / 2, NAME.closed, t('title'), 'name', TEXT.light)
+    addText(this, WIDTH / 2, NAME_Y, t('title'), 'name', TEXT.light)
       .setStroke(NEON, 9)
       .setPadding(12, 10);
-    this.hint = addText(this, WIDTH / 2, 151, t('start.open'), 'strong', TEXT.yellow).setAlpha(0);
+    this.hint = addText(this, WIDTH / 2, HINT_Y, t('start.open'), 'heading', TEXT.dark).setAlpha(0);
     this.tweens.add({ targets: this.hint, alpha: 1, delay: OPEN_HINT_DELAY_MS, duration: 200 });
     addText(this, WIDTH / 2, 651, `${t('start.version')} ${__VERSION__}`, 'small', TEXT.dark);
 
@@ -227,7 +228,6 @@ export class StartScene extends Scene {
     this.opened = true;
     this.tweens.killTweensOf(this.hint);
     this.hint.setVisible(false);
-    this.name.setY(NAME.open);
     this.showModes();
     this.settingsButton = new Button(this, WIDTH / 2, SETTINGS.y, SETTINGS.width);
     this.settingsButton.show('light', t('settings.title'));

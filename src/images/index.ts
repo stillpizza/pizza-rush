@@ -66,7 +66,9 @@ export type ImageName =
   | 'stand'
   | `star${'' | '-off'}`
   | 'steam'
-  | `${'start' | 'street'}${'' | '-sky' | '-front'}`
+  | `street${'' | '-sky' | '-front'}`
+  | 'start-front'
+  | 'skyline'
   | 'tablet'
   | 'truck'
   | `walker-${number | 'dog'}-${number}`
