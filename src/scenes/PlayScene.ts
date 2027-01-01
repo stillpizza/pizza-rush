@@ -181,7 +181,10 @@ export class PlayScene extends Scene {
   override update(_time: number, delta: number): void {
     // Steht schon etwas zum Erklären an, bewegt sich vorher nichts mehr.
     const passed = this.hintInSight ? 0 : delta;
+    const { waiting } = this.round.queue;
+    const before = waiting.length;
     this.round.advance(passed);
+    if (waiting.length > before) speaker.ring();
     for (const station of STATIONS) this.views[station].update(delta);
     this.cut.update();
     this.tickets.update();

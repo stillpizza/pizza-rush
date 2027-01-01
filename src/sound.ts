@@ -2,6 +2,7 @@ import { loadBuffer } from './audioOutput';
 import { CUES, type CueDetail } from './core/cues';
 import { INGREDIENTS } from './core/ingredients';
 import { Level } from './settings';
+import { VARIANT } from './variante';
 
 /**
  * Dazu ein Wisch ohne Treffer und die Extras, solange sie auf die Pizza fallen: Blätter und Hobel, Öl und
@@ -38,6 +39,14 @@ const files = import.meta.glob<string>('./sounds/*.wav', {
   query: '?url',
   import: 'default',
 });
+
+/** Nur in den Varianten: So meldet sich ein neuer Kunde. */
+const bells = import.meta.glob<string>('../varianten/klang/*.wav', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+const BELL = bells[`../varianten/klang/bell-${VARIANT ?? 'a'}.wav`]!;
 
 /** Spielt Geräusche ab. Fehlt dem Browser der Ton, läuft das Spiel stumm weiter. */
 class Speaker {
@@ -86,6 +95,19 @@ class Speaker {
     } else ring(at, rate, missed ? MISSED_VOLUME : 1);
   }
 
+  private bell: AudioBuffer | null = null;
+
+  /** Ein Kunde möchte bestellen. */
+  ring(): void {
+    const { context, output, bell } = this;
+    document.documentElement.dataset.bells = `${Number(document.documentElement.dataset.bells ?? 0) + 1}`;
+    if (!this.enabled || !context || !output || !bell || context.state !== 'running') return;
+    const source = context.createBufferSource();
+    source.buffer = bell;
+    source.connect(output);
+    source.start();
+  }
+
   get enabled(): boolean {
     return this.level.enabled;
   }
@@ -111,6 +133,7 @@ class Speaker {
   }
 
   private async load(sampleRate: number): Promise<void> {
+    this.bell = await loadBuffer(BELL, sampleRate);
     await Promise.all(
       SOUNDS.filter((sound) => sound !== 'late').map(async (sound) => {
         try {
