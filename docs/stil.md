@@ -53,9 +53,11 @@ Eine Farbe heißt überall dasselbe. Alle Farben der Bedienung stehen in `src/sc
 | Fast-Schwarz | Grund, Leisten, ausgeschaltet | Leiste unten, „Musik: aus“ |
 | Grau | gerade nichts zu tun, Nebensache | „Alles voll“, „Noch nichts fertig“ |
 | Türkis | nur der Food Truck, nie Bedienung | Startbildschirm, Karte, Symbol „Tresen“ |
-| Pink | nur Leuchtschrift und Hintergrund, nie Bedienung, einzige Ausnahme ist das Neonschild mit dem Highscore | „Pizza Rush“, Ladenschild, Irokese |
+| Pink | nur Leuchtschrift und Hintergrund, nie Bedienung, einzige Ausnahme ist das Neonschild mit dem Highscore | „Pizza Rush“, Ladenschild, Haare der Pizzabäckerin, Irokese eines Kunden |
 
-Der Food Truck ist türkis, damit er sich vom schwarzen Schild, von Taxis und Gehweg abhebt. Rot und Creme standen zur Wahl. Auf dem Startbildschirm steht er im Mittelpunkt, Koch und Kunden schauen nach vorn. Eine große Pizza im Vordergrund, der Truck als Menü und Figuren von der Seite standen zur Wahl.
+Der Food Truck ist türkis, damit er sich vom schwarzen Schild, von Taxis und Gehweg abhebt. Rot und Creme standen zur Wahl. Auf dem Startbildschirm steht er im Mittelpunkt, Pizzabäckerin und Kunden schauen nach vorn. Eine große Pizza im Vordergrund, der Truck als Menü und Figuren von der Seite standen zur Wahl.
+
+Im Truck steht eine Latina mit pinkem Bob, rasierter Seite, Ohrringen und Nasenring, auch im kleinen Truck auf der Karte. Die Figuren sollen möglichst divers sein und keine Klischees bedienen, deshalb kein italienischer Pizzabäcker mit Schnurrbart.
 
 ## Schrift
 
