@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   accept,
   AGAIN,
+  at,
   bake,
   CLOSE_BOARD,
   COLLECT,
@@ -153,12 +154,17 @@ test('das Schild zeigt Einzelheiten und die Top 5', async ({ page }, info) => {
   await expectState(page, 'scene', /closed|start/);
   await expectState(page, 'sign', '41');
   // Vor dem Öffnen öffnet ein Tipp auf das Schild nur das Spiel.
-  if ((await readState(page, 'scene')) === 'closed') {
-    await tap(page, SIGN);
-    await expectState(page, 'scene', 'start');
-    await expectState(page, 'modes', 'new endless');
-    await page.waitForTimeout(SETTLE_MS);
-  }
+  // Prüfen und Tippen in einem Schritt: Dazwischen könnte sich das Spiel von selbst öffnen, siehe `openGame`.
+  await page.evaluate(
+    ([clientX, clientY]) => {
+      if (document.documentElement.dataset.scene !== 'closed') return;
+      window.dispatchEvent(new PointerEvent('pointerdown', { clientX, clientY }));
+    },
+    await at(page, SIGN),
+  );
+  await expectState(page, 'scene', 'start');
+  await expectState(page, 'modes', 'new endless');
+  await page.waitForTimeout(SETTLE_MS);
   await page.screenshot({ path: info.outputPath('schild.png') });
   await tap(page, SIGN);
   await expectState(page, 'modes', 'highscore');
