@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de" data-figur="a">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#141519" />
+    <title>Figur A</title>
+    <link rel="icon" type="image/svg+xml" href="/src/icon/icon.svg" />
+    <!-- Für den Home-Bildschirm. Die Ecken rundet das iPhone selbst ab. -->
+    <link rel="apple-touch-icon" href="/src/icon/home.png" />
+    <meta name="apple-mobile-web-app-title" content="Pizza Rush" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #141519;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #game {
+        height: 100dvh;
+      }
+    </style>
+    <style>html:not([data-scene="start"], [data-scene="closed"]) a { display: none; }</style>
+  </head>
+  <body>
+    <a href="../index.html" onpointerdown="event.stopPropagation()" style="position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:9;padding:9px 14px;border-radius:12px;background:#17181c;color:#fff;font:600 16px system-ui, sans-serif;text-decoration:none">Zurück</a>
+    <div id="game"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

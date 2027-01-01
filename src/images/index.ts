@@ -83,10 +83,19 @@ const URLS = import.meta.glob<string>('./*.svg', {
   import: 'default',
 });
 
+const FIGURES = import.meta.glob<string>('../../varianten/bilder/{start-front,truck}-*.svg', {
+  eager: true,
+  query: '?url&no-inline',
+  import: 'default',
+});
+
 /** Zeichnet die SVG gleich in der Auflösung des Bildschirms, damit nichts verschwimmt. */
 export function loadImages(scene: Scene): void {
   for (const [path, url] of Object.entries(URLS)) {
-    scene.load.svg(path.slice('./'.length, -'.svg'.length), url, { scale: PIXELS });
+    const name = path.slice('./'.length, -'.svg'.length);
+    const figure = document.documentElement.dataset.figur;
+    const other = FIGURES[`../../varianten/bilder/${name}-${figure}.svg`];
+    scene.load.svg(name, other ?? url, { scale: PIXELS });
   }
 }
 
