@@ -265,3 +265,12 @@ export type Actions<Act> = readonly { readonly button: Button; readonly act: Act
 /** Was ein Tipp an dieser Stelle bewirkt. */
 export const actionAt = <Act>(actions: Actions<Act>, { x, y }: Point): Act | null =>
   actions.find(({ button }) => button.contains(x, y))?.act ?? null;
+
+/** Nur im Prototyp: wie warm die Pizza noch ist. */
+export const HEAT = {
+  hot: 0xff7a1f,
+  warm: 0xf2b43c,
+  cool: 0x4aa3e0,
+  frame: 0x17181c,
+  steam: 0xffffff,
+};

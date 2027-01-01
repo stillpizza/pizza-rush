@@ -24,7 +24,7 @@ import { PIXELS, WIDTH } from '../screen';
 import { VARIANT } from '../variante';
 import { t } from '../texts';
 import { ExtraShelf } from './ExtraShelf';
-import { addText, CUT, LIGHT, onLayer, TEXT, YELLOW, type Own } from './look';
+import { HEAT, addText, CUT, LIGHT, onLayer, TEXT, YELLOW, type Own } from './look';
 import { NextPizzas } from './NextPizzas';
 import { Notice } from './Notice';
 import { sendPizza } from './pizzaMoves';
@@ -298,7 +298,7 @@ export class FinishView {
     this.heatLabel ??= own(addText(scene, 30, 103, '', 'small', TEXT.dark).setDepth(3));
     while (this.steam.length < 7)
       this.steam.push(
-        own(addImage(scene, 'smoke', 0, 0).setTintMode(1).setTint(0xffffff).setDepth(4)),
+        own(addImage(scene, 'smoke', 0, 0).setTintMode(1).setTint(HEAT.steam).setDepth(4)),
       );
     const warm = current ? warmth(current.cooling) : 0;
     this.steam.forEach((puff, index) => {
@@ -314,8 +314,8 @@ export class FinishView {
     this.heat.clear();
     this.heatLabel.setVisible(!!current).setText(warm > 0 ? 'Warm' : 'Kalt');
     if (!current) return;
-    const color = warm > 0.5 ? 0xff7a1f : warm > 0.25 ? 0xf2b43c : 0x4aa3e0;
-    this.heat.fillStyle(0x17181c).fillRoundedRect(23, 118, 14, 76, 7);
+    const color = warm > 0.5 ? HEAT.hot : warm > 0.25 ? HEAT.warm : HEAT.cool;
+    this.heat.fillStyle(HEAT.frame).fillRoundedRect(23, 118, 14, 76, 7);
     if (warm > 0) {
       const height = Math.max(10, 72 * warm);
       this.heat.fillStyle(color).fillRoundedRect(25, 192 - height, 10, height, 5);
