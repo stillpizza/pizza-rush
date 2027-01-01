@@ -330,8 +330,8 @@ test('Musik läuft als Schleife, auch wenn sie erst nach dem Spielstart geladen 
 });
 
 for (const [name, stuck] of [
-  ['nach der Rückkehr läuft die Musik an derselben Stelle weiter', false],
-  ['auch wenn Safari die Tonausgabe im Hintergrund für immer anhält', true],
+  ['ohne Berührung läuft die Musik an derselben Stelle weiter', false],
+  ['nach einer Berührung auch, wenn Safari die Tonausgabe im Hintergrund für immer anhält', true],
 ] as const) {
   test(`Rückkehr: ${name}`, async ({ page, hasTouch }) => {
     await recordTracks(page);
@@ -350,10 +350,21 @@ for (const [name, stuck] of [
     // Verdeckt vergeht für die Musik keine Zeit.
     await page.waitForTimeout(2000);
     await setHidden(page, false);
+    if (!stuck) {
+      await expectState(page, 'audio', 'running');
+      const before = await audioClock(page);
+      await page.waitForTimeout(1000);
+      // Dieselbe Ausgabe spielt dasselbe Stück weiter. Verdeckt ist keine Zeit vergangen.
+      expect(before - clock).toBeLessThan(0.5);
+      expect(await audioClock(page)).toBeGreaterThan(before + 0.5);
+      expect(await readTracks(page)).toHaveLength(1);
+      expect(await contextStates(page)).toEqual(['running']);
+      return;
+    }
     await tap(page, ...RESUME, hasTouch);
     await expectState(page, 'audio', 'running');
+    await expect.poll(() => readTracks(page)).toHaveLength(2);
     const tracks = await readTracks(page);
-    expect(tracks).toHaveLength(2);
     const [first, second] = tracks;
     const played = clock - first!.since;
     expect(played).toBeGreaterThan(1);
