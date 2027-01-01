@@ -9,6 +9,7 @@ const waitedFor = (seconds: number): Customer => ({
   id: 0,
   look: 0,
   order: { items: [], stage: 'classic', pieces: 4, garnishes: [] },
+  guest: null,
   waitedMs: seconds * 1000,
 });
 

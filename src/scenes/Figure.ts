@@ -2,6 +2,7 @@ import type { GameObjects, Scene, Tweens } from 'phaser';
 import { moodOf, type Customer, type Mood } from '../core/customers';
 import type { Ticket } from '../core/tickets';
 import { addImage, type ImageName } from '../images';
+import { PIXELS } from '../screen';
 import { addNumber } from './look';
 
 /** Größe, in der die Figur gezeichnet ist. Sie steht vorne am Tresen. */
@@ -9,6 +10,8 @@ const DRAWN = 0.8;
 /** Weiter hinten stehen Kunden kleiner und mit den Füßen höher im Bild. */
 const BASE_Y = 332;
 const PERSPECTIVE = 30;
+/** Was ihn besonders macht, neben dem Kopf und immer auf der Seite, die niemand verdeckt. */
+const GUEST = { x: 46, y: -62, size: 0.62, smallest: 0.38 };
 /** Seine Bestellnummer vorne auf der Kleidung. Auch weiter hinten muss sie lesbar bleiben. */
 const NUMBER = { y: 34, size: 30, smallest: 17 };
 /** So schnell läuft er, in Punkten je Millisekunde, aber nie länger als ein paar Schritte. */
@@ -28,10 +31,11 @@ export class Figure {
   private spot: Spot;
   private walk: Tweens.Tween | null = null;
   private number: GameObjects.Container | null = null;
+  private readonly badge: GameObjects.Image | null;
 
   constructor(
     private readonly scene: Scene,
-    private readonly customer: Pick<Customer, 'look' | 'waitedMs'>,
+    private readonly customer: Pick<Customer, 'look' | 'waitedMs' | 'guest'>,
     spot: Spot,
   ) {
     this.mood = moodOf(customer);
@@ -41,6 +45,9 @@ export class Figure {
     this.root = scene.add
       .container(spot.x, Figure.y(spot), [body, this.face])
       .setScale(spot.size / DRAWN);
+    const { guest } = customer;
+    this.badge = guest && addImage(scene, `guest-${guest}`, GUEST.x, GUEST.y);
+    if (this.badge) this.root.add(this.badge);
     scene.tweens.add({ targets: this.root, alpha: { from: 0, to: 1 }, duration: 250 });
   }
 
@@ -50,9 +57,12 @@ export class Figure {
     const { scene } = this;
     this.number = scene.add.container(0, NUMBER.y, addNumber(scene, ticket, 0, 0, NUMBER.size));
     this.root.add(this.number);
+    // Rechts am Tresen stehen die anderen links hinter ihm.
+    this.badge?.setX(-GUEST.x);
   }
 
   update(): void {
+    this.badge?.setScale(Math.max(GUEST.size, GUEST.smallest / this.root.scale) / PIXELS);
     this.number?.setScale(Math.max(1, NUMBER.smallest / NUMBER.size / this.root.scale));
     const mood = moodOf(this.customer);
     if (mood === this.mood) return;

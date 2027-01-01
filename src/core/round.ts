@@ -160,11 +160,16 @@ export class Round {
     return { perfect, flawed: sold - perfect, missed: queue.missed, burnt, income, tips, spent };
   }
 
-  /** Zettel, für die noch eine Pizza gemacht werden muss, in der Reihenfolge, in der sie dran sind. */
+  /**
+   * Zettel, für die noch eine Pizza gemacht werden muss, in der Reihenfolge, in der sie dran sind: erst
+   * die angefangene, dann wer es eilig hat.
+   */
   get open(): readonly Ticket[] {
     const { assigned } = this;
     const open = this.rail.tickets.filter((ticket) => this.stationOf(ticket) === 'prep');
-    return assigned ? [assigned, ...open.filter((ticket) => ticket !== assigned)] : open;
+    const rank = (ticket: Ticket) =>
+      ticket === assigned ? 0 : ticket.customer.guest === 'hurried' ? 1 : 2;
+    return open.sort((a, b) => rank(a) - rank(b));
   }
 
   /** Zu diesem Zettel gehört die Pizza auf der Arbeitsfläche oder die nächste, die dort entsteht. */
@@ -412,7 +417,7 @@ export class Round {
 
   /** Was der Kunde für diese Pizza jetzt zahlen würde. Zu langes Warten ist ein Fehler. */
   billOf({ ticket: { customer }, review }: ReadyPizza): Bill {
-    return billFor(customer.order, review, waitedTooLong(customer));
+    return billFor(customer.order, review, waitedTooLong(customer), customer.guest);
   }
 
   /** Kassiert die Pizza, die am längsten bereitsteht. */

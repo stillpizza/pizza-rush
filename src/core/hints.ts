@@ -18,6 +18,8 @@ export const HINTS = [
   'early',
   'late',
   'burnt',
+  'hurried',
+  'critic',
 ] as const;
 export type Hint = (typeof HINTS)[number];
 
@@ -29,7 +31,7 @@ type Seen = ReadonlySet<Lesson>;
 
 /** Was dem Spieler gerade zum ersten Mal begegnet, ohne dass er etwas antippt. */
 export function hintInSight(
-  { cutting, flying, station, oven }: Round,
+  { cutting, flying, station, oven, queue }: Round,
   { stages }: Plan,
   seen: Seen,
 ): Hint | null {
@@ -41,6 +43,10 @@ export function hintInSight(
       (item) => item.kind === 'mold' && positionOf(item).y <= FIELD.bottom,
     );
     return inSight ? 'mold' : null;
+  }
+  if (station === 'counter') {
+    const guest = queue.waiting[0]?.guest;
+    return guest && !seen.has(guest) ? guest : null;
   }
   if (station !== 'oven') return null;
   if (!seen.has('burnt') && burntIn(oven)) return 'burnt';

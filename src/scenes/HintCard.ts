@@ -118,6 +118,9 @@ function contentOf(hint: Hint, { order, toppings = [], pizza }: Subject): Conten
         dial: timingLabel(pizza!),
         text: t(`hint.${hint}.text`),
       };
+    case 'hurried':
+    case 'critic':
+      return { images: [{ name: `guest-${hint}`, scale: 1 }], text: t(`hint.${hint}.text`) };
     case 'burnt':
       return { images: [], special: 'burnt', text: t('hint.burnt.text') };
   }

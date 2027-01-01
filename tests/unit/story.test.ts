@@ -8,14 +8,14 @@ const openDays = (progress: Progress) =>
 
 test('von Montag bis Sonntag wachsen Kundenzahl und Ziele', () => {
   expect(DAYS.map(({ customers }) => customers)).toEqual([4, 5, 6, 7, 8, 8, 10]);
-  expect(DAYS.map(({ customers }) => goalsFor(customers))).toEqual([
+  expect(DAYS.map(goalsFor)).toEqual([
     [8, 14, 20],
     [10, 18, 25],
     [12, 21, 30],
     [14, 25, 35],
-    [16, 28, 40],
-    [16, 28, 40],
-    [20, 35, 50],
+    [16, 31, 46],
+    [16, 31, 46],
+    [20, 40, 60],
   ]);
 });
 

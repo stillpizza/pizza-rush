@@ -7,8 +7,9 @@ import { DAYS, type Day } from '../../src/core/story';
 import { addToppings, bakeNext, rollOut, run, seeded } from './helpers';
 
 const [MONDAY, , , , FRIDAY] = DAYS;
-const CUSTOMERS = FRIDAY.customers;
-const newDay = (onCue?: (cue: Cue) => void, day: Day = FRIDAY) => new Round(seeded(), onCue, day);
+/** Wie der Freitag, aber niemand hat es eilig. */
+const PLAIN: Day = { ...FRIDAY, hurriedOneIn: 0, extraGoal: 0 };
+const newDay = (onCue?: (cue: Cue) => void, day: Day = PLAIN) => new Round(seeded(), onCue, day);
 
 /** Bezahlt und belegt die Pizza für die nächste Bestellung und backt sie bis zu dieser Stufe. */
 function bake(round: Round, stageOff = 0) {
@@ -51,7 +52,7 @@ describe('Sterne nach Gewinn', () => {
     [40, 3],
     [48, 3],
   ])('%i $ Gewinn: %i Sterne', (profit, stars) => {
-    expect(starsFor(profit, CUSTOMERS)).toBe(stars);
+    expect(starsFor(profit, PLAIN)).toBe(stars);
   });
 });
 
@@ -78,15 +79,17 @@ describe('Arbeitstag', () => {
     for (let i = 0; i < 8; i++) serve(round, i < 2 ? 1 : 0);
     expect(round.summary).toMatchObject({ perfect: 6, flawed: 2, tips: 20 });
     expect(profitOf(round.summary)).toBe(40);
-    expect(starsFor(40, CUSTOMERS)).toBe(3);
+    expect(starsFor(40, PLAIN)).toBe(3);
   });
 
   test.each(DAYS)('$id lässt sich ohne Fehler spielen und bringt drei Sterne', (day) => {
     const round = newDay(undefined, day);
     while (!round.over) serve(round);
     expect(round.summary).toMatchObject({ perfect: day.customers, flawed: 0, missed: 0 });
-    expect(profitOf(round.summary)).toBe(6 * day.customers);
-    expect(starsFor(6 * day.customers, day.customers)).toBe(3);
+    // Eilige geben 3 $ mehr Trinkgeld, die Kritik 17 $.
+    const extra = { '1.5': 6, '1.6': 6, '1.7': 6 + 17 }[day.id as string] ?? 0;
+    expect(profitOf(round.summary)).toBe(6 * day.customers + extra);
+    expect(starsFor(6 * day.customers + extra, day)).toBe(3);
   });
 
   test('nach dem letzten Kunden am Montag kommt niemand mehr', () => {
@@ -165,7 +168,7 @@ describe('Kunden verpassen', () => {
     while (!round.over) serve(round);
     expect(round.summary).toMatchObject({ perfect: 8 - missed, missed });
     expect(profitOf(round.summary)).toBe(profit);
-    expect(starsFor(profit, CUSTOMERS)).toBe(stars);
+    expect(starsFor(profit, PLAIN)).toBe(stars);
   });
 
   test('im endlosen Spiel ist nach dem zehnten verpassten Kunden Schluss', () => {

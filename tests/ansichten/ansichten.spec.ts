@@ -62,6 +62,20 @@ async function missOne(page: Page): Promise<void> {
   }
 }
 
+/** Freitag, bis vor dem ersten eiligen Kunden noch einer steht. */
+async function meetHurried(page: Page): Promise<void> {
+  const html = page.locator('html');
+  await start(page, { day: '1.5' });
+  for (let i = 0; i < 200; i++) {
+    const guests = ((await html.getAttribute('data-guests')) ?? '').split(' ');
+    const waiting = Number(await html.getAttribute('data-waiting'));
+    if (waiting > 1 && guests[1] === 'hurried') return;
+    if (waiting > 1) await accept(page);
+    await skip(page, 1);
+    await nextFrame(page);
+  }
+}
+
 const games = [
   finishedGame(33, 8, Date.UTC(2026, 11, 30, 12)),
   finishedGame(25, 6, Date.UTC(2026, 11, 29, 12)),
@@ -141,6 +155,25 @@ const VIEWS: Record<string, (page: Page) => Promise<void>> = {
     for (let slot = 0; slot < 3; slot++)
       await takeOut(page, slot, '(light|classic|crisp|dark|burnt)');
     await goTo(page, 'finish');
+  },
+  freitag: async (page) => {
+    await saveStory(page, STARS, '1.5');
+    await openGame(page);
+    await openMap(page);
+    await openDay(page, '1.5');
+  },
+  eilig: meetHurried,
+  'eilig-zettel': async (page) => {
+    await meetHurried(page);
+    await accept(page);
+    await accept(page);
+    await goTo(page, 'prep');
+  },
+  sonntag: async (page) => {
+    await saveStory(page, { ...STARS, '1.6': 1 }, '1.7');
+    await openGame(page);
+    await openMap(page);
+    await openDay(page, '1.7');
   },
   zettel: async (page) => {
     await start(page, { order, extras });

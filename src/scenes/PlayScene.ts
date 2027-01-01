@@ -238,7 +238,7 @@ export class PlayScene extends Scene {
     const { summary } = round;
     const on = { again: (tap: SwitchTap) => this.playAgain(tap), leave: () => this.quit() };
     if (day) {
-      const stars = starsFor(profitOf(summary), day.customers);
+      const stars = starsFor(profitOf(summary), day);
       recordDay(day, stars);
       this.receipt = showDayReceipt(this, day, { ...summary, playedMs: round.playedMs }, stars, on);
     } else {

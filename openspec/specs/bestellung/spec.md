@@ -43,7 +43,7 @@ Beim Zubereiten SHALL der Zettel, dessen Pizza gerade dran ist, breiter sein und
 - **THEN** sind alle drei Zettel gleich breit und ohne Zutaten
 
 ### Requirement: Bestellung gehört zur Pizza
-Die Pizza auf der Arbeitsfläche SHALL zur ältesten Bestellung gehören, die gerade keine Pizza im Ofen, an der Station Anrichten oder zum Abholen bereit hat. Sobald Sauce darauf ist, SHALL sie bei dieser Bestellung bleiben. Kommt sie in den Ofen, ist die nächste an der Reihe.
+Die Pizza auf der Arbeitsfläche SHALL zur ältesten Bestellung gehören, die gerade keine Pizza im Ofen, an der Station Anrichten oder zum Abholen bereit hat. Bestellungen eiliger Kunden SHALL dabei vor allen anderen kommen. Sobald Sauce darauf ist, SHALL sie bei dieser Bestellung bleiben. Kommt sie in den Ofen, ist die nächste an der Reihe.
 
 #### Scenario: Ab in den Ofen
 - **WHEN** die Zettel 1 und 2 hängen und der Spieler die belegte Pizza in den Ofen bringt
@@ -65,8 +65,16 @@ Die Pizza auf der Arbeitsfläche SHALL zur ältesten Bestellung gehören, die ge
 - **WHEN** der Spieler die Pizza zu Bestellung 2 belegt und die verbrannte Pizza zu Bestellung 1 aus dem Ofen wegwirft
 - **THEN** gehört die Pizza auf der Arbeitsfläche weiter zu Bestellung 2, und danach ist Bestellung 1 an der Reihe
 
+#### Scenario: Jemand hat es eilig
+- **WHEN** die Zettel 1 und 2 hängen, 2 von einem eiligen Kunden ist und noch kein Boden mit Sauce bereitliegt
+- **THEN** gehört die nächste Pizza zu Bestellung 2, und die Zettel bleiben in ihrer Reihenfolge hängen
+
+#### Scenario: Schon angefangen
+- **WHEN** die Pizza zu Bestellung 1 belegt wird und der Spieler die Bestellung eines eiligen Kunden annimmt
+- **THEN** gehört die Pizza weiter zu Bestellung 1, und danach ist der eilige Kunde an der Reihe
+
 ### Requirement: Bestellzettel hängen oben
-Jede angenommene Bestellung SHALL auf jeder Station als Zettel oben im Bild hängen, bis sie abkassiert ist, die älteste links. Ein Zettel SHALL Nummer, Gesicht und Zeitbalken des Kunden zeigen. Nummern SHALL je Spiel bei 1 beginnen und fortlaufen. Zettel, die gleichzeitig hängen, SHALL verschiedene Farben haben.
+Jede angenommene Bestellung SHALL auf jeder Station als Zettel oben im Bild hängen, bis sie abkassiert ist, die älteste links. Ein Zettel SHALL Nummer, Gesicht und Zeitbalken des Kunden zeigen, bei einem besonderen Gast dazu sein Abzeichen. Nummern SHALL je Spiel bei 1 beginnen und fortlaufen. Zettel, die gleichzeitig hängen, SHALL verschiedene Farben haben.
 
 #### Scenario: Nummern laufen weiter
 - **WHEN** die Zettel 1, 2 und 3 hängen, der Spieler Bestellung 1 abkassiert und eine neue annimmt
@@ -79,6 +87,10 @@ Jede angenommene Bestellung SHALL auf jeder Station als Zettel oben im Bild hän
 #### Scenario: Stimmung
 - **WHEN** ein Kunde ungeduldig wird
 - **THEN** wechselt das Gesicht auf seinem Zettel, und der Zeitbalken ist halb leer
+
+#### Scenario: Eiliger Kunde
+- **WHEN** der Spieler die Bestellung eines eiligen Kunden annimmt
+- **THEN** zeigen sein Zettel und die Einzelheiten dazu die Stoppuhr
 
 ### Requirement: Details auf dem Zettel
 Tippt der Spieler einen Zettel an, SHALL das Spiel Zutaten, Mengen, gewünschte Backstufe, Stücke, Extras, Zufriedenheit und die Station dieser Bestellung zeigen. Das Spiel läuft dabei weiter. Die nächste Berührung SHALL die Details schließen.

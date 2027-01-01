@@ -87,7 +87,7 @@ export function addToppings(round: Round, kinds: readonly Ingredient[]): void {
 
 /** Hängt einen Zettel mit dieser Bestellung auf. Der Kunde ist gerade erst gekommen. */
 export function hang(round: Round, order = TWO_TOMATOES_ONE_CHEESE) {
-  return round.rail.hang({ id: -1, look: 0, order, waitedMs: 0 });
+  return round.rail.hang({ id: -1, look: 0, order, guest: null, waitedMs: 0 });
 }
 
 /** Bringt eine Pizza mit diesen Zutaten in den Ofen, ohne dass Zeit vergeht oder etwas kostet. */
