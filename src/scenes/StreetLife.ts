@@ -12,7 +12,7 @@ interface Place {
   readonly top: number;
   readonly lanes: Record<LaneName, Spot>;
   /** Der Gully, aus dem es dampft. */
-  readonly steam?: { readonly x: number; readonly y: number };
+  readonly steam: { readonly x: number; readonly y: number };
 }
 
 /** Hinter dem Tresen. */
@@ -23,8 +23,8 @@ export const STREET: Place = {
     clouds: { y: 136, scale: 0.6 },
     walkers: { y: 257, scale: 0.64 },
     walkersBack: { y: 254, scale: 0.6 },
-    far: { y: 284, scale: 0.62 },
-    near: { y: 308, scale: 0.8 },
+    far: { y: 275, scale: 0.62 },
+    near: { y: 300, scale: 0.8 },
   },
   steam: { x: 212, y: 291 },
 };
@@ -39,6 +39,8 @@ export const START: Place = {
     far: { y: 281, scale: 0.68 },
     near: { y: 311, scale: 0.88 },
   },
+  // Rechts neben dem Food Truck, sonst wäre er verdeckt.
+  steam: { x: 346, y: 307 },
 };
 
 /** Wo im Bild der Boden ist, als Anteil der Höhe. */
@@ -75,10 +77,8 @@ export class StreetLife {
     this.addLane('walkersBack');
     this.addLane('walkers');
     this.addLane('far');
-    if (steam) {
-      for (let i = 0; i < STEAM.puffs; i++)
-        this.puffs.push(own(addImage(scene, 'steam', steam.x, 0)));
-    }
+    for (let i = 0; i < STEAM.puffs; i++)
+      this.puffs.push(own(addImage(scene, 'steam', steam.x, 0)));
     this.addLane('near');
     layer(`${name}-front`);
     this.update(0);
@@ -127,7 +127,6 @@ export class StreetLife {
 
   private steam(): void {
     const { steam } = this.place;
-    if (!steam) return;
     this.puffs.forEach((puff, index) => {
       const age = (this.seconds / STEAM.seconds + index / STEAM.puffs) % 1;
       puff
