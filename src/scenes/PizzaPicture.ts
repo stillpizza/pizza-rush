@@ -144,6 +144,46 @@ export class PizzaPicture {
     this.add(parts, included);
   }
 
+  /** Nur in Variante B: Die Stücke fallen einzeln, immer das, dessen Platz dem Finger am nächsten ist. */
+  trickle(
+    pieces: readonly Loose[],
+    included: Waiting['included'],
+    onLand: () => void,
+  ): (from: Point) => boolean {
+    const { scene, loose, root } = this;
+    const rest = pieces.map((piece) => ({
+      piece,
+      part: addImage(scene, piece.image, 0, 0, piece.size)
+        .setRotation(piece.turn)
+        .setVisible(false),
+    }));
+    this.add(
+      rest.map(({ part }) => part),
+      included,
+    );
+    return (from) => {
+      const x = (from.x - root.x) / (loose.scaleX * root.scaleX);
+      const y = (from.y - root.y) / (loose.scaleY * root.scaleY);
+      const far = ({ piece }: (typeof rest)[number]) => Math.hypot(piece.x - x, piece.y - y);
+      rest.sort((a, b) => far(a) - far(b));
+      const next = rest.shift();
+      if (!next) return false;
+      const { piece, part } = next;
+      const last = rest.length === 0;
+      part.setVisible(true).setPosition(x, y);
+      scene.tweens.add({
+        targets: part,
+        x: piece.x,
+        y: piece.y,
+        scale: { from: (piece.size * 0.8) / PIXELS, to: piece.size / PIXELS },
+        duration: FALL_MS,
+        ease: 'Quad.easeOut',
+        onComplete: () => last && onLand(),
+      });
+      return !last;
+    };
+  }
+
   private settle(recipe: Recipe): void {
     this.waiting = this.waiting.filter(({ parts, included }) => {
       if (!included(recipe)) return true;

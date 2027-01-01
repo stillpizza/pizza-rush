@@ -5,6 +5,7 @@ import { isOil, isSprig, type Garnish } from '../core/ingredients';
 import type { Round } from '../core/round';
 import { Hold, type Scattered, type Stroke } from '../core/strew';
 import { addImage } from '../images';
+import { VARIANT } from '../variante';
 import { speaker, type Sound } from '../sound';
 import { t } from '../texts';
 import type { ExtraShelf } from './ExtraShelf';
@@ -122,7 +123,8 @@ export class Strewer {
     hand.view ??= this.take(hand.kind, at);
     this.put(hand.view, hand.kind, at);
     // Ein ruhender Finger zittert. Das ist kein Zug.
-    if (!hand.hold.still) this.pull(pointer, hand, this.under(at), this.under(from));
+    if (!hand.hold.still && VARIANT !== 'a')
+      this.pull(pointer, hand, this.under(at), this.under(from));
   }
 
   /** Ohne Punkt ist das Loslassen verloren gegangen. Was schon drauf ist, bleibt. */
@@ -134,7 +136,13 @@ export class Strewer {
     this.hands.delete(pointer);
     const { kind, press, flow, view } = hand;
     if (flow) this.land(flow.fresh);
-    if (view) this.putBack(kind, view);
+    const tip = point && this.under(point);
+    if (VARIANT === 'a' && view && tip && Math.hypot(tip.x, tip.y) <= NEAR) {
+      // Die Hand macht von hier aus allein weiter.
+      view.destroy();
+      this.away.delete(kind);
+      this.scatter(kind, point);
+    } else if (view) this.putBack(kind, view);
     else if (point && this.doubleTap.tap(kind, press.time)) this.scatter(kind);
   }
 
@@ -207,7 +215,7 @@ export class Strewer {
     if (hand.way > 0) hand.speed = hand.way / ms;
     hand.way = 0;
     const beside = hand.hold.wait(ms);
-    if (!view || !hand.over) return;
+    if (!view || !hand.over || VARIANT === 'a') return;
     this.put(view, kind, at, this.clock);
     if (!beside) return;
     hand.speed = 0;
@@ -215,8 +223,8 @@ export class Strewer {
   }
 
   /** Doppeltipp: Die Hand fährt selbst in Schlangenlinien über die Pizza. */
-  private scatter(kind: Garnish): void {
-    const home = this.shelf.homeOf(kind);
+  private scatter(kind: Garnish, from: Point | null = null): void {
+    const home = from ?? this.shelf.homeOf(kind);
     const scattered = home && this.round.scatter(kind);
     if (!home || !scattered) return;
     const { stroke, path } = scattered;
