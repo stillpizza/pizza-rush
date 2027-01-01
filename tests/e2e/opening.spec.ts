@@ -27,8 +27,8 @@ test('die erste Berührung öffnet mit Musik, danach startet ein Knopf das Spiel
   await page.waitForTimeout(1500);
 
   // Auch ein Doppeltipp dort, wo gleich „Endloses Spiel“ erscheint, öffnet nur.
-  await tap(290, 555);
-  await tap(290, 555);
+  await tap(262, 611);
+  await tap(262, 611);
   await expectState(page, 'scene', 'start');
   await expectState(page, 'modes', 'new endless');
   await expectState(page, 'audio', 'running');
@@ -41,7 +41,7 @@ test('die erste Berührung öffnet mit Musik, danach startet ein Knopf das Spiel
   await tap(190, 300);
   await page.waitForTimeout(300);
   await expectState(page, 'scene', 'start');
-  await tap(290, 555);
+  await tap(262, 611);
   await expectState(page, 'scene', 'play');
   // Ohne Unterbrechung: kein neuer Durchlauf, und der erste ist nicht ausgeblendet.
   await page.waitForTimeout(800);

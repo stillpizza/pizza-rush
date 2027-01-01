@@ -11,10 +11,16 @@ import { openGame } from './open';
 
 export type Point = readonly [number, number];
 
-/** Die Knöpfe auf dem Startbildschirm. „Story fortsetzen“ gibt es erst mit einem Stern. */
-export const MODE = { continue: [196, 497], new: [104, 555], endless: [290, 555] } as const;
-/** Der Knopf auf dem Startbildschirm und was dahinter liegt. */
-export const SETTINGS = [196, 613] as const;
+/** Die Knöpfe auf dem Startbildschirm. Mit einem Stern rückt „Neues Spiel“ nach unten. */
+export const MODE = {
+  continue: [196, 553],
+  new: [196, 553],
+  newAgain: [119, 611],
+  // Zwischen zwei Stationen, sonst zählte der nächste Tipp dort als Doppeltipp.
+  endless: [196, 611],
+} as const;
+/** Das Zahnrad auf dem Startbildschirm und was dahinter liegt. */
+export const SETTINGS = [360, 31] as const;
 export const SETTING = {
   sound: [118, 184],
   music: [118, 246],

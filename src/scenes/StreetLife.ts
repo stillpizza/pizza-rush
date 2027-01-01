@@ -14,10 +14,15 @@ const SPOTS: Record<Exclude<LaneName, 'clouds'>, Readonly<Record<'y' | 'scale', 
 /** Der Gully, aus dem es dampft. Rechts, sonst verdeckt ihn auf dem Startbildschirm der Food Truck. */
 const GULLY = { x: 346, y: 307 };
 
+/** Oberkante der Ladenschilder im Bild der Straße. */
+const SIGNS_TOP = 192;
+
 /** Dieselbe Straße, nur anders eingerahmt. */
 interface Place {
   /** Alles, was vor dem Verkehr steht, und seine Oberkante. */
   readonly front: { readonly name: 'street-front' | 'start-front'; readonly top: number };
+  /** Lesbare Ladenschilder. Hinter dem Schild „Pizza Rush“ sähen sie aus, als gehörten sie dazu. */
+  readonly signs: boolean;
   /** So weit ist die Straße nach unten gerückt. */
   readonly shift: number;
   /** So weit stehen die Hochhäuser tiefer, damit ihre Spitzen zu sehen sind. */
@@ -30,6 +35,7 @@ interface Place {
 /** Hinter dem Tresen. */
 export const STREET: Place = {
   front: { name: 'street-front', top: 82 },
+  signs: true,
   shift: 8,
   skyline: 90,
   clouds: { y: 136, scale: 0.6 },
@@ -38,9 +44,10 @@ export const STREET: Place = {
 /** Auf dem Startbildschirm, hinter Schild und Food Truck. */
 export const START: Place = {
   front: { name: 'start-front', top: 0 },
-  shift: 0,
+  signs: false,
+  shift: -22,
   skyline: 0,
-  clouds: { y: 40, scale: 0.7 },
+  clouds: { y: 30, scale: 0.7 },
   view: { top: 0, bottom: HEIGHT },
 };
 
@@ -69,7 +76,7 @@ export class StreetLife {
     private readonly place: Place,
     private readonly own: Own,
   ) {
-    const { front, shift, skyline, view } = place;
+    const { front, signs, shift, skyline, view } = place;
     // Von hinten nach vorn: Wolken ziehen hinter den Häusern, Autos fahren hinter den Kunden.
     const layer = (part: ImageName, top: number) =>
       own(addImage(scene, part, WIDTH / 2, top)).setOrigin(0.5, 0);
@@ -79,6 +86,7 @@ export class StreetLife {
     this.addLane('clouds');
     layer('skyline', shift + skyline);
     layer('street', shift).setCrop(...crop, height);
+    if (signs) layer('street-signs', shift + SIGNS_TOP);
     this.addLane('walkersBack');
     this.addLane('walkers');
     this.addLane('far');

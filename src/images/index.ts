@@ -45,6 +45,7 @@ export type ImageName =
   | 'finish'
   | 'fire'
   | 'gauge-late'
+  | 'gear'
   | `glow${'' | '-late'}`
   | 'hand'
   | 'header'
@@ -66,7 +67,7 @@ export type ImageName =
   | 'stand'
   | `star${'' | '-off'}`
   | 'steam'
-  | `street${'' | '-sky' | '-front'}`
+  | `street${'' | '-sky' | '-front' | '-signs'}`
   | 'start-front'
   | 'skyline'
   | 'tablet'

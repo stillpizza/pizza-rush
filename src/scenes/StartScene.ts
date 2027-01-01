@@ -1,7 +1,7 @@
 import { Scene, Scenes, type GameObjects } from 'phaser';
 import { audioOutput } from '../audioOutput';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
-import { loadImages } from '../images';
+import { addImage, loadImages } from '../images';
 import { music } from '../music';
 import { toField, useSharpCamera, WIDTH } from '../screen';
 import { catchUp, progress, startNewGame } from '../story';
@@ -28,24 +28,26 @@ interface ModeButton {
   readonly y: number;
   readonly width: number;
 }
-const HALF = { y: 555, width: 176 };
+const MAIN = { x: WIDTH / 2, y: 553, width: 276 };
+const BELOW = 611;
+/** Nur was die meisten wollen, ist grün. */
 const FIRST_TIME: readonly ModeButton[] = [
-  { mode: 'new', look: 'green', x: 104, ...HALF },
-  { mode: 'endless', look: 'green', x: 290, ...HALF },
+  { mode: 'new', look: 'green', ...MAIN },
+  { mode: 'endless', look: 'light', ...MAIN, y: BELOW },
 ];
-/** Mit Fortschritt sticht hervor, was die meisten wollen. */
 const WITH_PROGRESS: readonly ModeButton[] = [
-  { mode: 'continue', look: 'green', x: WIDTH / 2, y: 497, width: 362 },
-  { mode: 'new', look: 'light', x: 104, ...HALF },
-  { mode: 'endless', look: 'light', x: 290, ...HALF },
+  { mode: 'continue', look: 'green', ...MAIN },
+  { mode: 'new', look: 'light', x: 119.5, y: BELOW, width: 122 },
+  { mode: 'endless', look: 'light', x: 262.5, y: BELOW, width: 144 },
 ];
 /** Die Rückfrage vor einem neuen Spiel. */
 const QUESTION = { title: 220, text: 284, yes: 358, no: 428 };
 /** Mitte des Schilds. */
 const NAME_Y = 121;
 /** Wie man öffnet, steht dort, wo danach die Knöpfe sind. */
-const HINT_Y = 555;
-const SETTINGS = { y: 613, width: 362 };
+const HINT_Y = 567;
+/** Das Zahnrad. Selten gebraucht, deshalb klein und oben. */
+const SETTINGS = { x: 360, y: 31, radius: 23 };
 
 /** Browser geben den Ton erst nach einer Berührung frei. Damit Musik zu hören ist, öffnet die erste nur. */
 export class StartScene extends Scene {
@@ -55,7 +57,6 @@ export class StartScene extends Scene {
   private modes: { mode: Mode; button: Button }[] = [];
   private question: Panel<() => void> | null = null;
   private settings: SettingsPanel | null = null;
-  private settingsButton!: Button;
   /** Vorher zählt kein Tipp, damit ein Doppeltipp nicht trifft, was danach unter dem Finger liegt. */
   private readyAt = 0;
 
@@ -100,7 +101,8 @@ export class StartScene extends Scene {
         const point = toField(this.scale, event);
         if (this.question) return this.question.tapAt(point)?.();
         if (this.settings) return this.settings.press(event.pointerId, point);
-        if (this.settingsButton.contains(point.x, point.y)) return this.openSettings();
+        if (Math.hypot(point.x - SETTINGS.x, point.y - SETTINGS.y) <= SETTINGS.radius)
+          return this.openSettings();
         const hit = this.modes.find(({ button }) => button.contains(point.x, point.y));
         if (hit) this.choose(hit.mode, { point, time: event.timeStamp });
       },
@@ -229,8 +231,8 @@ export class StartScene extends Scene {
     this.tweens.killTweensOf(this.hint);
     this.hint.setVisible(false);
     this.showModes();
-    this.settingsButton = new Button(this, WIDTH / 2, SETTINGS.y, SETTINGS.width);
-    this.settingsButton.show('light', t('settings.title'));
+    // Das Bild reicht für den Schatten zwei Punkte weiter nach unten.
+    addImage(this, 'gear', SETTINGS.x, SETTINGS.y + 1);
     document.documentElement.dataset.scene = 'start';
   }
 }

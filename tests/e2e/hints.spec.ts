@@ -543,7 +543,7 @@ test('ein neues Spiel fragt nach und bringt Hinweise und Karte wie beim ersten M
   await page.waitForTimeout(300);
   await page.screenshot({ path: info.outputPath('fortsetzen.png') });
   // Doppelt, daneben und die Leertaste: Es bleibt bei der Rückfrage.
-  await tap(page, MODE.new, 2);
+  await tap(page, MODE.newAgain, 2);
   await expectState(page, 'modes', 'question');
   await tap(page, MODE.endless);
   await tap(page, [104, 613]);
@@ -552,12 +552,12 @@ test('ein neues Spiel fragt nach und bringt Hinweise und Karte wie beim ersten M
   await page.screenshot({ path: info.outputPath('rueckfrage.png') });
   await tap(page, [196, 428]);
   await expectState(page, 'modes', 'continue new endless');
-  await tap(page, MODE.new);
+  await tap(page, MODE.newAgain);
   await page.keyboard.press('Escape');
   await expectState(page, 'modes', 'continue new endless');
   expect(await savedHints(page)).toEqual([...HINTS]);
 
-  await tap(page, MODE.new);
+  await tap(page, MODE.newAgain);
   await tap(page, [196, 358]);
   await expectState(page, 'scene', 'map');
   await expectState(page, 'total', '0/21');

@@ -7,10 +7,10 @@ Beschreibt, wie der Spieler die Pizza aus dem Vorrat belegt, wie viel darauf pas
 ## Requirements
 
 ### Requirement: Spiel starten
-Ohne Fortschritt SHALL der Startbildschirm die Knöpfe „Neues Spiel starten“ und „Endloses Spiel“ zeigen. Hat mindestens ein Tag einen Stern, SHALL darüber „Story fortsetzen“ stehen. „Story fortsetzen“ SHALL die Karte öffnen, „Neues Spiel starten“ die Karte eines neuen Spiels, „Endloses Spiel“ ein Spiel ohne festes Ende beginnen. Die Leertaste SHALL die Story fortsetzen oder, ohne Fortschritt, ein neues Spiel starten. Unten SHALL die Versionsnummer stehen.
+Ohne Fortschritt SHALL der Startbildschirm die Knöpfe „Neues Spiel“ und „Endloses Spiel“ zeigen. Hat mindestens ein Tag einen Stern, SHALL darüber „Story fortsetzen“ stehen. „Story fortsetzen“ SHALL die Karte öffnen, „Neues Spiel“ die Karte eines neuen Spiels, „Endloses Spiel“ ein Spiel ohne festes Ende beginnen. Die Leertaste SHALL die Story fortsetzen oder, ohne Fortschritt, ein neues Spiel starten. Unten SHALL die Versionsnummer stehen.
 
 #### Scenario: Start per Tippen oder Taste
-- **WHEN** noch kein Tag einen Stern hat und der Spieler „Neues Spiel starten“ antippt oder die Leertaste drückt
+- **WHEN** noch kein Tag einen Stern hat und der Spieler „Neues Spiel“ antippt oder die Leertaste drückt
 - **THEN** ist ohne Rückfrage die Karte von Woche 1 mit „0/21“ zu sehen
 
 #### Scenario: Story fortsetzen
@@ -18,7 +18,7 @@ Ohne Fortschritt SHALL der Startbildschirm die Knöpfe „Neues Spiel starten“
 - **THEN** ist die Karte mit „3/21“ zu sehen, und 1.2 pulsiert
 
 #### Scenario: Doppelt getippt
-- **WHEN** der Spieler „Neues Spiel starten“ ohne Fortschritt oder „Story fortsetzen“ schnell zweimal antippt
+- **WHEN** der Spieler „Neues Spiel“ ohne Fortschritt oder „Story fortsetzen“ schnell zweimal antippt
 - **THEN** ist die Karte zu sehen, und keine Tageskarte ist offen
 
 #### Scenario: Daneben getippt
@@ -42,7 +42,7 @@ Darf der Browser noch keinen Ton abspielen und ist die Musik an, SHALL das Spiel
 
 #### Scenario: Musik ausgeschaltet
 - **WHEN** der Spieler die Musik früher ausgeschaltet hat und die Seite öffnet
-- **THEN** erscheint gleich der Startbildschirm, und schon der erste Tipp auf „Neues Spiel starten“ oder „Story fortsetzen“ öffnet die Karte
+- **THEN** erscheint gleich der Startbildschirm, und schon der erste Tipp auf „Neues Spiel“ oder „Story fortsetzen“ öffnet die Karte
 
 #### Scenario: Ton schon erlaubt
 - **WHEN** der Browser beim Öffnen sofort Ton erlaubt
@@ -95,10 +95,10 @@ Eine leere Schale SHALL statt der Zahl ein gelbes Schild „Schneiden“ tragen 
 - **THEN** ist „Mehr Zutaten“ hell
 
 ### Requirement: Neues Spiel mit Rückfrage
-Gibt es schon einen Stern, SHALL „Neues Spiel starten“ zuerst fragen: „Bist du dir sicher?“, mit dem Hinweis, dass alle Sterne und geschafften Tage verloren gehen. Erst nach „Ja, neues Spiel starten“ SHALL ein neues Spiel beginnen. „Nein, zurück“ oder die Esc-Taste SHALL zum Startbildschirm zurückführen.
+Gibt es schon einen Stern, SHALL „Neues Spiel“ zuerst fragen: „Bist du dir sicher?“, mit dem Hinweis, dass alle Sterne und geschafften Tage verloren gehen. Erst nach „Ja, neues Spiel starten“ SHALL ein neues Spiel beginnen. „Nein, zurück“ oder die Esc-Taste SHALL zum Startbildschirm zurückführen.
 
 #### Scenario: Neu anfangen
-- **WHEN** 1.1 bis 1.3 geschafft sind und der Spieler „Neues Spiel starten“ und „Ja, neues Spiel starten“ antippt
+- **WHEN** 1.1 bis 1.3 geschafft sind und der Spieler „Neues Spiel“ und „Ja, neues Spiel starten“ antippt
 - **THEN** ist die Karte wie beim ersten Mal zu sehen: „0/21“, 1.1 pulsiert, die übrigen Tage sind grau, und der Food Truck steht bei 1.1
 
 #### Scenario: Doch nicht
@@ -106,5 +106,12 @@ Gibt es schon einen Stern, SHALL „Neues Spiel starten“ zuerst fragen: „Bis
 - **THEN** ist der Startbildschirm mit „Story fortsetzen“ zu sehen, und alle Sterne sind noch da
 
 #### Scenario: Schnell getippt
-- **WHEN** der Spieler „Neues Spiel starten“ schnell zweimal antippt oder bei der Rückfrage daneben tippt oder die Leertaste drückt
+- **WHEN** der Spieler „Neues Spiel“ schnell zweimal antippt oder bei der Rückfrage daneben tippt oder die Leertaste drückt
 - **THEN** ist die Rückfrage zu sehen, und der Fortschritt ist unverändert
+
+### Requirement: Freier Blick auf den Food Truck
+Auf dem Startbildschirm SHALL nur der oberste Knopf grün sein, und kein Knopf SHALL den Food Truck oder die Kunden verdecken.
+
+#### Scenario: Mit Fortschritt
+- **WHEN** mindestens ein Tag einen Stern hat und der Startbildschirm zu sehen ist
+- **THEN** ist „Story fortsetzen“ grün, „Neues Spiel“ und „Endloses Spiel“ stehen hell darunter, und alle Räder und Kunden sind ganz zu sehen

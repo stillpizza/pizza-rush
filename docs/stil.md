@@ -1,6 +1,6 @@
 # Designkonzept
 
-Gilt für alles Neue, bis der PO es ändert. „Ton“, „Optik“ und „Bedienung“ hat er in `/varianten` oder nach dem Spielen entschieden. „Leitidee“, „Farben und ihre Bedeutung“, „Bausteine“, „Abstände“ und „Bewegung“ fassen zusammen, was daraus für jede Ansicht folgt.
+Gilt für alles Neue, bis der PO es ändert. Er hat alle Regeln bestätigt, „Ton“, „Optik“ und „Bedienung“ in `/varianten` oder nach dem Spielen, den Rest am 1. Januar 2027.
 
 ## Leitidee
 
@@ -49,10 +49,13 @@ Eine Farbe heißt überall dasselbe. Alle Farben der Bedienung stehen in `src/sc
 | Grün | Geld, gut, oder: weiter geht es | „2 $ kassieren“, „Weiter“, „Losfahren“, „passt“ |
 | Rot | in den Ofen, Fehler, oder: lässt sich nicht zurücknehmen | „In den Ofen“, „passt nicht“, „Ja, neu starten“ |
 | Rot, pulsierend | sofort handeln | Ofen-Alarm |
-| Hell | geht auch, ist aber nicht der Hauptweg | „Mehr Zutaten“, „Zurück“, „Einstellungen“ |
+| Hell | geht auch, ist aber nicht der Hauptweg | „Mehr Zutaten“, „Zurück“, „Neues Spiel“ |
 | Fast-Schwarz | Grund, Leisten, ausgeschaltet | Leiste unten, „Musik: aus“ |
 | Grau | gerade nichts zu tun, Nebensache | „Alles voll“, „Noch nichts fertig“ |
+| Türkis | nur der Food Truck, nie Bedienung | Startbildschirm, Karte, Symbol „Tresen“ |
 | Pink | nur Leuchtschrift und Hintergrund, nie Bedienung | „Pizza Rush“, Ladenschild, Irokese |
+
+Der Food Truck ist türkis, damit er sich vom schwarzen Schild, von Taxis und Gehweg abhebt. Rot und Creme standen zur Wahl. Auf dem Startbildschirm steht er im Mittelpunkt, Koch und Kunden schauen nach vorn. Eine große Pizza im Vordergrund, der Truck als Menü und Figuren von der Seite standen zur Wahl.
 
 ## Schrift
 
@@ -81,7 +84,8 @@ Neues wird aus diesen Teilen gebaut. Fehlt eines, kommt es erst hierher und dann
 - **Farbiges Feld** (`addField`): hebt in einer Tafel genau eine Sache hervor, etwa „Neu“ oder den Gewinn.
 - **Runde Nummer** (`addNumber`): gehört zu einer Bestellung und sieht überall gleich aus.
 - **Zahl auf Schwarz:** sagt, wie viele warten oder übrig sind.
-- **Leiste unten:** vier Stationen, immer an derselben Stelle. Ihre Symbole haben dieselben Farben wie die Dinge im Spiel, der Food Truck ist also schwarz mit gelb-schwarzer Markise.
+- **Leiste unten:** vier Stationen, immer an derselben Stelle. Ihre Symbole haben dieselben Farben wie die Dinge im Spiel, der Food Truck ist also türkis mit gelb-schwarzer Markise.
+- **Zahnrad:** rund, 46 breit, öffnet oben rechts auf dem Startbildschirm die Einstellungen. Der einzige Knopf ohne Wort, weil man ihn selten braucht und das Zeichen kennt.
 
 ## Abstände
 
@@ -95,7 +99,7 @@ Neues wird aus diesen Teilen gebaut. Fehlt eines, kommt es erst hierher und dann
 1. **Der Hintergrund lebt, aber leise.** Wolken ziehen, Taxis, ein Bus und Autos fahren, Passanten gehen, manchmal mit Hund, und ein Gulli dampft. Alles ohne Ton.
 2. **Ruhig:** nie mehr als zwei Fahrzeuge je Spur, dazwischen ist die Straße auch einmal leer. Nichts blinkt, nichts hält an.
 3. **Immer dahinter:** Der Verkehr fährt hinter Kunden, Tresen und Knöpfen. Niemand davon sieht aus wie ein Kunde, der bestellen will: klein, auf der anderen Straßenseite, ohne Gesicht zum Spieler. Fahrzeuge fahren in der Mitte ihrer Spur, nie auf Linie oder Bordstein. Kleidung hebt sich von dunklen Türen und Schaufenstern ab.
-4. **Nur dort, wo die Straße ist:** am Tresen und auf dem Startbildschirm. Beide zeigen dieselbe Straße aus denselben Bildern, nur anders eingerahmt. Beim Zubereiten, Schneiden, Backen und Anrichten bleibt der Grund still.
+4. **Nur dort, wo die Straße ist:** am Tresen und auf dem Startbildschirm. Beide zeigen dieselbe Straße aus denselben Bildern, nur anders eingerahmt. Auf dem Startbildschirm fehlen die Ladenschilder: Dicht unter „Pizza Rush“ sähen sie aus, als gehörten sie dazu. Beim Zubereiten, Schneiden, Backen und Anrichten bleibt der Grund still.
 5. **Bewegung in der Bedienung hat einen Grund:** Etwas ist angekommen, fertig oder dringend. Sie dauert höchstens eine halbe Sekunde. Nur ein Alarm pulsiert weiter.
 6. Was stehen bleibt, verrutscht nicht: Wechselt nur ein Teil einer Ansicht, behält alles andere seinen Platz.
 7. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht ein stehendes Straßenbild.
