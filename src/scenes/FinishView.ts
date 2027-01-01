@@ -19,8 +19,9 @@ import { CRUST_RADIUS } from '../core/spread';
 import { addImage, type ImageName } from '../images';
 import type { Recipe } from '../pizza/paint';
 import { FIELD } from '../pizza/relief';
-import { WIDTH } from '../screen';
+import { PIXELS, WIDTH } from '../screen';
 import { t } from '../texts';
+import { VARIANT } from '../variante';
 import { ExtraShelf } from './ExtraShelf';
 import { addText, CUT, LIGHT, onLayer, TEXT, YELLOW, type Own } from './look';
 import { NextPizzas } from './NextPizzas';
@@ -40,7 +41,14 @@ const FADE_MS = 140;
 const MARK = { from: 153, to: 162, width: 7 };
 const NOTICE = { x: PIZZA.x, y: 215 };
 
-export const PACK = { x: 328, y: 495, width: 124, height: 94 };
+/** In Variante A steht der Knopf kleiner in der Ecke neben der Pizza. */
+const SMALL = VARIANT === 'a' ? 0.66 : 1;
+export const PACK = {
+  x: SMALL < 1 ? 349 : 328,
+  y: SMALL < 1 ? 405 : 495,
+  width: 124 * SMALL,
+  height: 94 * SMALL,
+};
 
 /** Mitte des Rads im Bild des Pizzarollers, von der Bildmitte aus gemessen. */
 const WHEEL = 8.25;
@@ -130,10 +138,19 @@ export class FinishView {
       addText(scene, PIZZA.x, PIZZA.y, t('finish.nothing'), 'heading', TEXT.light),
     );
     this.marks = own(scene.add.graphics().setDepth(3));
-    this.packButton = own(addImage(scene, 'pack-off', PACK.x, PACK.y).setDepth(2));
+    if (VARIANT === 'b')
+      own(
+        addImage(scene, 'finish', WIDTH / 2, 315.5)
+          .setCrop(262 * PIXELS, 352 * PIXELS, 131 * PIXELS, 115 * PIXELS)
+          .setDepth(2.5),
+      );
+    this.packButton = own(addImage(scene, 'pack-off', PACK.x, PACK.y, SMALL).setDepth(3));
     this.packLabel = own(
-      addText(scene, PACK.x, PACK.y + 28, t('finish.pack'), 'strong', TEXT.muted).setDepth(2),
+      addText(scene, PACK.x, PACK.y + 28 * SMALL, t('finish.pack'), 'strong', TEXT.muted).setDepth(
+        3,
+      ),
     );
+    this.packLabel.setScale(this.packLabel.scale * SMALL);
     this.wheel = own(addImage(scene, 'wheel', 0, 0).setDepth(5).setVisible(false));
     this.trails = new Trails(scene, own);
     this.notice = new Notice(scene, own);
@@ -184,6 +201,8 @@ export class FinishView {
 
   press({ pointerId: pointer, timeStamp }: PointerEvent, point: Point): void {
     const extra = this.shelf.kindAt(point);
+    if (extra && VARIANT === 'b')
+      this.sliding.set(pointer, { from: point, last: point, mode: null });
     if (extra) {
       this.strewer.press(pointer, extra, point, timeStamp, NOTICE);
       return;
@@ -194,7 +213,24 @@ export class FinishView {
     this.trails.start(pointer, point);
   }
 
+  /** Nur in Variante B: Seitwärts schiebt der Finger die Reihe, nach oben nimmt er ein Extra. */
+  private readonly sliding = new Map<
+    number,
+    { from: Point; last: Point; mode: 'row' | 'extra' | null }
+  >();
+
   move(pointer: number, point: Point): void {
+    const slide = this.sliding.get(pointer);
+    if (slide) {
+      const [dx, dy] = [Math.abs(point.x - slide.from.x), Math.abs(point.y - slide.from.y)];
+      if (!slide.mode && Math.max(dx, dy) > 7) {
+        slide.mode = dx > dy * 1.2 ? 'row' : 'extra';
+        if (slide.mode === 'row') this.strewer.cancel(pointer);
+      }
+      if (slide.mode === 'row') this.shelf.slide(slide.last.x - point.x);
+      slide.last = point;
+      if (slide.mode !== 'extra') return;
+    }
     this.strewer.move(pointer, point);
     const grip = this.grips.get(pointer);
     if (!grip) return;
@@ -207,6 +243,8 @@ export class FinishView {
 
   /** Ohne Punkt ist das Loslassen verloren gegangen, dann passiert nichts. */
   release(pointer: number, point: Point | null): void {
+    if (this.sliding.get(pointer)?.mode === 'row') this.strewer.cancel(pointer);
+    this.sliding.delete(pointer);
     this.strewer.release(pointer, point);
     const held = this.grips.get(pointer);
     if (!held) return;
@@ -306,7 +344,7 @@ export class FinishView {
     packLabel
       .setText(t(collect ? 'finish.collect' : 'finish.pack'))
       .setColor({ on: TEXT.dark, off: TEXT.muted, collect: TEXT.light }[button])
-      .setY(PACK.y + (collect ? -2 : 28));
+      .setY(PACK.y + (collect ? -2 : 28) * SMALL);
   }
 
   private cutAlong(chord: Chord): void {
