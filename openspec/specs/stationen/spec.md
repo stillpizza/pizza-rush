@@ -45,7 +45,7 @@ Pizzen im Ofen und die Geduld der Kunden SHALL auf jeder Station und beim Schnei
 - **THEN** liegt der Teig unverändert da
 
 ### Requirement: Zahlen an den Knöpfen
-Jeder Knopf SHALL zeigen, wie viel an der Station wartet. Der Tresen SHALL dabei Kunden, die bestellen, mit einer Sprechblase und Kunden, die abholen, mit einem Dollarzeichen getrennt zählen. Wo nichts wartet, SHALL keine Zahl stehen. Während des Alarms im Ofen SHALL am Knopf „Ofen“ statt der Zahl ein Ausrufezeichen stehen.
+Jeder Knopf SHALL zeigen, wie viel an der Station wartet. Der Tresen SHALL dabei Kunden, die bestellen, mit einer Sprechblase und Kunden, die abholen, mit einem Dollarzeichen getrennt zählen. Ist die Schlange voll und kommt noch jemand, SHALL die Sprechblase rot sein. Wo nichts wartet, SHALL keine Zahl stehen. Während des Alarms im Ofen SHALL am Knopf „Ofen“ statt der Zahl ein Ausrufezeichen stehen.
 
 #### Scenario: Tresen
 - **WHEN** drei Kunden bestellen wollen und einer seine Pizza abholt
@@ -78,3 +78,7 @@ Jeder Knopf SHALL zeigen, wie viel an der Station wartet. Der Tresen SHALL dabei
 #### Scenario: Anrichten
 - **WHEN** der Spieler zwei Pizzen aus dem Ofen holt und eine davon einpackt
 - **THEN** steht am Knopf „Anrichten“ eine 1
+
+#### Scenario: Volle Schlange
+- **WHEN** vier Kunden bestellen wollen und noch weitere kommen
+- **THEN** ist die Sprechblase am Knopf „Tresen“ rot, bis der Spieler eine Bestellung annimmt

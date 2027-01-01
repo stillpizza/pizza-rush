@@ -23,6 +23,7 @@ import { WIDTH } from '../screen';
 import { t } from '../texts';
 import { ExtraShelf } from './ExtraShelf';
 import { addText, CUT, LIGHT, onLayer, TEXT, YELLOW, type Own } from './look';
+import { NextPizzas } from './NextPizzas';
 import { Notice } from './Notice';
 import { sendPizza } from './pizzaMoves';
 import { painter, PizzaPicture, SAUCED } from './PizzaPicture';
@@ -95,6 +96,7 @@ const recipeOf = ({ ticket, stage, toppings, cuts, strokes }: BakedPizza): Recip
 export class FinishView {
   readonly layer: GameObjects.Layer;
   readonly notice: Notice;
+  readonly next: NextPizzas;
   private readonly own: Own;
   private readonly trails: Trails;
   private readonly grips = new Map<number, Grip>();
@@ -135,6 +137,7 @@ export class FinishView {
     this.wheel = own(addImage(scene, 'wheel', 0, 0).setDepth(5).setVisible(false));
     this.trails = new Trails(scene, own);
     this.notice = new Notice(scene, own);
+    this.next = new NextPizzas(scene, own);
     this.shelf = new ExtraShelf(scene, own);
     const picture = () => this.pizza?.picture ?? null;
     this.strewer = new Strewer(scene, round, own, this.shelf, this.notice, PIZZA, picture);
@@ -287,6 +290,7 @@ export class FinishView {
     if (current) this.show(current);
     this.shelf.update(ms, current, (kind) => this.strewer.isAway(kind));
     this.strewer.update(ms);
+    this.next.update(this.round.board.pizzas.slice(1).map(({ ticket }) => ticket));
     this.nothing.setVisible(!current);
     this.updateButton();
     this.updateMarks(current);

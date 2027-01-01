@@ -9,6 +9,7 @@ import {
   finishedGame,
   goTo,
   makeDough,
+  nextFrame,
   openDay,
   openMap,
   openSettings,
@@ -45,6 +46,20 @@ async function goBroke(page: Page): Promise<void> {
     await tap(page, SLOTS[0]!);
   }
   await expectState(page, 'over', /^sold/);
+}
+
+/** Wartet, bis der erste Kunde an der vollen Schlange vorbeigeht. */
+async function missOne(page: Page): Promise<void> {
+  const html = page.locator('html');
+  for (let i = 0; i < 300; i++) {
+    const [waiting, missed] = [
+      await html.getAttribute('data-waiting'),
+      await html.getAttribute('data-missed'),
+    ];
+    if (waiting === '4' && missed) return;
+    await skip(page, 1);
+    await nextFrame(page);
+  }
 }
 
 const games = [
@@ -105,6 +120,27 @@ const VIEWS: Record<string, (page: Page) => Promise<void>> = {
   tresen: async (page) => {
     await start(page, { order, extras });
     await skip(page, 150);
+  },
+  verpasst: async (page) => {
+    await start(page);
+    await missOne(page);
+    await page.waitForTimeout(500);
+  },
+  'verpasst-zubereiten': async (page) => {
+    await start(page);
+    await goTo(page, 'prep');
+    await missOne(page);
+  },
+  danach: async (page) => {
+    await start(page);
+    for (let i = 0; i < 3; i++) {
+      await accept(page);
+      await skip(page, 25);
+    }
+    for (let i = 0; i < 3; i++) await bake(page, 2);
+    for (let slot = 0; slot < 3; slot++)
+      await takeOut(page, slot, '(light|classic|crisp|dark|burnt)');
+    await goTo(page, 'finish');
   },
   zettel: async (page) => {
     await start(page, { order, extras });
@@ -178,7 +214,7 @@ for (const [name, open] of Object.entries(VIEWS)) {
   test(name, async ({ page }, { project }) => {
     await open(page);
     // Bis Einblendungen vorbei sind.
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(500);
     await page.screenshot({ path: `vergleich/bilder/${name}-${project.name}.png` });
   });
 }

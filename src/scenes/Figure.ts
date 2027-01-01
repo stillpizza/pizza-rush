@@ -31,7 +31,7 @@ export class Figure {
 
   constructor(
     private readonly scene: Scene,
-    private readonly customer: Customer,
+    private readonly customer: Pick<Customer, 'look' | 'waitedMs'>,
     spot: Spot,
   ) {
     this.mood = moodOf(customer);
