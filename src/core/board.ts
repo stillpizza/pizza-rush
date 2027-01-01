@@ -18,7 +18,14 @@ export interface BakedPizza {
   readonly strokes: readonly Stroke[];
   /** Extras, von denen eine ganze Portion zählt. Jedes höchstens einmal. */
   readonly garnishes: readonly Garnish[];
+  /** Nur im Prototyp: So lange ist sie schon aus dem Ofen, im Karton zählt die Zeit weniger. */
+  readonly cooling: { ms: number };
 }
+
+export const COLD_MS = 25_000;
+/** Im Karton hält sie dreimal so lange warm. */
+export const CARTON = 1 / 3;
+export const warmth = ({ ms }: BakedPizza['cooling']): number => Math.max(0, 1 - ms / COLD_MS);
 
 /** Wie viel von einer Portion schon darauf ist, 0 bis 1. */
 export function shareOf({ garnishes, strokes }: BakedPizza, kind: Garnish): number {
@@ -147,7 +154,10 @@ export class Board {
   }
 
   add(pizza: Pick<BakedPizza, 'ticket' | 'stage' | 'toppings' | 'extras'>): void {
-    this.pizzas = [...this.pizzas, { ...pizza, cuts: [], strokes: [], garnishes: [] }];
+    this.pizzas = [
+      ...this.pizzas,
+      { ...pizza, cuts: [], strokes: [], garnishes: [], cooling: { ms: 0 } },
+    ];
   }
 
   /** Die erste Markierung, an der noch nicht geschnitten ist. */

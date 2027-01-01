@@ -388,6 +388,7 @@ export class PlayScene extends Scene {
     // Auch durch die fertige Pizza: Der Rand mit den Markierungen liegt dicht unter den Zetteln.
     if (point.y >= NAV_TOP || (point.y < HEADER_BOTTOM && round.station !== 'finish')) return;
     const act = this.views[round.station].tapAt(point, event.timeStamp);
+    if (round.station === 'oven') this.oven.press(event.pointerId, point);
     if (act) taps.press(event, point, act);
     else if (round.station === 'prep') this.prep.press(event, point);
     // Ein Schnitt darf auch auf „Einpacken“ beginnen.
@@ -412,6 +413,7 @@ export class PlayScene extends Scene {
       this.hand.release(event.pointerId);
       // Nur ein echtes Loslassen zählt, ein Abbruch durch das System nicht.
       const point = event.type === 'pointerup' ? toField(this.scale, event) : null;
+      this.oven.release(event.pointerId);
       this.taps.release(event.pointerId, point);
       this.prep.release(event.pointerId, point);
       this.cut.release(event.pointerId, point);
@@ -432,6 +434,7 @@ export class PlayScene extends Scene {
       // Das Loslassen kann verloren gehen, etwa bei einem Fensterwechsel oder Anruf.
       if (event.buttons === 0) return release(event);
       const point = toField(this.scale, event);
+      this.oven.move(event.pointerId, point);
       this.taps.move(event.pointerId, point);
       this.prep.move(event.pointerId, point);
       this.cut.move(event.pointerId, point);

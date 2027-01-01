@@ -24,6 +24,16 @@ export interface BakingPizza {
   readonly toppings: readonly Ingredient[];
   readonly ticket: Ticket;
   bakedMs: number;
+  /** Nur im Prototyp: So lange backt sie nach dem Drehen noch doppelt so schnell. */
+  boostMs?: number;
+}
+
+const BOOST_MS = 1500;
+/** Dreht die Pizza, wenn sie nicht gerade erst gedreht wurde. */
+export function turn(pizza: BakingPizza): boolean {
+  if (pizza.boostMs) return false;
+  pizza.boostMs = BOOST_MS;
+  return true;
 }
 
 export function stageOf(pizza: BakingPizza): Stage {
@@ -87,7 +97,9 @@ export class Oven {
     for (const pizza of this.pizzas) {
       const { slot } = pizza;
       const before = { stage: stageOf(pizza), signal: signalOf(pizza) };
-      pizza.bakedMs += ms;
+      const boost = Math.min(ms, pizza.boostMs ?? 0);
+      pizza.bakedMs += ms + boost;
+      if (boost) pizza.boostMs! -= boost;
       const stage = stageOf(pizza);
       const signal = signalOf(pizza);
       if (signal && signal !== before.signal)

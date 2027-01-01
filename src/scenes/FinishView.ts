@@ -6,6 +6,7 @@ import {
   shareOf,
   Swipe,
   cutsFor,
+  warmth,
   type BakedPizza,
   type Chord,
   type Circle,
@@ -19,10 +20,11 @@ import { CRUST_RADIUS } from '../core/spread';
 import { addImage, type ImageName } from '../images';
 import type { Recipe } from '../pizza/paint';
 import { FIELD } from '../pizza/relief';
-import { WIDTH } from '../screen';
+import { PIXELS, WIDTH } from '../screen';
+import { VARIANT } from '../variante';
 import { t } from '../texts';
 import { ExtraShelf } from './ExtraShelf';
-import { addText, CUT, LIGHT, onLayer, TEXT, YELLOW, type Own } from './look';
+import { HEAT, addText, CUT, LIGHT, onLayer, TEXT, YELLOW, type Own } from './look';
 import { NextPizzas } from './NextPizzas';
 import { Notice } from './Notice';
 import { sendPizza } from './pizzaMoves';
@@ -285,8 +287,44 @@ export class FinishView {
     this.update(0);
   }
 
+  private readonly steam: GameObjects.Image[] = [];
+  private heat: GameObjects.Graphics | null = null;
+  private heatLabel: GameObjects.Text | null = null;
+
+  /** Nur im Prototyp: Dampf und ein Streifen oben links zeigen, wie warm die Pizza noch ist. */
+  private showWarmth(current: BakedPizza | null): void {
+    const { scene, own } = this;
+    this.heat ??= own(scene.add.graphics().setDepth(3));
+    this.heatLabel ??= own(addText(scene, 30, 103, '', 'small', TEXT.dark).setDepth(3));
+    while (this.steam.length < 7)
+      this.steam.push(
+        own(addImage(scene, 'smoke', 0, 0).setTintMode(1).setTint(HEAT.steam).setDepth(4)),
+      );
+    const warm = current ? warmth(current.cooling) : 0;
+    this.steam.forEach((puff, index) => {
+      const rise = (scene.time.now / 2600 + index / 7) % 1;
+      puff
+        .setPosition(
+          PIZZA.x + Math.sin(index * 2.4) * 85 + 9 * Math.sin(scene.time.now / 500 + index),
+          PIZZA.y + 50 - rise * 150,
+        )
+        .setScale((0.7 + rise * 1.1) / PIXELS)
+        .setAlpha(Math.sin(rise * Math.PI) * 0.42 * warm);
+    });
+    this.heat.clear();
+    this.heatLabel.setVisible(!!current).setText(warm > 0 ? 'Warm' : 'Kalt');
+    if (!current) return;
+    const color = warm > 0.5 ? HEAT.hot : warm > 0.25 ? HEAT.warm : HEAT.cool;
+    this.heat.fillStyle(HEAT.frame).fillRoundedRect(23, 118, 14, 76, 7);
+    if (warm > 0) {
+      const height = Math.max(10, 72 * warm);
+      this.heat.fillStyle(color).fillRoundedRect(25, 192 - height, 10, height, 5);
+    }
+  }
+
   update(ms: number): void {
     const { current } = this.round.board;
+    if (VARIANT === 'b') this.showWarmth(current);
     if (current) this.show(current);
     this.shelf.update(ms, current, (kind) => this.strewer.isAway(kind));
     this.strewer.update(ms);
