@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Varianten: Klingel</title>
+  <style>
+    body { margin: 0; padding: 24px 20px; background: #17181c; color: #fff; font: 17px/1.45 system-ui; }
+    h1 { font-size: 24px; margin: 0 0 8px; }
+    p { margin: 0 0 20px; color: #c5ccd2; }
+    a { display: block; margin: 0 0 14px; padding: 18px; border-radius: 16px; background: #ffc81e; color: #1a1b20; text-decoration: none; }
+    button { display: block; width: 100%; margin: 0 0 26px; padding: 14px; border: 2px solid #c5ccd2; border-radius: 16px; background: none; color: #fff; font: inherit; }
+    b { display: block; font-size: 20px; }
+  </style>
+  <h1>Wie meldet sich ein neuer Kunde?</h1>
+  <p>Erst anhören, dann im Spiel ausprobieren. Der Ton muss an sein, der Stummschalter aus.</p>
+  <button data-klang="ofen">Zum Vergleich: Ofenglocke</button>
+  <a href="./a/"><b>A · Glöckchen an der Ladentür</b>Hell und klimpernd.</a>
+  <button data-klang="a">A anhören</button>
+  <a href="./b/"><b>B · Türgong</b>Zwei weiche, tiefe Töne.</a>
+  <button data-klang="b">B anhören</button>
+  <a href="./c/"><b>C · Klopfen</b>Zweimal mit dem Knöchel auf den Tresen.</a>
+  <button data-klang="c">C anhören</button>
+  <script type="module">
+    import a from './klang/bell-a.wav?url';
+    import b from './klang/bell-b.wav?url';
+    import c from './klang/bell-c.wav?url';
+    import ofen from '../src/sounds/ready.wav?url';
+    const klang = Object.fromEntries(
+      Object.entries({ a, b, c, ofen }).map(([name, url]) => [name, new Audio(url)]),
+    );
+    for (const button of document.querySelectorAll('button'))
+      button.addEventListener('click', () => {
+        const ton = klang[button.dataset.klang];
+        ton.currentTime = 0;
+        void ton.play();
+      });
+  </script>
+</html>
