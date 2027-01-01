@@ -93,7 +93,7 @@ export const NO = RESUME;
 export const AGAIN = [196, 462] as const;
 export const LEAVE = [196, 393] as const;
 /** So lange zählt ein zweiter Tipp auf denselben Knopf am Tresen nicht, mit etwas Luft. */
-export const COUNTER_LOCK_MS = 350;
+export const COUNTER_LOCK_MS = 250;
 /** Mitte eines schmalen Zettels, von links gezählt. */
 export const ticketAt = (index: number): Point => [98 + index * 58.5, 45];
 

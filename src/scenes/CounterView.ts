@@ -47,7 +47,7 @@ const LINES = { center: 458.5, space: 72, height: 17 };
  * So lange zählt ein weiterer Tipp auf denselben Knopf nicht. Kürzer als ein Doppeltipp sonst: Wer
  * zügig mehrere Kunden bedient, soll nicht vergeblich tippen.
  */
-const REPEAT_LOCK_MS = 300;
+const REPEAT_LOCK_MS = 200;
 
 /** Der Tresen: Kunden auf der Straße, links annehmen, rechts abkassieren. */
 export class CounterView {

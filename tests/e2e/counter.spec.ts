@@ -68,14 +68,14 @@ test('„Annehmen“ doppelt getippt nimmt nur eine Bestellung an, zügig nachei
   await expectState(page, 'waiting', '4');
   await tapAtTimes(page, [
     { point: ACCEPT, ms: 0 },
-    { point: ACCEPT, ms: 150 },
-    { point: ACCEPT, ms: 290 },
+    { point: ACCEPT, ms: 100 },
+    { point: ACCEPT, ms: 190 },
   ]);
   await page.waitForTimeout(COUNTER_LOCK_MS);
   await expectState(page, 'waiting', '3');
   await tapAtTimes(page, [
     { point: ACCEPT, ms: 0 },
-    { point: ACCEPT, ms: 350 },
+    { point: ACCEPT, ms: 230 },
   ]);
   await expectState(page, 'waiting', '1');
 });
