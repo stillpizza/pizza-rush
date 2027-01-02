@@ -2,7 +2,7 @@ import { CRUST_RADIUS, SAUCE_RADIUS } from '../core/spread';
 import { VARIANT } from '../variante';
 
 /** Nur in den Varianten: fast rund, mit einer kleinen Beule, wie von Hand gedehnt. */
-const HANDMADE = VARIANT === 'a' || VARIANT === 'c';
+const HANDMADE = Boolean(VARIANT);
 const WIDEST = 1.055;
 function outline(angle: number): number {
   const near = (at: number, width: number) => {
