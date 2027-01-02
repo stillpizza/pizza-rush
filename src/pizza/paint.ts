@@ -3,7 +3,18 @@ import type { Stage } from '../core/oven';
 import { CRUST_RADIUS, spreadCheese, spreadToppings, type Piece } from '../core/spread';
 import type { Strewn } from '../core/strew';
 import { coverOf, meltAt, mozzarellaAt, puddlesOf } from './cheese';
-import { blur, FIELD, ramp, rampAt, rgb, ROWS, smooth, type Ground, type Steps } from './relief';
+import {
+  blur,
+  FIELD,
+  ramp,
+  rampAt,
+  rgb,
+  ROWS,
+  smooth,
+  type Ground,
+  type Rgb,
+  type Steps,
+} from './relief';
 import { wetness } from './season';
 import { TALL, type Draw, type Layer } from './shapes';
 
@@ -109,9 +120,9 @@ const MOZZARELLA = ramp(
 );
 
 /** Farbe des Teigrands von der Seite. */
-export function sideColor(stage: Stage): string {
+export function sideColor(stage: Stage): Rgb {
   const at = rampAt(BAKED[stage].dough * 0.9 + 0.06);
-  return `rgb(${DOUGH[at]!.toFixed()} ${DOUGH[at + 1]!.toFixed()} ${DOUGH[at + 2]!.toFixed()})`;
+  return [Math.round(DOUGH[at]!), Math.round(DOUGH[at + 1]!), Math.round(DOUGH[at + 2]!)];
 }
 
 /** Richtung zum Licht: von links oben. */
@@ -120,7 +131,14 @@ const LIGHT = { x: -0.42, y: -0.56, z: 0.71 };
 const SHINE = { x: -0.227, y: -0.303, z: 0.925 };
 
 /** Höhe des Teigrands quer zu ihm, 0 bis 1. */
-const crustAt = (across: number) => Math.max(0, 1 - Math.pow(Math.abs(across * 2 - 1), 2.5));
+const crustAt = (across: number) => {
+  const away = across * 2 - 1;
+  // Außen endet der Rand nicht im Nichts, er rollt an der Seite weiter.
+  return Math.max(0, 1 - Math.pow(Math.abs(away > 0 ? away * 0.8 : away), 2.5));
+};
+
+/** So weit reicht die Höhe über den Rand hinaus, sonst entsteht dort eine dunkle Linie. */
+const BEYOND = 3.5;
 
 /** So viele Bildpunkte werden am Stück gerechnet. */
 const PIXELS_AT_ONCE = 60_000;
@@ -170,7 +188,7 @@ export function* paintPizza(
   recipe: Recipe,
   draw: Draw,
 ): Steps<Uint8ClampedArray<ArrayBuffer>> {
-  const { size, away, across, coarse, medium, fine, blister, swirl, oil } = ground;
+  const { size, away, across, coarse, medium, fine, blister, swirl, oil, prints } = ground;
   const { stage, sauced, toppings, cuts = [], strewn = [] } = recipe;
   const scale = size / FIELD;
   const baked = BAKED[stage];
@@ -210,13 +228,14 @@ export function* paintPizza(
   for (let row = 0; row < size; row++) {
     if (row % ROWS === 0) yield;
     for (let i = row * size; i < (row + 1) * size; i++) {
-      if (away[i]! > CRUST_RADIUS) continue;
+      if (away[i]! > CRUST_RADIUS + BEYOND) continue;
       const side = across[i]!;
       const crust = crustAt(side);
+      // Sauce füllt die Fingerabdrücke aus.
       const base =
         side > 0
           ? 15 * Math.sqrt(crust) * (0.9 + coarse[i]! * 0.2) + medium[i]! * 1.6 * crust
-          : medium[i]! * 1.3 + (sauced ? swirl[i]! * 0.42 : 0);
+          : medium[i]! * 1.3 + (sauced ? swirl[i]! * 0.42 : -prints[i]!);
       const floor = base + fine[i]! * 0.16;
       let here = floor + rounded[i]! * 0.45 + above[i]! * 0.55;
       const depth = cover ? meltAt(ground, i, cover, broad[i]!) : 0;
@@ -391,10 +410,12 @@ export function* paintPizza(
       }
 
       // Schatten, wo links oben etwas Höheres liegt, und in Mulden.
-      const shadow = Math.min(
-        0.5,
-        Math.max(0, ((i >= shadowFrom ? wide[i - shadowFrom]! : 0) - height) * 0.056),
-      );
+      const shadow =
+        Math.min(
+          0.5,
+          Math.max(0, ((i >= shadowFrom ? wide[i - shadowFrom]! : 0) - height) * 0.056),
+        ) *
+        (1 - 0.8 * smooth(0.55, 0.85, side));
       const hollow = Math.min(0.3, Math.max(0, (wide[i]! - height) * 0.09));
       const lit =
         (1 + (0.6 + 0.565 * light - 1) * (0.55 + 0.45 * depth)) * (1 - shadow) * (1 - hollow);

@@ -6,7 +6,7 @@ import { scaleOf, type Angle } from '../pizza/canvas';
 /** Mitte des Ausrollbereichs. Dort liegt die Pizza beim Belegen. */
 export const PIZZA_SPOT = { x: 196.5, y: 214 };
 /** Beim Zubereiten von schräg oben. */
-export const PREP_ANGLE: Angle = { width: 332, squash: 0.6, edge: 12.5 };
+export const PREP_ANGLE: Angle = { width: 332, squash: 0.6, edge: 9.5 };
 
 /** Größe der Pizza in diesem Winkel, ohne ihren Schatten. */
 export function sizeOf(angle: Angle): { width: number; height: number } {

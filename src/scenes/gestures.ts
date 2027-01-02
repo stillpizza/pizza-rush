@@ -36,7 +36,7 @@ export function gestureFor(
     case 'go':
       return { path: [{ x: navX(step.to), y: NAV_TOP + 50 }] };
     case 'dough':
-      return { path: [DOUGH_BOX, PIZZA_SPOT], item: { name: 'dough-0' } };
+      return { path: [DOUGH_BOX, PIZZA_SPOT], item: { name: 'dough-ball' } };
     case 'roll':
       return { path: [PIZZA_SPOT] };
     case 'sauce':

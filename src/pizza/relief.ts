@@ -1,5 +1,43 @@
 import { CRUST_RADIUS, SAUCE_RADIUS } from '../core/spread';
 
+/** So weit ragt der Boden an seiner breitesten Stelle hinaus. Geteilt dadurch passt er ins Bild. */
+const WIDEST = 1.04;
+
+/** Umriss wie von Hand gedehnt: fast rund, mit einer flachen Beule. 1 ist der Radius des Rands. */
+function outline(angle: number): number {
+  const near = (at: number, width: number) => {
+    const away = Math.atan2(Math.sin(angle - at), Math.cos(angle - at));
+    return Math.exp(-((away / width) ** 2));
+  };
+  const waves =
+    0.018 * Math.cos(2 * angle - 0.5) +
+    0.014 * Math.cos(3 * angle - 2.1) +
+    0.008 * Math.cos(5 * angle - 1);
+  return (1 + waves + 0.03 * near(2.25, 0.32) - 0.018 * near(-0.35, 0.4)) / WIDEST;
+}
+
+/** Vorher ausgerechnet, denn gebraucht wird er für jeden Bildpunkt. */
+const OUTLINE = Float32Array.from({ length: 2048 }, (_, i) => outline((i / 1024 - 1) * Math.PI));
+const outlineAt = (x: number, y: number) =>
+  OUTLINE[Math.round((Math.atan2(y, x) / Math.PI + 1) * 1024) % 2048]!;
+
+/** Fingerabdrücke im Teig: Mitte, halbe Länge und Breite, Richtung, Tiefe. */
+const PRINTS = Array.from({ length: 38 }, (_, i) => {
+  const random = (k: number) => Math.abs((Math.sin(i * 127.1 + k * 311.7) * 43758.5453) % 1);
+  const away = Math.sqrt((i + 0.4) / 38) * 0.74 * CRUST_RADIUS;
+  const angle = i * 2.39996 + 9 + (random(1) - 0.5) * 0.7;
+  const turn = -0.5 + 1.1 * (random(4) - 0.5);
+  return {
+    x: Math.cos(angle) * away,
+    y: Math.sin(angle) * away,
+    long: 11.5 * (0.8 + 0.5 * random(2)),
+    wide: 7 * (0.8 + 0.5 * random(3)),
+    cos: Math.cos(turn),
+    sin: Math.sin(turn),
+    deep: 3.6 * (0.65 + 0.6 * random(5)),
+  };
+});
+
 /** Das gemalte Bild ist ein Quadrat mit dieser Breite in Punkten, die Mitte der Pizza liegt bei 0. */
 export const FIELD = 300;
 /** Nach so vielen Zeilen darf das Malen unterbrochen werden. */
@@ -72,6 +110,8 @@ export interface Ground {
   readonly flow: Float32Array;
   /** Spuren der Kelle in der Sauce. */
   readonly swirl: Float32Array;
+  /** Wie tief die Finger den Teig eingedrückt haben. */
+  readonly prints: Float32Array;
   /** Fettaugen auf dem Käse. */
   readonly oil: Float32Array;
 }
@@ -89,6 +129,7 @@ export function* createGround(size: number): Steps<Ground> {
     blister: layer(),
     flow: layer(),
     swirl: layer(),
+    prints: layer(),
     oil: layer(),
   };
   for (let row = 0; row < size; row++) {
@@ -96,7 +137,7 @@ export function* createGround(size: number): Steps<Ground> {
     const y = ((row + 0.5) / size - 0.5) * FIELD;
     for (let column = 0; column < size; column++) {
       const x = ((column + 0.5) / size - 0.5) * FIELD;
-      const distance = Math.hypot(x, y);
+      const distance = Math.hypot(x, y) / outlineAt(x, y);
       if (distance > CRUST_RADIUS + 4) continue;
       const i = row * size + column;
       const wobble = noise(x / 52 + 9, y / 52 + 9, 1) - 0.5;
@@ -120,7 +161,30 @@ export function* createGround(size: number): Steps<Ground> {
       ground.oil[i] = noise(x / 7.5 + 60, y / 7.5 + 21, 10);
     }
   }
+  for (const print of PRINTS) {
+    yield;
+    stamp(ground.prints, size, print);
+  }
   return ground;
+}
+
+/** So weit um ihre Mitte ist eine Delle zu spüren. */
+const PRINT_REACH = 33;
+
+/** Drückt eine Delle ein. Daneben steht der Teig etwas höher. */
+function stamp(prints: Float32Array, size: number, print: (typeof PRINTS)[number]): void {
+  const at = (place: number) => Math.round((place / FIELD + 0.5) * size);
+  for (let row = at(print.y - PRINT_REACH); row < at(print.y + PRINT_REACH); row++) {
+    const dy = ((row + 0.5) / size - 0.5) * FIELD - print.y;
+    for (let column = at(print.x - PRINT_REACH); column < at(print.x + PRINT_REACH); column++) {
+      const dx = ((column + 0.5) / size - 0.5) * FIELD - print.x;
+      const u = (dx * print.cos + dy * print.sin) / print.long;
+      const v = (dy * print.cos - dx * print.sin) / print.wide;
+      const dent =
+        Math.exp(-(u * u + v * v)) - 0.3 * Math.exp(-(u * u * 0.8 + (v - 1.5) ** 2 * 1.6));
+      prints[row * size + column]! += print.deep * dent;
+    }
+  }
 }
 
 /** Zeichnet weich: Mittelwert über `radius` Bildpunkte, zweimal in jede Richtung. */
@@ -147,7 +211,7 @@ export function* blur(source: Float32Array, size: number, radius: number): Steps
   return from;
 }
 
-type Rgb = readonly [red: number, green: number, blue: number];
+export type Rgb = readonly [red: number, green: number, blue: number];
 
 export const rgb = (hex: string): Rgb => [
   parseInt(hex.slice(1, 3), 16),

@@ -41,8 +41,9 @@ export type ImageName =
   | 'counter'
   | `day-${'done' | 'next' | 'off' | 'glow' | 'stars'}`
   | 'done-go'
-  | 'dough-0'
+  | `dough-${number | 'ball'}`
   | 'dough-box'
+  | `flour-${number}`
   | 'finish'
   | 'fire'
   | 'gauge-late'
@@ -53,7 +54,6 @@ export type ImageName =
   | 'ladle'
   | 'ledge'
   | 'map'
-  | 'mat'
   | 'nav'
   | 'needle'
   | 'oven'
@@ -61,7 +61,6 @@ export type ImageName =
   | 'pause'
   | 'plate'
   | 'pot'
-  | 'seam'
   | `slider-knob${'' | '-off'}`
   | 'smoke'
   | 'splash'

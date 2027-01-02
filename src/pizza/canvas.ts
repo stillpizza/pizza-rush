@@ -1,4 +1,4 @@
-import { FIELD } from './relief';
+import { FIELD, type Rgb } from './relief';
 
 export type Picture = HTMLCanvasElement;
 
@@ -51,6 +51,18 @@ export interface Angle {
 /** Platz für den Schatten um die Pizza. */
 export const SHADOW = 12;
 
+/** Dahin dunkelt der Teig an der Seite ab. */
+const BROWN = [84, 40, 10] as const;
+
+/** Wie dunkel der abgerundete Rand ist: an welcher Stelle von links, oben und unten. */
+const ROLL = [
+  [0, 0.08, 0.46],
+  [0.3, 0.29, 0.62],
+  [0.5, 0.37, 0.66],
+  [0.7, 0.5, 0.7],
+  [1, 0.5, 0.72],
+] as const;
+
 /**
  * Setzt das Bild von oben in diese Ansicht. Rundherum bleibt Platz für den Schatten.
  *
@@ -59,7 +71,7 @@ export const SHADOW = 12;
 export function view(
   picture: Picture,
   { width, squash, edge }: Angle,
-  side: string,
+  side: Rgb,
   pixels: number,
 ): Picture {
   const top = resize(picture, width * pixels, width * squash * pixels);
@@ -67,26 +79,35 @@ export function view(
   const at = Math.round(SHADOW * pixels);
   const [canvas, pen] = createCanvas(top.width + 2 * at, top.height + 2 * at + edge * pixels);
   if (edge > 0) {
-    // Der Teig von der Seite: dieselbe Form in einer Farbe, rechts im Schatten.
-    const [rim, ink] = createCanvas(top.width, top.height);
-    ink.drawImage(top, 0, 0);
-    ink.globalCompositeOperation = 'source-in';
-    ink.fillStyle = side;
-    ink.fillRect(0, 0, rim.width, rim.height);
-    const shade = ink.createLinearGradient(0, 0, rim.width, 0);
-    shade.addColorStop(0.1, 'rgba(70,30,5,.12)');
-    shade.addColorStop(0.5, 'rgba(70,30,5,.2)');
-    shade.addColorStop(1, 'rgba(70,30,5,.48)');
-    ink.globalCompositeOperation = 'source-atop';
-    ink.fillStyle = shade;
-    ink.fillRect(0, 0, rim.width, rim.height);
-    const layers = Math.max(1, Math.round(edge * pixels * 0.5));
-    for (let layer = layers; layer > 0; layer--) {
-      // Nur die unterste Schicht wirft Schatten.
-      castShadow(pen, layer === layers ? pixels : 0, 3);
-      pen.drawImage(rim, at, at + Math.round((layer / layers) * edge * pixels));
-    }
+    // Nur die unterste Lage wirft Schatten, von ihr ist sonst nichts zu sehen.
+    castShadow(pen, pixels, 5);
+    pen.shadowOffsetX = 2 * pixels;
+    pen.drawImage(top, at, at + Math.round(edge * pixels));
+    pen.shadowOffsetX = 0;
     castShadow(pen, 0, 0);
+    // Der Rand rollt nach unten weg, von Lage zu Lage dunkler. Oben verdeckt ihn die Pizza.
+    const hidden = Math.round(top.height * 0.4);
+    const [rim, ink] = createCanvas(top.width, top.height - hidden);
+    ink.drawImage(top, 0, -hidden);
+    ink.globalCompositeOperation = 'source-in';
+    const layers = Math.max(1, Math.round(edge * pixels * 0.34));
+    for (let layer = layers; layer > 0; layer--) {
+      const deep = layer / layers;
+      const shade = ink.createLinearGradient(0, 0, rim.width, 0);
+      for (const [x, above, below] of ROLL) {
+        // Oben so dunkel, wie der gemalte Rand dort endet, sonst sieht man eine Linie.
+        const dark = above + (below - above) * deep ** 1.2;
+        const color = side.map((value, i) => {
+          // Nie heller als der Teig selbst, sonst leuchtet der Rand einer verbrannten Pizza.
+          const brown = Math.min(BROWN[i]!, value / 2);
+          return Math.round(value + (brown - value) * dark);
+        });
+        shade.addColorStop(x, `rgb(${color.join()})`);
+      }
+      ink.fillStyle = shade;
+      ink.fillRect(0, 0, rim.width, rim.height);
+      pen.drawImage(rim, at, at + hidden + Math.round(deep * edge * pixels));
+    }
     release(rim);
   } else castShadow(pen, pixels, 4);
   pen.drawImage(top, at, at);

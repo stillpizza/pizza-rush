@@ -5,6 +5,7 @@ import { addImage, addTexture, paintAhead, type ImageName } from '../images';
 import { release, scaleOf, SHADOW, view, type Angle, type Picture } from '../pizza/canvas';
 import { sideColor, type Recipe } from '../pizza/paint';
 import { keyOf, Painter, type Urgency } from '../pizza/painter';
+import type { Rgb } from '../pizza/relief';
 import { PIXELS } from '../screen';
 
 /** Malt für alle Stationen, damit eine Pizza überall gleich aussieht und nur einmal gemalt wird. */
@@ -39,7 +40,7 @@ interface Waiting {
 let pictures = 0;
 
 /** Zeigt das Bild und gibt seine Textur wieder frei, wenn es verschwindet. */
-function addPicture(scene: Scene, picture: Picture, angle: Angle, side: string): GameObjects.Image {
+function addPicture(scene: Scene, picture: Picture, angle: Angle, side: Rgb): GameObjects.Image {
   const canvas = view(picture, angle, side, PIXELS);
   const key = `picture-${pictures++}`;
   addTexture(scene, key, canvas);

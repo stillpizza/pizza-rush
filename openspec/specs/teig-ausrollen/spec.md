@@ -33,21 +33,6 @@ Beim Zubereiten SHALL oben der Ausrollbereich liegen und im ersten Schritt links
 - **WHEN** im Ausrollbereich schon ein Teig liegt oder das Konto unter 2 $ liegt und der Spieler die Box doppelt antippt
 - **THEN** passiert dasselbe wie beim Ziehen: Es kommt kein neuer Ballen, und bei zu wenig Geld erscheint der Hinweis
 
-### Requirement: Teig mit drei Tipps ausrollen
-Jedes Antippen SHALL den Teig im Ausrollbereich sichtbar weiter ausrollen. Nach 2 Tipps SHALL er halb und nach 3 Tipps vollständig ausgerollt sein.
-
-#### Scenario: Noch ein Ballen
-- **WHEN** der Spieler einen Teigballen einmal antippt
-- **THEN** ist er noch ein Ballen, aber etwas flacher als vorher
-
-#### Scenario: Halb ausgerollt
-- **WHEN** der Spieler ihn zum zweiten Mal antippt
-- **THEN** ist der Teig flach und rund, halb so groß wie ein fertiger Boden und hat keinen Rand
-
-#### Scenario: Vollständig ausgerollt
-- **WHEN** der Spieler ihn zum dritten Mal antippt
-- **THEN** ist er so groß wie ein Pizzaboden und hat einen Rand, und weiteres Antippen ändert nichts
-
 ### Requirement: Sauce mit der Kelle verteilen
 Rechts neben der Teigballenbox SHALL ein Topf Tomatensauce mit einer gefüllten Kelle stehen. Erreicht der Spieler mit der gezogenen Kelle den vollständig ausgerollten Teig, SHALL die Sauce sofort fertig darauf verteilt sein. Dasselbe SHALL passieren, wenn der Spieler den Topf innerhalb von 0,4 Sekunden zweimal antippt.
 
@@ -70,3 +55,22 @@ Rechts neben der Teigballenbox SHALL ein Topf Tomatensauce mit einer gefüllten 
 #### Scenario: Doppeltipp zu früh
 - **WHEN** der Ausrollbereich leer oder der Teig noch nicht vollständig ausgerollt ist und der Spieler den Topf doppelt antippt
 - **THEN** kommt keine Sauce darauf
+
+### Requirement: Teig mit drei Tipps dehnen
+Jedes Antippen SHALL den Teig im Ausrollbereich sichtbar weiter dehnen. Dabei SHALL er größer und flacher werden und auf jeder Stufe eine andere Form haben. Nach 3 Tipps SHALL er vollständig ausgerollt sein. Das Mehl auf der Arbeitsfläche SHALL sich mit jedem Tipp weiter verteilen.
+
+#### Scenario: Ballen
+- **WHEN** der Spieler einen Teigballen abgelegt und noch nicht angetippt hat
+- **THEN** ist er rund, dick und glatt, und daneben liegt Mehl in kleinen Häufchen
+
+#### Scenario: Erster Tipp
+- **WHEN** der Spieler ihn einmal antippt
+- **THEN** ist der Teig ein kleiner, schiefer Fladen mit dickem Wulst und einer eingedrückten Mitte
+
+#### Scenario: Zweiter Tipp
+- **WHEN** der Spieler ihn zum zweiten Mal antippt
+- **THEN** ist der Teig größer, flacher und runder als vorher, aber noch ungleichmäßig und ohne klaren Rand
+
+#### Scenario: Vollständig ausgerollt
+- **WHEN** der Spieler ihn zum dritten Mal antippt
+- **THEN** ist er so groß wie ein Pizzaboden, fast rund und hat einen klaren Rand, und weiteres Antippen ändert nichts

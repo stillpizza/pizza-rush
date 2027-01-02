@@ -28,10 +28,13 @@ Im Zweifel gewinnt die untere Zeile: Stört der Hintergrund die Bedienung, wird 
 
 - **Stil: plastisch.** Weiches Licht von links oben, runde Formen, Glanz, Verläufe und weiche Schatten. Keine Umrisslinien, keine flachen Farbflächen. „Comic“ und „Retro-Plakat“ standen zur Wahl.
 - **Ort: Food Truck in New York.** Urban mit etwas Punk. Am Tresen die Straße, drinnen Edelstahl und dunkles Blech, dazu gelb-schwarzes Taxi-Karo. Die warme Backstube von vorher ist abgelöst.
+- **Arbeitsfläche:** helle Dielen mit Mehl, das sich mit jedem Handgriff verteilt. Dunkles Nussholz und ein Schneidblock standen zur Wahl.
 - **Karte:** eine Straße von oben, an der die Tage liegen, mit Häusern, Bäumen und Fluss am Rand. Die ganze Woche ist ohne Wischen zu sehen. Gelb pulsiert, was dran ist, Schwarz ist geschafft, Grau noch zu. Linienplan und Straßenzug standen zur Wahl.
 - **Farben:** siehe „Farben und ihre Bedeutung“.
 - **Schrift:** Fredoka in sieben festen Größen, siehe „Schrift“.
 - **Die Pizza ist das Herzstück.** Sie soll in jedem Schritt Appetit machen, am meisten, wenn sie fertig ist: große, ordentlich verteilte Stücke unter zerlaufenem Käse. „Gestreut“ mit vielen kleinen Stücken stand zur Wahl. Nur was klein ist, also Mais und Oliven, liegt einzeln über die ganze Pizza verstreut, nie in Häufchen.
+- **Teig** sieht aus wie von Hand gedehnt: Jede Stufe hat ihre eigene Form, der fertige Boden ist fast rund, und der Rand rollt an der Seite weich nach unten. Perfekt rund nach schiefen Zwischenstufen und ein fließender Übergang standen zur Wahl.
+- **Nicht fotorealistisch:** Neue Bilder von Essen bekommen dieselben Farben und dasselbe Licht wie die gemalte Pizza (`src/pizza/`). Fotos sind Vorlage für die Form, nicht für die Oberfläche.
 - **Käse** ist nur zu sehen, wenn welcher aufgelegt wurde. Eine, zwei und drei Portionen sehen deutlich verschieden aus, und auch unter der dichtesten Decke schauen Zutaten heraus. Geriebener ist gelb und läuft über alles, Mozzarella ist weiß und bleibt in Fladen liegen.
 - **Zutaten** sind im Flug ganz, in den Schalen und auf der Pizza geschnitten. Als Symbol auf Zetteln sehen sie aus wie das, wonach man gerade greift: beim Schneiden ganz, sonst geschnitten. Umriss und Farbe unterscheiden sie sofort, auch die Extras: Basilikum breit und glatt, Rucola lang und gezackt, Oregano winzig und dunkel.
 - **Öle und Gewürze** sieht man genau dort, wo der Spieler sie verteilt hat. Öl liegt als glänzender Faden auf allem darunter, Chiliöl rot, Knoblauchöl golden mit hellen Stückchen. Gewürze sind feine Krümel. Was später kommt, liegt oben.
