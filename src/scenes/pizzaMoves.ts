@@ -2,11 +2,12 @@ import type { GameObjects, Scene } from 'phaser';
 import type { Point } from '../core/flight';
 import { CRUST_RADIUS } from '../core/spread';
 import { scaleOf, type Angle } from '../pizza/canvas';
+import { VARIANT } from '../variante';
 
 /** Mitte des Ausrollbereichs. Dort liegt die Pizza beim Belegen. */
 export const PIZZA_SPOT = { x: 196.5, y: 214 };
 /** Beim Zubereiten von schräg oben. */
-export const PREP_ANGLE: Angle = { width: 332, squash: 0.6, edge: 12.5 };
+export const PREP_ANGLE: Angle = { width: 332, squash: 0.6, edge: VARIANT ? 9.5 : 12.5 };
 
 /** Größe der Pizza in diesem Winkel, ohne ihren Schatten. */
 export function sizeOf(angle: Angle): { width: number; height: number } {

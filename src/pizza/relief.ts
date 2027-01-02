@@ -3,7 +3,7 @@ import { VARIANT } from '../variante';
 
 /** Nur in den Varianten: fast rund, mit einer kleinen Beule, wie von Hand gedehnt. */
 const HANDMADE = Boolean(VARIANT);
-const WIDEST = 1.055;
+const WIDEST = 1.04;
 function outline(angle: number): number {
   const near = (at: number, width: number) => {
     const away = Math.atan2(Math.sin(angle - at), Math.cos(angle - at));
@@ -13,7 +13,7 @@ function outline(angle: number): number {
     0.018 * Math.cos(2 * angle - 0.5) +
     0.014 * Math.cos(3 * angle - 2.1) +
     0.008 * Math.cos(5 * angle - 1);
-  return (1 + waves + 0.05 * near(2.25, 0.13) - 0.018 * near(-0.35, 0.4)) / WIDEST;
+  return (1 + waves + 0.03 * near(2.25, 0.32) - 0.018 * near(-0.35, 0.4)) / WIDEST;
 }
 /** Fingerabdrücke: Mitte, halbe Länge und Breite, Richtung, Tiefe. */
 const PRINTS = Array.from({ length: 38 }, (_, i) => {

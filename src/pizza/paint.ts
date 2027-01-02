@@ -4,6 +4,7 @@ import { CRUST_RADIUS, spreadCheese, spreadToppings, type Piece } from '../core/
 import type { Strewn } from '../core/strew';
 import { coverOf, meltAt, mozzarellaAt, puddlesOf } from './cheese';
 import { blur, FIELD, ramp, rampAt, rgb, ROWS, smooth, type Ground, type Steps } from './relief';
+import { VARIANT } from '../variante';
 import { wetness } from './season';
 import { TALL, type Draw, type Layer } from './shapes';
 
@@ -120,7 +121,11 @@ const LIGHT = { x: -0.42, y: -0.56, z: 0.71 };
 const SHINE = { x: -0.227, y: -0.303, z: 0.925 };
 
 /** Höhe des Teigrands quer zu ihm, 0 bis 1. */
-const crustAt = (across: number) => Math.max(0, 1 - Math.pow(Math.abs(across * 2 - 1), 2.5));
+const crustAt = (across: number) => {
+  const away = across * 2 - 1;
+  // In den Varianten endet der Rand außen nicht im Nichts, er rollt an der Seite weiter.
+  return Math.max(0, 1 - Math.pow(Math.abs(VARIANT && away > 0 ? away * 0.8 : away), 2.5));
+};
 
 /** So viele Bildpunkte werden am Stück gerechnet. */
 const PIXELS_AT_ONCE = 60_000;
@@ -210,7 +215,7 @@ export function* paintPizza(
   for (let row = 0; row < size; row++) {
     if (row % ROWS === 0) yield;
     for (let i = row * size; i < (row + 1) * size; i++) {
-      if (away[i]! > CRUST_RADIUS) continue;
+      if (away[i]! > CRUST_RADIUS + (VARIANT ? 3.5 : 0)) continue;
       const side = across[i]!;
       const crust = crustAt(side);
       const base =
@@ -393,10 +398,11 @@ export function* paintPizza(
       }
 
       // Schatten, wo links oben etwas Höheres liegt, und in Mulden.
-      const shadow = Math.min(
-        0.5,
-        Math.max(0, ((i >= shadowFrom ? wide[i - shadowFrom]! : 0) - height) * 0.056),
-      );
+      const shadow =
+        Math.min(
+          0.5,
+          Math.max(0, ((i >= shadowFrom ? wide[i - shadowFrom]! : 0) - height) * 0.056),
+        ) * (VARIANT ? 1 - 0.8 * smooth(0.55, 0.85, side) : 1);
       const hollow = Math.min(0.3, Math.max(0, (wide[i]! - height) * 0.09));
       const lit =
         (1 + (0.6 + 0.565 * light - 1) * (0.55 + 0.45 * depth)) * (1 - shadow) * (1 - hollow);

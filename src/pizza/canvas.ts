@@ -1,3 +1,4 @@
+import { VARIANT } from '../variante';
 import { FIELD } from './relief';
 
 export type Picture = HTMLCanvasElement;
@@ -51,6 +52,15 @@ export interface Angle {
 /** Platz für den Schatten um die Pizza. */
 export const SHADOW = 12;
 
+/** Wie dunkel der abgerundete Rand ist: an welcher Stelle von links, oben und unten. */
+const ROLL = [
+  [0, 0.08, 0.46],
+  [0.3, 0.29, 0.62],
+  [0.5, 0.37, 0.66],
+  [0.7, 0.5, 0.7],
+  [1, 0.5, 0.72],
+] as const;
+
 /**
  * Setzt das Bild von oben in diese Ansicht. Rundherum bleibt Platz für den Schatten.
  *
@@ -61,12 +71,44 @@ export function view(
   { width, squash, edge }: Angle,
   side: string,
   pixels: number,
+  rounded = Boolean(VARIANT),
 ): Picture {
   const top = resize(picture, width * pixels, width * squash * pixels);
   // Alles auf ganze Bildpunkte: Sonst rechnet der Browser jede Lage neu um, das kostet das Zehnfache.
   const at = Math.round(SHADOW * pixels);
   const [canvas, pen] = createCanvas(top.width + 2 * at, top.height + 2 * at + edge * pixels);
-  if (edge > 0) {
+  if (edge > 0 && rounded) {
+    // Der Rand rollt nach unten weg: von Lage zu Lage dunkler, darunter der Schatten auf dem Tisch.
+    const [rim, ink] = createCanvas(top.width, top.height);
+    ink.drawImage(top, 0, 0);
+    ink.globalCompositeOperation = 'source-in';
+    ink.fillStyle = side;
+    ink.fillRect(0, 0, rim.width, rim.height);
+    ink.globalCompositeOperation = 'source-atop';
+    // Warmes Braun, aber nie heller als der Teig selbst, sonst leuchtet der Rand einer verbrannten Pizza.
+    const [red = 0, green = 0, blue = 0] = (side.match(/\d+/g) ?? []).map(Number);
+    const brown = [Math.min(84, red / 2), Math.min(40, green / 2), Math.min(10, blue / 2)].join();
+    const layers = Math.max(1, Math.round(edge * pixels * 0.5));
+    for (let layer = layers; layer > 0; layer--) {
+      const deep = layer / layers;
+      const shade = ink.createLinearGradient(0, 0, rim.width, 0);
+      for (const [x, above, below] of ROLL) {
+        // Oben so dunkel, wie der gemalte Rand dort endet, sonst sieht man eine Linie.
+        const dark = above + (below - above) * deep ** 1.2;
+        shade.addColorStop(x, `rgba(${brown},${dark.toFixed(3)})`);
+      }
+      ink.fillStyle = side;
+      ink.fillRect(0, 0, rim.width, rim.height);
+      ink.fillStyle = shade;
+      ink.fillRect(0, 0, rim.width, rim.height);
+      castShadow(pen, layer === layers ? pixels : 0, 5);
+      if (layer === layers) pen.shadowOffsetX = 2 * pixels;
+      pen.drawImage(rim, at, at + Math.round(deep * edge * pixels));
+      pen.shadowOffsetX = 0;
+    }
+    castShadow(pen, 0, 0);
+    release(rim);
+  } else if (edge > 0) {
     // Der Teig von der Seite: dieselbe Form in einer Farbe, rechts im Schatten.
     const [rim, ink] = createCanvas(top.width, top.height);
     ink.drawImage(top, 0, 0);
