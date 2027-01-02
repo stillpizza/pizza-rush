@@ -14,6 +14,7 @@ import type { Round } from '../core/round';
 import { addImage } from '../images';
 import { PIXELS, WIDTH } from '../screen';
 import { t } from '../texts';
+import { VARIANT } from '../variante';
 import { Dial } from './Dial';
 import { onLayer, pulseAt, TEXT, type Own } from './look';
 import { Notice } from './Notice';
@@ -54,6 +55,14 @@ export class OvenView {
   private readonly own: Own;
   private readonly views = new Map<BakingPizza, BakingView>();
   private readonly fire: GameObjects.Image;
+  /** Nur in den Varianten: Flammen in mehreren Lagen und ihr Schein auf dem Stein. */
+  private readonly flames: {
+    image: GameObjects.Image;
+    size: number;
+    speed: number;
+    phase: number;
+  }[] = [];
+  private readonly lights: GameObjects.Image[] = [];
 
   constructor(
     private readonly scene: Scene,
@@ -64,8 +73,24 @@ export class OvenView {
     this.layer = scene.add.layer();
     this.own = onLayer(this.layer);
     this.notice = new Notice(scene, this.own);
-    this.own(addImage(scene, 'oven', WIDTH / 2, 315.5));
+    this.own(addImage(scene, VARIANT ? `oven-${VARIANT}` : 'oven', WIDTH / 2, 315.5));
     this.fire = this.own(addImage(scene, 'fire', WIDTH / 2, FLAME_Y + 52).setOrigin(0.5, 1));
+    if (!VARIANT) return;
+    this.fire.setVisible(false);
+    const places =
+      VARIANT === 'c'
+        ? [
+            [44, 233, 0.8],
+            [346, 233, 0.8],
+          ]
+        : [[WIDTH / 2, 231, 0.92]];
+    for (const [x, y, size] of places as [number, number, number][]) {
+      this.lights.push(this.own(addImage(scene, 'firelight', x, y + 8)).setBlendMode('ADD'));
+      for (let layer = 0; layer < 3; layer++) {
+        const image = this.own(addImage(scene, `flame-${layer}`, x, y)).setOrigin(0.5, 0.96);
+        this.flames.push({ image, size, speed: [1, 1.37, 1.9][layer]!, phase: x + layer * 2 });
+      }
+    }
   }
 
   /** Was gerade gemalt zu sehen ist, für Browser-Tests. */
@@ -99,6 +124,17 @@ export class OvenView {
   update(): void {
     const { pizzas } = this.round.oven;
     this.fire.scaleY = (1 + 0.035 * Math.sin(this.scene.time.now / 110)) / PIXELS;
+    const time = this.scene.time.now / 170;
+    for (const { image, size, speed, phase } of this.flames) {
+      const t = time * speed + phase;
+      const lick = 0.09 * Math.sin(t) + 0.06 * Math.sin(t * 2.3 + 1);
+      image.setScale(((1 - lick * 0.5) * size) / PIXELS, ((1 + lick) * size) / PIXELS);
+      image.setAngle(2.2 * Math.sin(t * 0.7)).setAlpha(0.92 + 0.08 * Math.sin(t * 1.7));
+    }
+    for (const light of this.lights) {
+      const flicker = 0.5 * Math.sin(time * 1.3) + 0.5 * Math.sin(time * 2.9 + 1);
+      light.setAlpha(0.5 + 0.16 * flicker).setScale((1.5 + 0.06 * flicker) / PIXELS);
+    }
     for (const pizza of pizzas) {
       let view = this.views.get(pizza);
       if (!view) {
