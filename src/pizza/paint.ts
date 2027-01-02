@@ -170,7 +170,7 @@ export function* paintPizza(
   recipe: Recipe,
   draw: Draw,
 ): Steps<Uint8ClampedArray<ArrayBuffer>> {
-  const { size, away, across, coarse, medium, fine, blister, swirl, oil } = ground;
+  const { size, away, across, coarse, medium, fine, blister, swirl, oil, prints } = ground;
   const { stage, sauced, toppings, cuts = [], strewn = [] } = recipe;
   const scale = size / FIELD;
   const baked = BAKED[stage];
@@ -216,7 +216,9 @@ export function* paintPizza(
       const base =
         side > 0
           ? 15 * Math.sqrt(crust) * (0.9 + coarse[i]! * 0.2) + medium[i]! * 1.6 * crust
-          : medium[i]! * 1.3 + (sauced ? swirl[i]! * 0.42 : 0);
+          : medium[i]! * 1.3 +
+            (sauced ? swirl[i]! * 0.42 : 0) -
+            (prints ? prints[i]! * (sauced ? 0.3 : 1) : 0);
       const floor = base + fine[i]! * 0.16;
       let here = floor + rounded[i]! * 0.45 + above[i]! * 0.55;
       const depth = cover ? meltAt(ground, i, cover, broad[i]!) : 0;

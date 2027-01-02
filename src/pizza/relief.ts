@@ -1,4 +1,50 @@
 import { CRUST_RADIUS, SAUCE_RADIUS } from '../core/spread';
+import { VARIANT } from '../variante';
+
+/** Nur in den Varianten: fast rund, mit einer kleinen Beule, wie von Hand gedehnt. */
+const HANDMADE = VARIANT === 'a' || VARIANT === 'c';
+const WIDEST = 1.055;
+function outline(angle: number): number {
+  const near = (at: number, width: number) => {
+    const away = Math.atan2(Math.sin(angle - at), Math.cos(angle - at));
+    return Math.exp(-((away / width) ** 2));
+  };
+  const waves =
+    0.018 * Math.cos(2 * angle - 0.5) +
+    0.014 * Math.cos(3 * angle - 2.1) +
+    0.008 * Math.cos(5 * angle - 1);
+  return (1 + waves + 0.05 * near(2.25, 0.13) - 0.018 * near(-0.35, 0.4)) / WIDEST;
+}
+/** Fingerabdrücke: Mitte, halbe Länge und Breite, Richtung, Tiefe. */
+const PRINTS = Array.from({ length: 38 }, (_, i) => {
+  const some = (k: number) => (Math.sin(i * 127.1 + k * 311.7) * 43758.5453) % 1;
+  const random = (k: number) => Math.abs(some(k));
+  const away = Math.sqrt((i + 0.4) / 38) * 0.74 * CRUST_RADIUS;
+  const angle = i * 2.39996 + 9 + (random(1) - 0.5) * 0.7;
+  const turn = -0.5 + 1.1 * (random(4) - 0.5);
+  return {
+    x: Math.cos(angle) * away,
+    y: Math.sin(angle) * away,
+    long: 11.5 * (0.8 + 0.5 * random(2)),
+    wide: 7 * (0.8 + 0.5 * random(3)),
+    cos: Math.cos(turn),
+    sin: Math.sin(turn),
+    deep: 3.6 * (0.65 + 0.6 * random(5)),
+  };
+});
+function printsAt(x: number, y: number): number {
+  let sum = 0;
+  for (const print of PRINTS) {
+    const dx = x - print.x;
+    const dy = y - print.y;
+    if (dx * dx + dy * dy > 1100) continue;
+    const u = (dx * print.cos + dy * print.sin) / print.long;
+    const v = (dy * print.cos - dx * print.sin) / print.wide;
+    sum += print.deep * Math.exp(-(u * u + v * v));
+    sum -= print.deep * 0.3 * Math.exp(-(u * u * 0.8 + (v - 1.5) ** 2 * 1.6));
+  }
+  return sum;
+}
 
 /** Das gemalte Bild ist ein Quadrat mit dieser Breite in Punkten, die Mitte der Pizza liegt bei 0. */
 export const FIELD = 300;
@@ -72,6 +118,8 @@ export interface Ground {
   readonly flow: Float32Array;
   /** Spuren der Kelle in der Sauce. */
   readonly swirl: Float32Array;
+  /** Nur in den Varianten: wie tief die Finger den Teig eingedrückt haben. */
+  readonly prints: Float32Array | null;
   /** Fettaugen auf dem Käse. */
   readonly oil: Float32Array;
 }
@@ -89,6 +137,7 @@ export function* createGround(size: number): Steps<Ground> {
     blister: layer(),
     flow: layer(),
     swirl: layer(),
+    prints: HANDMADE ? layer() : null,
     oil: layer(),
   };
   for (let row = 0; row < size; row++) {
@@ -96,7 +145,7 @@ export function* createGround(size: number): Steps<Ground> {
     const y = ((row + 0.5) / size - 0.5) * FIELD;
     for (let column = 0; column < size; column++) {
       const x = ((column + 0.5) / size - 0.5) * FIELD;
-      const distance = Math.hypot(x, y);
+      const distance = Math.hypot(x, y) / (HANDMADE ? outline(Math.atan2(y, x)) : 1);
       if (distance > CRUST_RADIUS + 4) continue;
       const i = row * size + column;
       const wobble = noise(x / 52 + 9, y / 52 + 9, 1) - 0.5;
@@ -104,6 +153,7 @@ export function* createGround(size: number): Steps<Ground> {
       const inner = distance + wobble * 9 + (noise(x / 19, y / 19, 2) - 0.5) * 5.5;
       const coarse = noise(x / 33 + 7, y / 33 + 2, 4);
       const grain = noise(x / 5.2, y / 5.2, 5);
+      if (ground.prints) ground.prints[i] = printsAt(x, y);
       ground.away[i] = away;
       ground.inner[i] = inner;
       ground.across[i] =

@@ -36,6 +36,7 @@ export class PrepView {
   private readonly tools: GameObjects.Container;
   /** Die Fuge zwischen den beiden Hälften. Steht die Theke, ist sie knapp außerhalb. */
   private readonly seam: GameObjects.Image;
+  private readonly flour: readonly GameObjects.Image[] = [];
   /** Die Schale, die ein Doppeltipp zuletzt geleert hat, und wann. */
   private emptied: { kind: Ingredient; time: number } | null = null;
 
@@ -53,7 +54,7 @@ export class PrepView {
   ) {
     this.layer = scene.add.layer();
     const own = onLayer(this.layer);
-    own(addImage(scene, VARIANT ? `bench-${VARIANT}` : 'bench', WIDTH / 2, 315.5));
+    own(addImage(scene, VARIANT ? 'bench-a' : 'bench', WIDTH / 2, 315.5));
     this.seam = own(addImage(scene, 'seam', 0, 316)).setAlpha(VARIANT ? 0 : 1);
     this.tools = own(
       scene.add.container(0, 0, [
@@ -61,14 +62,14 @@ export class PrepView {
         addImage(scene, 'pot', POT.x, POT.y + 6),
       ]),
     );
-    own(
-      addImage(
-        scene,
-        VARIANT ? `flour-${VARIANT}` : 'mat',
-        PIZZA_SPOT.x,
-        VARIANT ? 222 : 218,
-      ).setDepth(2),
-    );
+    if (VARIANT) {
+      // Mit jeder Stufe liegt das Mehl weiter verstreut.
+      this.flour = [0, 1, 2, 3].map((step) =>
+        own(addImage(scene, `mehl-${step}`, PIZZA_SPOT.x, 222))
+          .setDepth(2)
+          .setAlpha(step === 0 ? 1 : 0),
+      );
+    } else own(addImage(scene, 'mat', PIZZA_SPOT.x, 218).setDepth(2));
     this.bowls = new Bowls(scene, own, round);
     this.work = new WorkSurface(scene, round, own, this.bowls, this.bench, {
       broke: () => this.notice.show(t('prep.broke'), NOTICE, TEXT.badLight),
@@ -139,6 +140,12 @@ export class PrepView {
     }
     bowls.update(WIDTH + tools.x);
     work.update();
+    const { dough } = round;
+    this.flour.forEach((image, step) => {
+      const wanted = step === (dough.present ? dough.taps : 0) ? 1 : 0;
+      const change = ms / 160;
+      image.setAlpha(image.alpha + Math.max(-change, Math.min(change, wanted - image.alpha)));
+    });
   }
 
   private showTopping(kind: Ingredient, result: ToppingResult, time: number): void {

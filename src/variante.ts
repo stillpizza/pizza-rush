@@ -1,5 +1,6 @@
 // Nur für die Vorschau der Varianten, wird nie übernommen.
-export const VARIANT = new URLSearchParams(location.search).get('variante');
+export const VARIANT =
+  typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('variante');
 
 if (VARIANT) {
   const back = document.createElement('a');

@@ -78,7 +78,9 @@ export type ImageName =
   | 'wheel'
   | `bench-${string}`
   | `flour-${string}`
-  | `dough-${number}`;
+  | `dough-${number}`
+  | `teig-${string}`
+  | `mehl-${number}`;
 
 // Als Dateien statt eingebettet: Phaser lädt keine SVG aus Daten-Adressen.
 const URLS = import.meta.glob<string>('./*.svg', {

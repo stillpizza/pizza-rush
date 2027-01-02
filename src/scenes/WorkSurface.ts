@@ -5,7 +5,7 @@ import type { Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
 import type { Round, ToppingResult } from '../core/round';
 import { SHAPES, spreadToppings } from '../core/spread';
-import { addImage } from '../images';
+import { addImage, type ImageName } from '../images';
 import { WIDTH } from '../screen';
 import { VARIANT } from '../variante';
 import type { Bowls } from './Bowls';
@@ -39,7 +39,11 @@ interface DoughView {
   taps: number;
   /** So viele Portionen liegen schon, die anderen fallen noch. */
   landed: number;
+  /** Nur in Variante C: wann das Dehnen zuletzt begann. */
+  stretch: number;
 }
+
+const STRETCH_MS = 48;
 
 /** Die Stücke der Portion an dieser Stelle im Belag. */
 function piecesOf(toppings: readonly Ingredient[], index: number): Loose[] {
@@ -163,15 +167,21 @@ export class WorkSurface {
     if (view.taps !== dough.taps) {
       view.taps = dough.taps;
       if (VARIANT) {
-        // Jede Stufe hat ihre eigene Form und geht weich in die nächste über.
-        if (dough.taps < 3) ball.setTexture(`dough-${dough.taps}`);
-        this.scene.tweens.add({
-          targets: picture.root,
-          scaleX: { from: 0.8, to: 1 },
-          scaleY: { from: 0.66, to: 1 },
-          ease: 'Back.easeOut',
-          duration: 190,
-        });
+        const now = this.scene.time.now;
+        view.stretch = VARIANT === 'c' ? now : 0;
+        if (VARIANT !== 'c') {
+          // Jeder Griff zieht in eine andere Richtung.
+          const wide = dough.taps % 2 === 1;
+          const pull = VARIANT === 'b' ? 0.7 : 0.84;
+          this.scene.tweens.add({
+            targets: picture.root,
+            scaleX: { from: wide ? pull : 0.94, to: 1 },
+            scaleY: { from: wide ? 0.94 : pull, to: 1 },
+            angle: { from: VARIANT === 'b' ? (wide ? -7 : 6) : 0, to: 0 },
+            ease: 'Back.easeOut',
+            duration: VARIANT === 'b' ? 240 : 190,
+          });
+        }
       } else {
         const size = SIZE_AFTER[dough.taps]!;
         this.scene.tweens.add({
@@ -182,13 +192,26 @@ export class WorkSurface {
         });
       }
     }
-    if (dough.taps === 0 || (VARIANT && dough.taps < 3)) return;
+    if (VARIANT && this.showStage(view, dough.taps, dough.sauced)) return;
+    if (dough.taps === 0) return;
     const urgency = station === 'prep' ? 'now' : 'ahead';
     const recipe = { stage: 'raw', sauced: dough.sauced, toppings } as const;
     // Während die Stücke noch fallen, entsteht schon das Bild, auf dem sie liegen.
     if (landed < toppings.length) painter.want(recipe, urgency);
     picture.show({ ...recipe, toppings: toppings.slice(0, landed) }, urgency, FADE_MS);
     ball.setVisible(picture.empty);
+  }
+
+  /** Nur in den Varianten: das Bild dieser Stufe. Liefert, ob der fertige Boden noch nicht dran ist. */
+  private showStage({ ball, stretch }: DoughView, taps: number, sauced: boolean): boolean {
+    const show = (name: ImageName) => {
+      if (ball.texture.key !== name) ball.setTexture(name);
+      return true;
+    };
+    const frame = 1 + Math.floor((this.scene.time.now - stretch) / STRETCH_MS);
+    // In Variante C dehnt sich der Teig in vier Zwischenbildern bis zur nächsten Stufe.
+    if (taps > 0 && stretch > 0 && frame <= 4 && !sauced) return show(`teig-c-${taps - 1}${frame}`);
+    return taps < 3 && show(`teig-${VARIANT === 'b' ? 'b' : 'a'}-${taps}`);
   }
 
   /** Was gerade gemalt zu sehen ist, für Browser-Tests. */
@@ -291,9 +314,9 @@ export class WorkSurface {
 
   private createDough(): DoughView {
     const picture = new PizzaPicture(this.scene, PREP_ANGLE);
-    const ball = addImage(this.scene, 'dough-0', 0, 0);
+    const ball = addImage(this.scene, VARIANT ? 'teig-a-0' : 'dough-0', 0, 0);
     picture.root.setPosition(PIZZA_SPOT.x, PIZZA_SPOT.y).setDepth(4).add(ball);
     this.own(picture.root);
-    return { picture, ball, taps: 0, landed: 0 };
+    return { picture, ball, taps: 0, landed: 0, stretch: 0 };
   }
 }
