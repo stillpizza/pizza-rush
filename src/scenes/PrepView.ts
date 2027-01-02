@@ -1,6 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import { Bench } from '../core/bench';
 import { DOUBLE_TAP_MS } from '../core/doubleTap';
+import { FULL_TAPS } from '../core/dough';
 import type { Point } from '../core/flight';
 import type { Ingredient } from '../core/ingredients';
 import type { BakeState, Round, ToppingResult } from '../core/round';
@@ -20,6 +21,8 @@ const BUTTON: Record<BakeState, { look: ButtonLook; text: TextKey }> = {
   full: { look: 'off', text: 'prep.full' },
   noOrder: { look: 'off', text: 'prep.noOrder' },
 };
+/** So lange verteilt sich das Mehl bei einem Tipp. */
+const FLOUR_MS = 160;
 const NOTICE = { x: PIZZA_SPOT.x, y: 190 };
 
 /** Zubereiten: oben die Pizza, darunter die Theke, erst mit Teig und Sauce, dann mit den Schalen. */
@@ -33,8 +36,8 @@ export class PrepView {
   private readonly work: WorkSurface;
   /** Was mit der Theke fährt. */
   private readonly tools: GameObjects.Container;
-  /** Die Fuge zwischen den beiden Hälften. Steht die Theke, ist sie knapp außerhalb. */
-  private readonly seam: GameObjects.Image;
+  /** Das Mehl auf dem Holz, ein Bild je Stufe des Teigs. */
+  private readonly flour: readonly GameObjects.Image[];
   /** Die Schale, die ein Doppeltipp zuletzt geleert hat, und wann. */
   private emptied: { kind: Ingredient; time: number } | null = null;
 
@@ -53,14 +56,17 @@ export class PrepView {
     this.layer = scene.add.layer();
     const own = onLayer(this.layer);
     own(addImage(scene, 'bench', WIDTH / 2, 315.5));
-    this.seam = own(addImage(scene, 'seam', 0, 316));
     this.tools = own(
       scene.add.container(0, 0, [
         addImage(scene, 'dough-box', DOUGH_BOX.x, DOUGH_BOX.y),
         addImage(scene, 'pot', POT.x, POT.y + 6),
       ]),
     );
-    own(addImage(scene, 'mat', PIZZA_SPOT.x, 218).setDepth(2));
+    this.flour = Array.from({ length: FULL_TAPS + 1 }, (_, taps) =>
+      own(addImage(scene, `flour-${taps}`, PIZZA_SPOT.x, 222))
+        .setDepth(2)
+        .setAlpha(taps === 0 ? 1 : 0),
+    );
     this.bowls = new Bowls(scene, own, round);
     this.work = new WorkSurface(scene, round, own, this.bowls, this.bench, {
       broke: () => this.notice.show(t('prep.broke'), NOTICE, TEXT.badLight),
@@ -122,7 +128,6 @@ export class PrepView {
     const watching = round.station === 'prep' && !round.cutting;
     bench.advance(ms, round.assigned ? 'toppings' : 'dough', watching && !work.holds('ladle'));
     tools.setX(-WIDTH * bench.position);
-    this.seam.setX(WIDTH + 6 - (WIDTH + 12) * bench.position);
     const { look, text } = BUTTON[round.bakeState];
     this.bakeButton.show(look, t(text));
     // Bleiben die Schalen von selbst voll, ist der Knopf nicht da.
@@ -131,6 +136,12 @@ export class PrepView {
     }
     bowls.update(WIDTH + tools.x);
     work.update();
+    const { present, taps } = round.dough;
+    const step = ms / FLOUR_MS;
+    this.flour.forEach((image, index) => {
+      const missing = (index === (present ? taps : 0) ? 1 : 0) - image.alpha;
+      image.setAlpha(image.alpha + Math.max(-step, Math.min(step, missing)));
+    });
   }
 
   private showTopping(kind: Ingredient, result: ToppingResult, time: number): void {

@@ -194,12 +194,20 @@ test.describe('Arbeitsfläche', () => {
     await expectState(page, 'dough', '');
     await drag(page, DOUGH_BOX, ROLL_AREA);
     await expectState(page, 'dough', '0');
+    await expectState(page, 'look', 'dough-0');
     await page.screenshot({ path: info.outputPath('ballen.png') });
-    await tap(page, ROLL_AREA, 2);
+    await tap(page, ROLL_AREA);
+    await expectState(page, 'look', 'dough-1');
+    await tap(page, ROLL_AREA);
+    await expectState(page, 'look', 'dough-2');
     await expectState(page, 'dough', '2');
     await drag(page, DOUGH_BOX, ROLL_AREA);
     await expectState(page, 'dough', '2');
     await expectState(page, 'money', '18');
+    await tap(page, ROLL_AREA);
+    await expectState(page, 'look', 'raw|dough|||');
+    await tap(page, ROLL_AREA);
+    await expectState(page, 'dough', '3');
   });
 
   test('Ballen und Sauce kommen auch per Doppeltipp, ein Tipp genügt nicht', async ({

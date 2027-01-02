@@ -27,8 +27,8 @@ const LADLE_SIZE = [48, 36] as const;
 const TOPPING_SIZE = [56, 56] as const;
 const GLIDE_MS = 150;
 const FADE_MS = 120;
-/** Größe des Bodens nach 0, 1, 2 und 3 Tipps. Ohne Tipp liegt dort der Ballen. */
-const SIZE_AFTER = [1, 0.55, 0.78, 1];
+/** Größe des Ballens in der Hand. Auf dem Tisch wächst er auf 1. */
+const BALL_IN_HAND = 0.64;
 /** Büschel, in denen eine Portion Käse auf die Pizza fällt. */
 const TUFTS = 14;
 
@@ -161,15 +161,20 @@ export class WorkSurface {
     const { picture, ball, landed } = view;
     if (view.taps !== dough.taps) {
       view.taps = dough.taps;
-      const size = SIZE_AFTER[dough.taps]!;
+      // Jeder Griff zieht in eine andere Richtung.
+      const wide = dough.taps % 2 === 1;
+      this.scene.tweens.killTweensOf(picture.root);
       this.scene.tweens.add({
         targets: picture.root,
-        scaleX: size,
-        scaleY: { from: size * 0.75, to: size },
-        duration: 100,
+        scaleX: { from: wide ? 0.84 : 0.94, to: 1 },
+        scaleY: { from: wide ? 0.94 : 0.84, to: 1 },
+        ease: 'Back.easeOut',
+        duration: 190,
       });
+      if (dough.stage !== 'full') ball.setTexture(`dough-${dough.taps}`);
     }
-    if (dough.taps === 0) return;
+    // Erst der fertige Boden wird gemalt, die Stufen davor sind Bilder.
+    if (dough.stage !== 'full') return;
     const urgency = station === 'prep' ? 'now' : 'ahead';
     const recipe = { stage: 'raw', sauced: dough.sauced, toppings } as const;
     // Während die Stücke noch fallen, entsteht schon das Bild, auf dem sie liegen.
@@ -180,7 +185,9 @@ export class WorkSurface {
 
   /** Was gerade gemalt zu sehen ist, für Browser-Tests. */
   get look(): string {
-    return this.dough?.picture.key ?? '';
+    if (!this.dough) return '';
+    const { ball, picture } = this.dough;
+    return picture.key || ball.texture.key;
   }
 
   /** Gibt die Pizza ab, damit sie in den Ofen fliegen kann. */
@@ -203,7 +210,7 @@ export class WorkSurface {
     if (y > BENCH_BOTTOM) return null;
     if (this.bench.step === 'dough') {
       if (x < BETWEEN) {
-        const view = this.own(addImage(this.scene, 'dough-0', x, y).setDepth(6));
+        const view = this.own(addImage(this.scene, 'dough-ball', x, y).setDepth(6));
         return { kind: 'ball', view };
       }
       if (this.holds('ladle')) return null;
@@ -281,6 +288,11 @@ export class WorkSurface {
     const ball = addImage(this.scene, 'dough-0', 0, 0);
     picture.root.setPosition(PIZZA_SPOT.x, PIZZA_SPOT.y).setDepth(4).add(ball);
     this.own(picture.root);
+    this.scene.tweens.add({
+      targets: picture.root,
+      scale: { from: BALL_IN_HAND, to: 1 },
+      duration: 100,
+    });
     return { picture, ball, taps: 0, landed: 0 };
   }
 }

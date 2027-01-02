@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Garnish, Ingredient } from '../../src/core/ingredients';
-import { SAUCE_RADIUS, spreadToppings, type Piece } from '../../src/core/spread';
+import { CRUST_RADIUS, SAUCE_RADIUS, spreadToppings, type Piece } from '../../src/core/spread';
 import { Stroke } from '../../src/core/strew';
 import { coverOf, meltAt } from '../../src/pizza/cheese';
 import { paintPizza, type Recipe } from '../../src/pizza/paint';
@@ -68,6 +68,50 @@ const withCheese = (portions: number): Ingredient[] => [
   ...OTHERS,
   ...new Array<Ingredient>(portions).fill('cheese'),
 ];
+
+describe('Boden wie von Hand gedehnt', () => {
+  const edgeAt = (angle: number) => {
+    let edge = 0;
+    for (const i of spots) {
+      const { x, y } = spotOf(i);
+      const off = Math.atan2(y, x) - angle;
+      if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.03) continue;
+      if (ground.away[i]! <= CRUST_RADIUS) edge = Math.max(edge, Math.hypot(x, y));
+    }
+    return edge;
+  };
+
+  test('er ist fast rund und ragt nirgends über seinen Platz hinaus', () => {
+    const edges = Array.from({ length: 24 }, (_, i) => edgeAt((i * Math.PI) / 12));
+    expect(Math.max(...edges)).toBeLessThan(CRUST_RADIUS + 3);
+    expect(Math.min(...edges)).toBeGreaterThan(CRUST_RADIUS * 0.9);
+    expect(Math.max(...edges) - Math.min(...edges)).toBeGreaterThan(CRUST_RADIUS * 0.03);
+  });
+
+  test('Fingerabdrücke sind nur ohne Sauce zu sehen', () => {
+    const flat = { ...ground, prints: new Float32Array(SIZE * SIZE) };
+    for (const [sauced, same] of [
+      [false, false],
+      [true, true],
+    ] as const) {
+      const recipe: Recipe = { stage: 'raw', sauced, toppings: [] };
+      const [dented, smooth] = [ground, flat].map((on) =>
+        finish(paintPizza(on, recipe, drawDiscs)),
+      );
+      expect(onSauce.every((i) => dented![i * 4] === smooth![i * 4])).toBe(same);
+    }
+  });
+
+  test('der Rand endet vorn nicht in einer dunklen Linie', () => {
+    const pixels = finish(
+      paintPizza(ground, { stage: 'raw', sauced: false, toppings: [] }, drawDiscs),
+    );
+    const front = spots.filter((i) => spotOf(i).y > 90 && ground.away[i]! < CRUST_RADIUS - 1);
+    const outermost = front.filter((i) => ground.away[i]! > CRUST_RADIUS - 4);
+    expect(outermost.length).toBeGreaterThan(20);
+    for (const i of outermost) expect(pixels[i * 4]!).toBeGreaterThan(130);
+  });
+});
 
 describe('Käsemenge ist zu sehen', () => {
   test.each(['light', 'classic', 'crisp'] as const)('ohne Käse ist %s nichts gelb', (stage) => {
