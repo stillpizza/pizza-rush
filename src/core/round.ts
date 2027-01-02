@@ -118,7 +118,9 @@ export class Round {
       () => this.rail.tickets.map(({ customer }) => customer),
       () => this.sold,
     );
-    this.thrower = new Thrower(deriveRandom(random));
+    this.thrower = new Thrower(deriveRandom(random), () =>
+      plan.doubleMoldAt ? 1 + Math.min(1, this.sold / plan.doubleMoldAt) : 1,
+    );
     this.choiceRandom = deriveRandom(random);
     this.extrasRandom = deriveRandom(random);
   }

@@ -19,6 +19,10 @@ export type Pace =
       readonly steps: readonly { readonly until: number; readonly perSaleMs: number }[];
     };
 
+/** Was bei einem Ansturm anders ist. Im endlosen Spiel kommen die Besonderheiten der Story so wieder. */
+export const RUSHES = ['pairs', 'waves', 'meatless', 'hurried'] as const;
+export type Rush = (typeof RUSHES)[number];
+
 /** Was es in einem Spiel gibt und wer kommt. Nur darin unterscheiden sich Arbeitstage und endloses Spiel. */
 export interface Plan {
   /** So viele Kunden kommen insgesamt. */
@@ -43,6 +47,12 @@ export interface Plan {
   readonly hurriedOneIn?: number;
   /** Ist der letzte Kunde von der Zeitung? */
   readonly critic?: boolean;
+  /** Nach je so vielen verkauften Pizzen kommt ein Ansturm und dauert so viele Kunden. */
+  readonly rush?: { readonly everySold: number; readonly customers: number };
+  /** Ab so vielen verkauften Pizzen hat jede Bestellung drei Zutaten. */
+  readonly fullOrdersAt?: number;
+  /** Bei so vielen verkauften Pizzen fliegt doppelt so oft Schimmel wie am Anfang. */
+  readonly doubleMoldAt?: number;
   /** So viel Gewinn verlangt der dritte Stern wegen dieser Gäste mehr. */
   readonly extraGoal?: number;
 }
@@ -61,6 +71,9 @@ export const ENDLESS: Plan = {
   pieces: [4, 6, 8],
   meatless: 0,
   stock: { known: START_PORTIONS, fresh: START_PORTIONS },
+  rush: { everySold: 10, customers: 6 },
+  fullOrdersAt: 20,
+  doubleMoldAt: 40,
   // Erst sanft, dann mittel. Ab 11 Sekunden kommt kaum jemand mit, danach steigt es nur noch wenig.
   pace: {
     firstMs: 10_000,

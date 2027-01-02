@@ -25,7 +25,9 @@ describe('Kunden stellen sich an', () => {
 
   /** Abstände zwischen Kunden, wenn schon so viele Pizzen verkauft sind. */
   function gapsAfter(sold: number): number[] {
-    const round = new Round(seeded());
+    // Ohne Ansturm, der seine eigenen Abstände hat.
+    const plan = { ...ENDLESS, rush: { everySold: Infinity, customers: 0 } };
+    const round = new Round(seeded(), undefined, plan);
     round.sold = sold;
     run(round, 10_100, 50);
     const gaps: number[] = [];

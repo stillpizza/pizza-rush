@@ -1,5 +1,6 @@
 import { createFirstOrder, createOrder, type Order } from './order';
-import { ENDLESS, GROUP_GAP_MS, type Pace, type Plan } from './plan';
+import { drawSome } from './random';
+import { ENDLESS, GROUP_GAP_MS, RUSHES, type Pace, type Plan, type Rush } from './plan';
 
 export const MAX_WAITING = 4;
 /** So viel kürzer oder länger kann ein Abstand zufällig sein. */
@@ -52,11 +53,21 @@ function gapAfter(sold: number, { startMs, endMs, steps }: Extract<Pace, { start
   return Math.max(endMs, gap);
 }
 
+/** Wie viele bei diesem Ansturm zusammen kommen. */
+const GROUP_SIZE: Partial<Record<Rush, number>> = { pairs: 2, waves: 3 };
+
 /** Die Schlange am Tresen. Vorne steht, wer am längsten wartet. */
 export class Queue {
   readonly waiting: Customer[] = [];
   /** Wer nur an der vollen Schlange vorbeikam. */
   missed = 0;
+  /** Der Ansturm, der gerade läuft. Jeder ist ein eigenes Objekt. */
+  rush: { readonly kind: Rush } | null = null;
+  /** So viele Kunden gehören noch dazu. */
+  private rushLeft = 0;
+  /** Bei so vielen verkauften Pizzen beginnt der nächste, und diese kamen zuletzt noch nicht vor. */
+  private nextRushAt: number;
+  private rushKinds: Rush[] = [];
   private nextId = 0;
   /** In welcher Gruppe es zuletzt um Eile ging und der wievielte Kunde des Tages es dort eilig hat. */
   private hurry = { group: -1, place: -1 };
@@ -74,6 +85,7 @@ export class Queue {
     private readonly others: () => readonly Customer[] = () => [],
     private readonly sold: () => number = () => 0,
   ) {
+    this.nextRushAt = plan.rush?.everySold ?? Infinity;
     this.arrive();
     this.untilNext = 'firstMs' in plan.pace ? plan.pace.firstMs : this.nextGap();
   }
@@ -87,6 +99,7 @@ export class Queue {
     this.untilNext -= ms;
     if (this.untilNext > 0) return;
     // Bei voller Schlange geht der Kunde vorbei.
+    this.updateRush();
     if (this.waiting.length < MAX_WAITING) this.arrive();
     else this.missed++;
     this.untilNext += this.nextGap();
@@ -110,6 +123,13 @@ export class Queue {
       'gapsMs' in pace
         ? pace.gapsMs[(this.arrived - 1) % pace.gapsMs.length]!
         : gapAfter(this.sold(), pace);
+    const size = this.rushLeft > 0 ? (GROUP_SIZE[this.rush!.kind] ?? 1) : 1;
+    if (size > 1) {
+      // In einer Gruppe dicht hintereinander, dafür ist danach länger Ruhe.
+      const last = this.rushLeft % size === 1;
+      if (!last) return GROUP_GAP_MS;
+      return mean * size - (size - 1) * GROUP_GAP_MS;
+    }
     return mean === GROUP_GAP_MS ? mean : mean + (this.random() * 2 - 1) * GAP_SPREAD_MS;
   }
 
@@ -118,8 +138,24 @@ export class Queue {
     return this.waiting.shift() ?? null;
   }
 
+  /** Mit dem nächsten Kunden beginnt ein Ansturm, geht weiter oder ist vorbei. */
+  private updateRush(): void {
+    const { rush } = this.plan;
+    if (!rush) return;
+    if (this.rushLeft > 0) this.rushLeft--;
+    if (this.rushLeft > 0) return;
+    this.rush = null;
+    if (this.sold() < this.nextRushAt) return;
+    // Erst kommt jeder einmal, dann wieder alle.
+    if (this.rushKinds.length === 0) this.rushKinds = drawSome(RUSHES, RUSHES.length, this.random);
+    this.nextRushAt = this.sold() + rush.everySold;
+    this.rush = { kind: this.rushKinds.pop()! };
+    this.rushLeft = rush.customers;
+  }
+
   /** In jeder Gruppe von so vielen Kunden hat es einer eilig, nie der erste. Zuletzt kommt die Kritik. */
   private nextGuest(): Guest | null {
+    if (this.rush?.kind === 'hurried') return this.rushLeft % 2 === 0 ? 'hurried' : null;
     const { customers, critic, hurriedOneIn } = this.plan;
     const place = this.arrived;
     if (critic && place === customers - 1) return 'critic';
@@ -134,10 +170,20 @@ export class Queue {
     return place === this.hurry.place ? 'hurried' : null;
   }
 
+  private nextOrder(): Order {
+    const { plan, random } = this;
+    const full = this.sold() >= (plan.fullOrdersAt ?? Infinity);
+    return createOrder(
+      random,
+      this.rush?.kind === 'meatless' ? { ...plan, meatless: 1 } : plan,
+      full,
+    );
+  }
+
   private arrive(): void {
     const guest = this.nextGuest();
     const id = this.nextId++;
-    const order = (id === 0 ? createFirstOrder : createOrder)(this.random, this.plan);
+    const order = id === 0 ? createFirstOrder(this.random, this.plan) : this.nextOrder();
     // Reihum, aber nie wie jemand, der schon am Tresen steht.
     const looks = [...this.waiting, ...this.others()].map((customer) => customer.look);
     let look = id % LOOKS;
